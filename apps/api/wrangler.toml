@@ -1,0 +1,22 @@
+name = "postflow-api"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+
+[vars]
+APP_ENV = "development"
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+# Bind R2 and Queues only after creating the resources in Cloudflare.
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "postflow-media"
+
+# [[queues.producers]]
+# binding = "PUBLISH_QUEUE"
+# queue = "postflow-publishing"
+
+# [[queues.consumers]]
+# queue = "postflow-publishing"
+# max_batch_size = 5
+# max_retries = 5
+# dead_letter_queue = "postflow-publishing-dlq"
