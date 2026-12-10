@@ -54,6 +54,7 @@ create table public.posts (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   published_at timestamptz,
+  unique (id, user_id),
   constraint posts_media_owner_fk foreign key (media_id, user_id)
     references public.media_files(id, user_id) on delete set null (media_id)
 );
