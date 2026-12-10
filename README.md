@@ -38,6 +38,7 @@ npm run dev:web
 In another terminal run `npm run dev:api`.
 
 ## Development status
+PostFlow configuration updated.
 
 **Milestone 01 — foundation UI and API skeleton.** The frontend currently provides a landing page, workspace dashboard, composer preview, channel setup screen, library/history empty states, and settings shell. Video selection is local-only; there is no real upload or publishing yet.
 
