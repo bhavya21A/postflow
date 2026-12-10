@@ -3,14 +3,14 @@ main = "src/index.js"
 compatibility_date = "2026-12-10"
 
 [vars]
-APP_ENV = "development"
-ALLOWED_ORIGIN = "http://localhost:5173"
+APP_ENV = "production"
+ALLOWED_ORIGIN = "https://postflow-z5i.pages.dev,http://localhost:5173"
 
-# Bind R2 and Queues only after creating the resources in Cloudflare.
-# [[r2_buckets]]
-# binding = "MEDIA_BUCKET"
-# bucket_name = "postflow-media"
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "postflow-media"
 
+# Bind Queues after creating the queue resources in Cloudflare.
 # [[queues.producers]]
 # binding = "PUBLISH_QUEUE"
 # queue = "postflow-publishing"
