@@ -9,6 +9,7 @@ function corsHeaders(origin, env) {
     'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key',
     'access-control-max-age': '86400',
+    'access-control-allow-credentials': 'true',
     'vary': 'Origin',
   };
   if (origin && allowed.includes(origin)) headers['access-control-allow-origin'] = origin;
@@ -83,10 +84,10 @@ async function apiAccounts(request, env, cors) {
   return json({ accounts: await response.json() }, 200, cors);
 }
 
-async function startYouTubeOAuth(request, env) {
-  if (!env.GOOGLE_CLIENT_ID || !env.OAUTH_STATE_SECRET) return json({ error: 'oauth_not_configured' }, 503);
+async function startYouTubeOAuth(request, env, cors) {
+  if (!env.GOOGLE_CLIENT_ID || !env.OAUTH_STATE_SECRET) return json({ error: 'oauth_not_configured' }, 503, cors);
   const user = await getUser(request, env);
-  if (!user) return json({ error: 'unauthorized' }, 401);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
   const nonce = base64url(crypto.getRandomValues(new Uint8Array(24)));
   const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600 }, env.OAUTH_STATE_SECRET);
   const redirectUri = new URL('/oauth/google/callback', request.url).toString();
@@ -101,14 +102,7 @@ async function startYouTubeOAuth(request, env) {
     prompt: 'consent select_account',
     state,
   }).toString();
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: google.toString(),
-      'Set-Cookie': 'pf_yt_state=' + state + '; HttpOnly; Secure; SameSite=Lax; Path=/oauth/google/callback; Max-Age=600',
-      'Cache-Control': 'no-store',
-    },
-  });
+  return json({ authorization_url: google.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_yt_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/google/callback; Max-Age=600' });
 }
 
 async function googleCallback(request, env) {
@@ -204,7 +198,7 @@ export default {
       return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: 'not_configured' }, 200, cors);
     }
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
-    if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env);
+    if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
 
     if (url.pathname.startsWith('/api/')) {
