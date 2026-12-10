@@ -12,6 +12,7 @@ const navItems = [
   { id: 'create', label: 'Create post', icon: Plus },
   { id: 'library', label: 'Media library', icon: Film },
   { id: 'history', label: 'Publishing history', icon: Clock3 },
+  { id: 'terms', label: 'Terms & storage', icon: ShieldCheck },
 ];
 const platforms = [
   { id: 'instagram', name: 'Instagram', detail: 'Reels', icon: Instagram, tone: 'instagram' },
@@ -141,6 +142,28 @@ function EmptyPage({ type, setPage }) {
   return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">{copy[0]}</span><h1>{copy[1]}<span className="lime-dot">.</span></h1><p>{copy[2]}</p></div></div><section className="panel large-empty"><div className="empty-graphic"><div/><Film size={27}/></div><h3>Nothing here just yet.</h3><p>Your workspace is ready for its first video.</p><button className="button button-primary" onClick={() => setPage(copy[4])}><Plus size={16}/>{copy[3]}</button></section></div>;
 }
 
+
+function TermsAndStorage() {
+  return <div className="page-content">
+    <div className="page-intro"><div><span className="eyebrow">WORKSPACE POLICY</span><h1>Terms & storage<span className="lime-dot">.</span></h1><p>How PostFlow handles videos, shared storage and deletion requests.</p></div></div>
+    <section className="panel storage-policy-hero">
+      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>9 GB application limit</h2><p>PostFlow will enforce a shared 9 GB active-storage cap across all users, leaving approximately 1 GB of headroom against the R2 free-tier target. This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
+      <div className="storage-meter"><div className="storage-meter-track"><span/></div><div className="storage-meter-labels"><span>Usage tracking will appear here</span><b>9 GB max</b></div></div>
+    </section>
+    <div className="policy-grid">
+      <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostFlow users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>
+      <section className="panel policy-card"><h3>2. Your files and ownership</h3><p>Each video is associated with the account that uploaded it. Other users and administrators must not access or remove another user's files without the required authorization.</p></section>
+      <section className="panel policy-card"><h3>3. Deleting videos</h3><p>You can request deletion of videos you own. An administrator may delete another user's video only after that user grants permission. A confirmed deletion removes the video object from R2 and its metadata from PostFlow's database. Deleted files cannot be restored from PostFlow.</p></section>
+      <section className="panel policy-card"><h3>4. Storage is released after deletion</h3><p>Once deletion is confirmed in both storage and the database, the file's occupied space is returned to the shared pool. Failed or incomplete deletions must be flagged for retry rather than reported as complete.</p></section>
+      <section className="panel policy-card"><h3>5. Service providers</h3><p>PostFlow uses Supabase for authentication and database records, and Cloudflare for application hosting and private video storage. These providers process data under their own terms and privacy policies.</p></section>
+      <section className="panel policy-card"><h3>6. Early-access service</h3><p>PostFlow is currently an early-access tool for a small group. Uploading, deletion, account connections and publishing features may be introduced progressively. An on-screen preview is not confirmation that an external platform has published a post.</p></section>
+      <section className="panel policy-card"><h3>7. Responsible use</h3><p>Only upload content you have the right to store and publish. Do not upload unlawful, harmful or infringing material, and do not attempt to access another user's account or files.</p></section>
+      <section className="panel policy-card"><h3>8. Policy updates</h3><p>These early-access terms may change as PostFlow develops. Material changes should be shown in the app before they take effect.</p></section>
+    </div>
+    <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>This is an in-app early-access policy draft, not legal advice or a substitute for a reviewed privacy policy and formal terms before public launch.</span></div>
+  </div>;
+}
+
 function Settings() {
   return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="lime-dot">.</span></h1><p>Manage your workspace and account preferences.</p></div></div><section className="panel settings-panel"><div><h3>Workspace profile</h3><p>Personal workspace · Account profile will be connected with authentication setup.</p></div><span className="setup-label">NOT CONFIGURED</span></section><section className="panel settings-panel"><div><h3>Security & privacy</h3><p>Session management, connected app permissions, and account deletion will be available after authentication is configured.</p></div><ShieldCheck size={20}/></section></div>;
 }
@@ -199,10 +222,10 @@ export default function App() {
     if (error) setAuthError(error.message);
     else setPage('landing');
   }
-  const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings' };
-  const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.' };
+  const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage' };
+  const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.' };
   const go = next => setPage(next);
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostFlow session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : page === 'terms' ? <TermsAndStorage/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
