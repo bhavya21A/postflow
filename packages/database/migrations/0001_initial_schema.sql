@@ -83,6 +83,7 @@ create table public.publishing_batches (
   completed_at timestamptz,
   unique (user_id, idempotency_key),
   unique (id, user_id),
+  unique (id, user_id, post_id),
   foreign key (post_id, user_id) references public.posts(id, user_id) on delete cascade
 );
 
@@ -91,6 +92,7 @@ create table public.publishing_jobs (
   batch_id uuid not null,
   user_id uuid not null,
   platform_post_id uuid not null,
+  post_id uuid not null,
   connected_account_id uuid not null,
   status public.job_status not null default 'queued',
   provider_post_id text,
@@ -101,8 +103,8 @@ create table public.publishing_jobs (
   retry_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  foreign key (batch_id, user_id) references public.publishing_batches(id, user_id) on delete cascade,
-  foreign key (platform_post_id) references public.platform_posts(id) on delete cascade,
+  foreign key (batch_id, user_id, post_id) references public.publishing_batches(id, user_id, post_id) on delete cascade,
+  foreign key (platform_post_id, post_id) references public.platform_posts(id, post_id) on delete cascade,
   foreign key (connected_account_id, user_id) references public.connected_accounts(id, user_id) on delete restrict
 );
 
@@ -137,10 +139,10 @@ alter table public.publishing_jobs enable row level security;
 create policy "Users can read own profile" on public.profiles for select using (auth.uid() = id);
 create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
 
-create policy "Users can manage own connected accounts" on public.connected_accounts
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "Users can manage own media" on public.media_files
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users can read own connected accounts" on public.connected_accounts
+  for select using (auth.uid() = user_id);
+create policy "Users can read own media" on public.media_files
+  for select using (auth.uid() = user_id);
 create policy "Users can manage own posts" on public.posts
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
