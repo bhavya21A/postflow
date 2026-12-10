@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
   Clock3, CloudUpload, Command, FileVideo2, Film, Gauge, Instagram, LayoutDashboard,
@@ -22,16 +23,16 @@ function Brand({ light = false }) {
   return <div className={`brand ${light ? 'brand-light' : ''}`}><span className="brand-mark"><span /></span><span>postflow</span></div>;
 }
 
-function Landing({ onEnter }) {
+function Landing({ onEnter, busy, configError }) {
   return <main className="landing">
-    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter}>Open workspace <ArrowRight size={16}/></button></nav>
+    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button></nav>
     <section className="hero wrap">
       <div className="hero-copy">
         <div className="eyebrow"><span className="pulse-dot"/> YOUR CONTENT, IN MOTION</div>
         <h1>One video.<br/><em>Everywhere</em><span className="lime-dot">.</span></h1>
         <p className="hero-sub">The calm, considered way to publish short-form video across your channels. Less tab-hopping. More making.</p>
-        <div className="hero-actions"><button className="button button-primary" onClick={onEnter}>Explore the workspace <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Your accounts stay yours</span></div>
-        <div className="hero-proof"><div className="proof-avatars"><span>IG</span><span>YT</span><span>f</span></div><span>One workflow, separate platform controls</span></div>
+        <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting to Google…" : "Continue with Google"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
+        <div className="hero-proof"><div className="proof-avatars"><span>IG</span><span>YT</span><span>f</span></div><span>One workflow, separate platform controls</span></div>{configError && <p role="alert" className="auth-error">{configError}</p>}
       </div>
       <div className="hero-visual">
         <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
@@ -55,7 +56,7 @@ function Landing({ onEnter }) {
   </main>;
 }
 
-function Sidebar({ page, setPage }) {
+function Sidebar({ page, setPage, user, onSignOut }) {
   return <aside className="sidebar">
     <div className="sidebar-brand"><Brand/><span className="workspace-tag">WORKSPACE</span></div>
     <div className="workspace-switch"><div className="workspace-avatar">B</div><div><b>My workspace</b><small>Personal space</small></div><ChevronDown size={15}/></div>
@@ -63,7 +64,7 @@ function Sidebar({ page, setPage }) {
     <div className="nav-list">{navItems.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'create' && <kbd>⌘ K</kbd>}</button>)}</div>
     <div className="nav-caption channels-caption">CONNECTED CHANNELS <span className="tiny-plus">+</span></div>
     {platforms.map(p => <div className="channel-nav" key={p.id}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></div>)}
-    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">B</div><div><b>Bhavya</b><small>Free workspace</small></div><MoreHorizontal size={18}/></div></div>
+    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{(user?.email || "U").slice(0,1).toUpperCase()}</div><div><b>{user?.email || "Your account"}</b><small>Personal workspace</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><MoreHorizontal size={18}/></button></div></div>
   </aside>;
 }
 
@@ -146,10 +147,62 @@ function Settings() {
 
 export default function App() {
   const [page, setPage] = useState('landing');
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [signInLoading, setSignInLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setAuthLoading(false);
+      return;
+    }
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) setAuthError(error.message);
+      setUser(data.session?.user ?? null);
+      setAuthLoading(false);
+      if (data.session?.user) setPage('overview');
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setUser(session?.user ?? null);
+      if (session?.user) setPage(current => current === 'landing' ? 'overview' : current);
+      else setPage('landing');
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const signIn = async () => {
+    setAuthError('');
+    if (!isSupabaseConfigured) {
+      setAuthError('Supabase is not configured yet. Add the two PostFlow environment variables in Cloudflare Pages.');
+      return;
+    }
+    setSignInLoading(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin }
+    });
+    if (error) {
+      setAuthError(error.message);
+      setSignInLoading(false);
+    }
+  };
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) setAuthError(error.message);
+    else setPage('landing');
+  }
   const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings' };
   const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.' };
-  const go = next => { setPage(next); setMobileOpen(false); };
-  if (page === 'landing') return <Landing onEnter={() => go('overview')}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  const go = next => setPage(next);
+  if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostFlow session…</div></main>;
+  if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
