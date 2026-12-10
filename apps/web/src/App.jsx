@@ -1,0 +1,155 @@
+import { useMemo, useState } from 'react';
+import {
+  Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
+  Clock3, CloudUpload, Command, FileVideo2, Film, Gauge, Instagram, LayoutDashboard,
+  Link2, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles,
+  Youtube, Facebook, X, Play, Upload, WandSparkles
+} from 'lucide-react';
+
+const navItems = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'create', label: 'Create post', icon: Plus },
+  { id: 'library', label: 'Media library', icon: Film },
+  { id: 'history', label: 'Publishing history', icon: Clock3 },
+];
+const platforms = [
+  { id: 'instagram', name: 'Instagram', detail: 'Reels', icon: Instagram, tone: 'instagram' },
+  { id: 'youtube', name: 'YouTube', detail: 'Videos & Shorts', icon: Youtube, tone: 'youtube' },
+  { id: 'facebook', name: 'Facebook', detail: 'Page Reels', icon: Facebook, tone: 'facebook' },
+];
+
+function Brand({ light = false }) {
+  return <div className={`brand ${light ? 'brand-light' : ''}`}><span className="brand-mark"><span /></span><span>postflow</span></div>;
+}
+
+function Landing({ onEnter }) {
+  return <main className="landing">
+    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter}>Open workspace <ArrowRight size={16}/></button></nav>
+    <section className="hero wrap">
+      <div className="hero-copy">
+        <div className="eyebrow"><span className="pulse-dot"/> YOUR CONTENT, IN MOTION</div>
+        <h1>One video.<br/><em>Everywhere</em><span className="lime-dot">.</span></h1>
+        <p className="hero-sub">The calm, considered way to publish short-form video across your channels. Less tab-hopping. More making.</p>
+        <div className="hero-actions"><button className="button button-primary" onClick={onEnter}>Explore the workspace <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Your accounts stay yours</span></div>
+        <div className="hero-proof"><div className="proof-avatars"><span>IG</span><span>YT</span><span>f</span></div><span>One workflow, separate platform controls</span></div>
+      </div>
+      <div className="hero-visual">
+        <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
+        <div className="preview-window">
+          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>POST COMPOSER</span><MoreHorizontal size={17}/></div>
+          <div className="composer-preview">
+            <div className="video-art"><div className="art-sun"/><div className="art-hill hill-a"/><div className="art-hill hill-b"/><div className="art-label">MAKE<br/>ROOM.</div><div className="play-bubble"><Play size={16} fill="currentColor"/></div><span className="duration">00:18</span></div>
+            <div className="composer-side"><div className="tiny-label">PUBLISH TO</div><div className="channel-chip"><Instagram size={15}/> Instagram <Check size={13}/></div><div className="channel-chip"><Youtube size={15}/> YouTube <Check size={13}/></div><div className="channel-chip muted"><Facebook size={15}/> Facebook <span>Optional</span></div><div className="side-line"/><div className="tiny-label">POST STATUS</div><div className="ready-state"><span/> Ready to review</div></div>
+          </div>
+          <div className="window-footer"><span><Sparkles size={13}/> One upload, tailored per channel</span><span className="footer-pill">DRAFT</span></div>
+        </div>
+        <div className="float-card float-top"><span className="float-icon"><Check size={16}/></span><div><b>One workflow</b><small>Three destinations</small></div></div>
+        <div className="float-card float-bottom"><div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/></div><div><b>Stay in control</b><small>Independent post status</small></div></div>
+        <div className="visual-stamp">PF<br/><span>01 / 03</span></div>
+      </div>
+    </section>
+    <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
+    <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostFlow keeps the workflow together without pretending every platform works the same way.</p></section>
+    <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
+    <footer className="landing-footer wrap"><Brand/><span>Thoughtful publishing starts here.</span><span>© 2026 PostFlow</span></footer>
+  </main>;
+}
+
+function Sidebar({ page, setPage }) {
+  return <aside className="sidebar">
+    <div className="sidebar-brand"><Brand/><span className="workspace-tag">WORKSPACE</span></div>
+    <div className="workspace-switch"><div className="workspace-avatar">B</div><div><b>My workspace</b><small>Personal space</small></div><ChevronDown size={15}/></div>
+    <div className="nav-caption">WORKSPACE</div>
+    <div className="nav-list">{navItems.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'create' && <kbd>⌘ K</kbd>}</button>)}</div>
+    <div className="nav-caption channels-caption">CONNECTED CHANNELS <span className="tiny-plus">+</span></div>
+    {platforms.map(p => <div className="channel-nav" key={p.id}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></div>)}
+    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">B</div><div><b>Bhavya</b><small>Free workspace</small></div><MoreHorizontal size={18}/></div></div>
+  </aside>;
+}
+
+function Topbar({ title, subtitle, onCreate }) {
+  return <header className="topbar"><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button><button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button></div></header>;
+}
+
+function StatCard({ label, value, note, icon: Icon, accent }) {
+  return <div className="stat-card"><div className="stat-head"><span>{label}</span><span className={`stat-icon ${accent || ''}`}><Icon size={16}/></span></div><strong>{value}</strong><small>{note}</small></div>;
+}
+
+function Overview({ setPage }) {
+  return <div className="page-content">
+    <div className="welcome-row"><div><span className="eyebrow">THURSDAY, DECEMBER 10</span><h1>Your content,<br className="mobile-break"/> at a glance<span className="lime-dot">.</span></h1><p>A little more clarity between the idea and the publish button.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={17}/> Create a post</button></div>
+    <div className="stat-grid"><StatCard label="Videos in library" value="—" note="Your media will live here" icon={FileVideo2}/><StatCard label="Published posts" value="—" note="No posts published yet" icon={Activity} accent="green"/><StatCard label="Connected channels" value="0 / 3" note="Connect a channel to begin" icon={Link2}/><StatCard label="Drafts" value="0" note="Ideas ready when you are" icon={Clock3}/></div>
+    <div className="dashboard-grid">
+      <section className="panel getting-started"><div className="panel-heading"><div><span className="eyebrow">YOUR FIRST FEW STEPS</span><h2>Let's get set up.</h2></div><span className="step-count">0 of 3</span></div><div className="progress-track"><span/></div>
+        <div className="setup-step"><span className="step-number">01</span><div><b>Connect a channel</b><p>Choose where you want your videos to go.</p></div><button onClick={() => setPage('accounts')}>Connect <ArrowRight size={14}/></button></div>
+        <div className="setup-step"><span className="step-number">02</span><div><b>Add your first video</b><p>Upload a video to your private media library.</p></div><button onClick={() => setPage('create')}>Upload <ArrowRight size={14}/></button></div>
+        <div className="setup-step"><span className="step-number">03</span><div><b>Prepare your first post</b><p>Customize the details for each platform.</p></div><button onClick={() => setPage('create')}>Get started <ArrowRight size={14}/></button></div>
+      </section>
+      <section className="panel activity-panel"><div className="panel-heading"><div><span className="eyebrow">WHAT'S HAPPENING</span><h2>Recent activity</h2></div><button className="text-button" onClick={() => setPage('history')}>View all <ArrowRight size={14}/></button></div><div className="empty-activity"><div className="activity-art"><div className="activity-orbit"/><Clock3 size={24}/></div><b>It's quiet in here.</b><p>Your publishing activity will show up here once you get going.</p></div></section>
+    </div>
+    <div className="bottom-note"><Sparkles size={15}/><span>PostFlow is in setup mode. Connect your own accounts to unlock publishing.</span><button onClick={() => setPage('accounts')}>See what's needed <ArrowRight size={13}/></button></div>
+  </div>;
+}
+
+function CreatePost({ setPage }) {
+  const [file, setFile] = useState(null);
+  const [selected, setSelected] = useState(['instagram', 'youtube']);
+  const [caption, setCaption] = useState('');
+  const [title, setTitle] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
+  const toggle = id => setSelected(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+  const onFile = e => {
+    const next = e.target.files?.[0];
+    if (!next) return;
+    if (!next.type.startsWith('video/')) { alert('Please choose a video file.'); return; }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFile(next); setPreviewUrl(URL.createObjectURL(next));
+  };
+  return <div className="page-content create-page">
+    <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="lime-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> LOCAL PREVIEW</span></div>
+    <div className="composer-layout"><div className="composer-main">
+      <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
+        <label className={`upload-zone ${file ? 'has-file' : ''}`}>{file ? <><div className="file-symbol"><FileVideo2 size={24}/></div><div className="file-details"><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Local preview only</small></div><span className="replace-file">Replace</span></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Drop your video here</b><span>or <u>browse files</u> from your device</span><small>Video files only · Upload limits will be checked when storage is configured</small></>}<input type="file" accept="video/*" onChange={onFile}/></label>
+        {previewUrl && <video className="local-video" src={previewUrl} controls/>}
+      </section>
+      <section className="panel composer-section"><div className="section-title"><span className="section-index">02</span><div><h3>Choose destinations</h3><p>Select one channel or combine a few. Each one publishes independently.</p></div></div>
+        <div className="destination-list">{platforms.map(p => <button key={p.id} className={`destination-option ${selected.includes(p.id) ? 'selected' : ''}`} onClick={() => toggle(p.id)}><span className={`platform-icon large ${p.tone}`}><p.icon size={18}/></span><span className="destination-name"><b>{p.name}</b><small>{p.detail}</small></span>{p.id === 'facebook' && <span className="optional-label">OPTIONAL</span>}<span className="check-box">{selected.includes(p.id) && <Check size={14}/>}</span></button>)}</div>
+        <div className="inline-notice"><ShieldCheck size={15}/><span>Account connections are not configured yet. Selected channels are for composing only.</span></div>
+      </section>
+      <section className="panel composer-section"><div className="section-title"><span className="section-index">03</span><div><h3>Shape your post</h3><p>These fields are a local draft preview, not a live post.</p></div></div>
+        <label className="field-label">Post title <span>OPTIONAL</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your video a title"/></label>
+        <label className="field-label">Caption / description<textarea rows="5" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write something worth stopping for..."/></label>
+        <div className="composer-footer"><span>{caption.length} characters</span><button className="text-button" onClick={() => setCaption(c => c ? c + '\n\n#yourhashtag' : '#yourhashtag')}><WandSparkles size={14}/> Add hashtag placeholder</button></div>
+      </section>
+    </div>
+    <aside className="composer-aside"><section className="panel preview-panel"><div className="panel-heading"><div><span className="eyebrow">LIVE COMPOSER</span><h3>Post preview</h3></div><span className="preview-tag">PREVIEW</span></div><div className="phone-frame"><div className="phone-top"><span/><span/></div><div className="phone-media">{previewUrl ? <video src={previewUrl} muted/> : <div className="phone-placeholder"><Film size={27}/><span>Your video<br/>will appear here</span></div>}</div><div className="phone-copy"><b>{title || 'Your post title'}</b><p>{caption || 'Your caption will appear here as you write it.'}</p><small>{selected.length} destination{selected.length === 1 ? '' : 's'} selected</small></div></div><div className="preview-platforms">{selected.length ? selected.map(id => { const p = platforms.find(x => x.id === id); return <span key={id}><p.icon size={14}/>{p.name}</span>; }) : <small>No destinations selected</small>}</div></section>
+      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> NOT CONNECTED</div><b>Almost ready to flow.</b><p>Connect your channels and configure storage before publishing can be enabled.</p><button className="button button-primary full-button" onClick={() => setPage('accounts')}>Set up channels <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('overview')}>Save for later</button></section></aside></div>
+  </div>;
+}
+
+function Accounts({ setPage }) {
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="lime-dot">.</span></h1><p>Connect each platform with your own account. Nothing is shared between workspaces.</p></div></div>
+    <div className="account-grid">{platforms.map(p => <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className="not-connected"><i/> NOT CONNECTED</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Optional: publish Reels to a Facebook Page you manage.'}</p><div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Facebook Page access required'}</div><button className="button button-outline full-button" disabled>Connection coming in a later milestone <ArrowRight size={14}/></button></section>)}</div>
+    <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>OAuth setup is not live yet. No credentials are requested or stored by this preview.</span></div>
+    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostFlow will request only the permissions needed to publish. You will authorize each platform directly and can disconnect it later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Disconnect and revoke access</span></div></section>
+  </div>;
+}
+
+function EmptyPage({ type, setPage }) {
+  const copy = type === 'library' ? ['MEDIA LIBRARY','Your video library.','Videos you upload will be organized here, ready to use in a post.','Upload a video','create'] : ['PUBLISHING HISTORY','Your publishing timeline.','Every platform result will appear here, with separate statuses and retry controls.','Create your first post','create'];
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">{copy[0]}</span><h1>{copy[1]}<span className="lime-dot">.</span></h1><p>{copy[2]}</p></div></div><section className="panel large-empty"><div className="empty-graphic"><div/><Film size={27}/></div><h3>Nothing here just yet.</h3><p>Your workspace is ready for its first video.</p><button className="button button-primary" onClick={() => setPage(copy[4])}><Plus size={16}/>{copy[3]}</button></section></div>;
+}
+
+function Settings() {
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="lime-dot">.</span></h1><p>Manage your workspace and account preferences.</p></div></div><section className="panel settings-panel"><div><h3>Workspace profile</h3><p>Personal workspace · Account profile will be connected with authentication setup.</p></div><span className="setup-label">NOT CONFIGURED</span></section><section className="panel settings-panel"><div><h3>Security & privacy</h3><p>Session management, connected app permissions, and account deletion will be available after authentication is configured.</p></div><ShieldCheck size={20}/></section></div>;
+}
+
+export default function App() {
+  const [page, setPage] = useState('landing');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings' };
+  const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.' };
+  const go = next => { setPage(next); setMobileOpen(false); };
+  if (page === 'landing') return <Landing onEnter={() => go('overview')}/>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+}
