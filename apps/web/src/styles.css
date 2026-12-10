@@ -13,3 +13,5 @@
 .policy-card{padding:19px}
 .policy-card h3{font:700 13px Manrope;margin:0;color:#e4ebe1}
 @media(max-width:780px){.storage-policy-hero{grid-template-columns:1fr;gap:15px}.policy-grid{grid-template-columns:1fr}}
+
+.connected-label{font-size:7px;letter-spacing:.8px;color:#c5f36b}.connected-label i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c5f36b;margin-right:5px;box-shadow:0 0 8px #c5f36b88}.account-requirement b{color:#dce8d4;font-size:10px}.account-requirement span{color:#8f9a90}
