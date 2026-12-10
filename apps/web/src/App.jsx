@@ -147,8 +147,8 @@ function TermsAndStorage() {
   return <div className="page-content">
     <div className="page-intro"><div><span className="eyebrow">WORKSPACE POLICY</span><h1>Terms & storage<span className="lime-dot">.</span></h1><p>How PostFlow handles videos, shared storage and deletion requests.</p></div></div>
     <section className="panel storage-policy-hero">
-      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>9 GB application limit</h2><p>PostFlow will enforce a shared 9 GB active-storage cap across all users, leaving approximately 1 GB of headroom against the R2 free-tier target. This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
-      <div className="storage-meter"><div className="storage-meter-track"><span/></div><div className="storage-meter-labels"><span>Usage tracking will appear here</span><b>9 GB max</b></div></div>
+      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>10 GB application limit</h2><p>PostFlow will enforce a shared 10 GB active-storage cap across all users, This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
+      <div className="storage-meter"><div className="storage-meter-track"><span/></div><div className="storage-meter-labels"><span>Usage tracking will appear here</span><b>10 GB max</b></div></div>
     </section>
     <div className="policy-grid">
       <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostFlow users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>
