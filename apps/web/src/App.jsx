@@ -130,10 +130,84 @@ function CreatePost({ setPage }) {
 }
 
 function Accounts({ setPage }) {
+  const [accounts, setAccounts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [connecting, setConnecting] = useState('');
+  const [message, setMessage] = useState('');
+  const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
+  const connectionMessages = {
+    youtube_connected: 'Your YouTube channel is connected.',
+    youtube_denied: 'Google authorization was cancelled.',
+    youtube_no_channel: 'No YouTube channel was found on the selected Google account. Create or select a YouTube channel and try again.',
+    youtube_state_error: 'The connection request expired or could not be verified. Please try again.',
+    youtube_setup_error: 'The server is missing an OAuth configuration value. Contact the workspace administrator.',
+    youtube_token_error: 'Google could not complete authorization. Please try again.',
+    youtube_save_error: 'Your channel was found, but PostFlow could not securely save the connection.',
+    youtube_error: 'Something went wrong while connecting YouTube. Please try again.',
+  };
+
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get('connection');
+    if (result) {
+      setMessage(connectionMessages[result] || 'The connection flow returned an unknown result.');
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('connection');
+      cleanUrl.searchParams.delete('page');
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
+    let active = true;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) { if (active) setLoading(false); return; }
+      const response = await fetch(apiBase + '/api/accounts', {
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      const resultData = await response.json().catch(() => ({}));
+      if (active) {
+        if (response.ok) setAccounts(resultData.accounts || []);
+        else setMessage('Could not load connected channels. Check the API configuration and try again.');
+        setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const connectYouTube = async () => {
+    setMessage('');
+    setConnecting('youtube');
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
+      const response = await fetch(apiBase + '/oauth/youtube/start', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Authorization: 'Bearer ' + data.session.access_token },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.authorization_url) {
+        if (result.error === 'oauth_not_configured') throw new Error('YouTube OAuth is not configured on the PostFlow Worker yet.');
+        if (result.error === 'unauthorized') throw new Error('Your session expired. Sign in again.');
+        throw new Error('Could not start the secure Google connection flow.');
+      }
+      window.location.assign(result.authorization_url);
+    } catch (error) {
+      setMessage(error.message || 'Could not connect YouTube.');
+      setConnecting('');
+    }
+  };
+
   return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="lime-dot">.</span></h1><p>Connect each platform with your own account. Nothing is shared between workspaces.</p></div></div>
-    <div className="account-grid">{platforms.map(p => <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className="not-connected"><i/> NOT CONNECTED</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Optional: publish Reels to a Facebook Page you manage.'}</p><div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Facebook Page access required'}</div><button className="button button-outline full-button" disabled>Connection coming in a later milestone <ArrowRight size={14}/></button></section>)}</div>
-    <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>OAuth setup is not live yet. No credentials are requested or stored by this preview.</span></div>
-    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostFlow will request only the permissions needed to publish. You will authorize each platform directly and can disconnect it later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Disconnect and revoke access</span></div></section>
+    {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
+    <div className="account-grid">{platforms.map(p => {
+      const connected = accounts.find(account => account.platform === p.id && account.status === 'connected');
+      return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Optional: publish Reels to a Facebook Page you manage.'}</p>
+        {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Facebook Page access required'}</div>}
+        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={loading || connecting === 'youtube'}>{connecting === 'youtube' ? 'Opening Google…' : connected ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" disabled>{p.id === 'instagram' ? 'Instagram connection next' : 'Facebook connection next'} <ArrowRight size={14}/></button>}
+      </section>;
+    })}</div>
+    {loading && <div className="inline-notice wide-notice">Checking your connected channels…</div>}
+    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostFlow requests the permissions needed to publish and read basic channel details. You authorize directly with Google and can revoke access later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Your Google password is never shared with PostFlow</span></div></section>
   </div>;
 }
 
@@ -186,7 +260,7 @@ export default function App() {
       if (error) setAuthError(error.message);
       setUser(data.session?.user ?? null);
       setAuthLoading(false);
-      if (data.session?.user) setPage('overview');
+      if (data.session?.user) setPage(new URLSearchParams(window.location.search).get('page') === 'accounts' ? 'accounts' : 'overview');
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
