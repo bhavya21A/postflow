@@ -233,7 +233,8 @@ function Accounts({ setPage }) {
         if (!response.ok) throw new Error('Could not load connected channels. Check the API configuration and try again.');
         if (active) setAccounts(resultData.accounts || []);
       } catch {
-        if (active) setMessage('Could not load connected channels. You can still try connecting YouTube.');
+        // Preserve the more useful OAuth callback result when the account-list request also fails.
+        if (active && !result) setMessage('Could not load connected channels. You can still try connecting YouTube.');
       } finally {
         if (active) setLoading(false);
       }
