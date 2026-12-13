@@ -12,6 +12,15 @@ ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,
 binding = "MEDIA_BUCKET"
 bucket_name = "postflow-media"
 
+[previews.vars]
+APP_ENV = "preview"
+APP_URL = "http://localhost:5173"
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+[[previews.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "postflow-media-preview"
+
 # Bind Queues after creating the queue resources in Cloudflare.
 # [[queues.producers]]
 # binding = "PUBLISH_QUEUE"
