@@ -258,15 +258,21 @@ export default function App() {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) setAuthError(error.message);
+      // Keep the welcome screen as the first screen on every fresh visit.
+      // An existing Supabase session should not silently bypass Google sign-in.
       setUser(data.session?.user ?? null);
       setAuthLoading(false);
-      if (data.session?.user) setPage(new URLSearchParams(window.location.search).get('page') === 'accounts' ? 'accounts' : 'overview');
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
-      if (session?.user) setPage(current => current === 'landing' ? 'overview' : current);
-      else setPage('landing');
+      // Only an explicit successful Google sign-in should open the dashboard.
+      // INITIAL_SESSION and TOKEN_REFRESHED must leave the welcome screen visible.
+      if (event === 'SIGNED_IN' && session?.user) {
+        setPage(new URLSearchParams(window.location.search).get('page') === 'accounts' ? 'accounts' : 'overview');
+      } else if (event === 'SIGNED_OUT' || !session?.user) {
+        setPage('landing');
+      }
     });
     return () => {
       active = false;
