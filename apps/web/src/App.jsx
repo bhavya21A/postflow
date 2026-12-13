@@ -332,6 +332,13 @@ export default function App() {
       // Keep the welcome screen as the first screen on every fresh visit.
       // An existing Supabase session should not silently bypass Google sign-in.
       setUser(data.session?.user ?? null);
+      // The YouTube OAuth callback returns to /?page=accounts&connection=...
+      // Restore that destination when the existing Supabase session is present.
+      // This is a deliberate callback route, not a normal visit that bypasses welcome.
+      const returnParams = new URLSearchParams(window.location.search);
+      if (data.session?.user && returnParams.get('page') === 'accounts' && returnParams.has('connection')) {
+        setPage('accounts');
+      }
       setAuthLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
