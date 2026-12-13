@@ -1,9 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 72">
-  <rect x="2" y="4" width="64" height="64" rx="18" fill="#B69CFF"/>
-  <path d="M18 22h12c7 0 10 4 10 10v8c0 6 4 10 10 10h2M40 22h10M18 50h8" fill="none" stroke="#171126" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="18" cy="22" r="5" fill="#FF8066" stroke="#171126" stroke-width="2"/>
-  <circle cx="50" cy="22" r="5" fill="#171126"/>
-  <circle cx="52" cy="50" r="5" fill="#FF8066" stroke="#171126" stroke-width="2"/>
-  <circle cx="18" cy="50" r="5" fill="#171126"/>
-  <text x="86" y="49" font-family="Manrope, Arial, sans-serif" font-size="37" font-weight="800" letter-spacing="-1.8" fill="#F3EFFA">postcircuit</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 160" fill="none">
+  <defs>
+    <linearGradient id="pc" x1="30" y1="24" x2="226" y2="136" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A875FF"/>
+      <stop offset=".48" stop-color="#D65BFA"/>
+      <stop offset="1" stop-color="#FF36A8"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-35%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g stroke="url(#pc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M22 34H57L76 51H104"/>
+    <path d="M12 70H40L61 49H91"/>
+    <path d="M35 111L61 85H104"/>
+    <path d="M234 49H198L181 65H158"/>
+    <path d="M245 91H216L198 108H174"/>
+    <path d="M221 128H194L178 112"/>
+    <circle cx="16" cy="34" r="8"/>
+    <circle cx="8" cy="70" r="8"/>
+    <circle cx="32" cy="114" r="8"/>
+    <circle cx="240" cy="49" r="8"/>
+    <circle cx="248" cy="91" r="8"/>
+    <circle cx="229" cy="128" r="8"/>
+  </g>
+  <g fill="url(#pc)" filter="url(#glow)">
+    <path d="M83 25H139C166 25 180 39 180 62C180 85 166 99 139 99H111V133H83V75H139C148 75 153 70 153 62C153 54 148 49 139 49H83V25Z"/>
+    <path d="M171 58H211V82H171C162 82 157 88 157 97C157 106 162 112 171 112H211L195 136H171C143 136 128 121 128 97C128 73 143 58 171 58Z"/>
+  </g>
 </svg>
