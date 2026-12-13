@@ -7,7 +7,7 @@ function corsHeaders(origin, env) {
   const allowed = (env.ALLOWED_ORIGIN || '').split(',').map(value => value.trim()).filter(Boolean);
   const headers = {
     'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key',
+    'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key, X-File-Name, X-File-Size',
     'access-control-max-age': '86400',
     'access-control-allow-credentials': 'true',
     'vary': 'Origin',
@@ -82,6 +82,254 @@ async function apiAccounts(request, env, cors) {
   });
   if (!response.ok) return json({ error: 'accounts_unavailable' }, 502, cors);
   return json({ accounts: await response.json() }, 200, cors);
+}
+
+
+async function decryptToken(value, secret) {
+  if (!value || !secret) throw new Error('credential_unavailable');
+  const [version, ivPart, dataPart] = value.split('.');
+  if (version !== 'v1' || !ivPart || !dataPart) throw new Error('credential_format_invalid');
+  const material = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+  const key = await crypto.subtle.importKey('raw', material, 'AES-GCM', false, ['decrypt']);
+  const clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64url(ivPart) }, key, fromBase64url(dataPart));
+  return new TextDecoder().decode(clear);
+}
+
+async function getStoredCredentials(accountId, env) {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_get_provider_credentials', {
+    method: 'POST',
+    headers: supabaseHeaders(env),
+    body: JSON.stringify({ p_connected_account_id: accountId }),
+  });
+  if (!response.ok) throw new Error('credentials_unavailable');
+  const rows = await response.json();
+  if (!rows?.[0]) throw new Error('credentials_missing');
+  return rows[0];
+}
+
+async function saveCredentials(accountId, accessToken, refreshToken, env) {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
+    method: 'POST',
+    headers: supabaseHeaders(env),
+    body: JSON.stringify({
+      p_connected_account_id: accountId,
+      p_access_token_ciphertext: await encryptToken(accessToken, env.TOKEN_ENCRYPTION_KEY),
+      p_refresh_token_ciphertext: refreshToken ? await encryptToken(refreshToken, env.TOKEN_ENCRYPTION_KEY) : null,
+      p_encryption_key_version: 'v1',
+    }),
+  });
+  if (!response.ok) throw new Error('credentials_update_failed');
+}
+
+async function refreshYouTubeAccessToken(refreshToken, env) {
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.access_token) {
+    const error = new Error('youtube_reauthorization_required');
+    error.status = 401;
+    throw error;
+  }
+  return data;
+}
+
+async function apiUploadMedia(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  if (!env.MEDIA_BUCKET) return json({ error: 'storage_not_configured' }, 503, cors);
+  const contentType = request.headers.get('Content-Type') || '';
+  if (!contentType.toLowerCase().startsWith('video/')) return json({ error: 'video_content_type_required' }, 415, cors);
+  const declaredSize = Number(request.headers.get('X-File-Size') || request.headers.get('Content-Length') || 0);
+  if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0) return json({ error: 'invalid_content_length' }, 400, cors);
+  const filename = decodeURIComponent(request.headers.get('X-File-Name') || 'video-upload').slice(0, 240);
+  const id = crypto.randomUUID();
+  const objectKey = 'users/' + user.id + '/' + id;
+  try {
+    await env.MEDIA_BUCKET.put(objectKey, request.body, {
+      httpMetadata: { contentType },
+      customMetadata: { userId: user.id, filename },
+    });
+    const storedObject = await env.MEDIA_BUCKET.head(objectKey);
+    if (!storedObject?.size) {
+      await env.MEDIA_BUCKET.delete(objectKey);
+      return json({ error: 'media_upload_empty' }, 400, cors);
+    }
+    const saved = await fetch(env.SUPABASE_URL + '/rest/v1/media_files', {
+      method: 'POST',
+      headers: supabaseHeaders(env, { Prefer: 'return=representation' }),
+      body: JSON.stringify({
+        id,
+        user_id: user.id,
+        object_key: objectKey,
+        filename,
+        mime_type: contentType,
+        size_bytes: storedObject.size,
+        status: 'ready',
+      }),
+    });
+    if (!saved.ok) {
+      await env.MEDIA_BUCKET.delete(objectKey);
+      return json({ error: 'media_record_failed' }, 502, cors);
+    }
+    const rows = await saved.json();
+    return json({ media: rows[0] }, 201, cors);
+  } catch {
+    await env.MEDIA_BUCKET.delete(objectKey).catch(() => {});
+    return json({ error: 'media_upload_failed' }, 502, cors);
+  }
+}
+
+async function apiPublishYouTube(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  if (!env.MEDIA_BUCKET || !env.TOKEN_ENCRYPTION_KEY || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return json({ error: 'youtube_publishing_not_configured' }, 503, cors);
+  }
+
+  let input;
+  try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
+  const { media_id: mediaId, connected_account_id: accountId } = input || {};
+  const title = String(input?.title || '').trim();
+  const description = String(input?.description || '').trim();
+  const tags = Array.isArray(input?.tags) ? input.tags.map(tag => String(tag).trim()).filter(Boolean).slice(0, 30) : [];
+  const privacyStatus = ['private', 'unlisted', 'public'].includes(input?.privacy_status) ? input.privacy_status : 'private';
+  if (!mediaId || !accountId || !title || title.length > 100 || description.length > 5000) {
+    return json({ error: 'invalid_publish_details', message: 'Choose a video and YouTube channel, and provide a title (up to 100 characters) and description (up to 5,000 characters).' }, 400, cors);
+  }
+
+  const [mediaResponse, accountResponse] = await Promise.all([
+    fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,filename,mime_type,size_bytes,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,display_name,status,token_expires_at&id=eq.' + encodeURIComponent(accountId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&platform=eq.youtube', { headers: supabaseHeaders(env) }),
+  ]);
+  if (!mediaResponse.ok || !accountResponse.ok) return json({ error: 'publish_preflight_failed' }, 502, cors);
+  const media = (await mediaResponse.json())[0];
+  const account = (await accountResponse.json())[0];
+  if (!media || media.status !== 'ready') return json({ error: 'media_not_ready' }, 404, cors);
+  if (!account || account.status !== 'connected') return json({ error: 'youtube_account_not_connected' }, 404, cors);
+  const object = await env.MEDIA_BUCKET.get(media.object_key);
+  if (!object) return json({ error: 'media_object_missing' }, 404, cors);
+
+  let batchId;
+  let jobId;
+  let postId;
+  try {
+    const credentialRow = await getStoredCredentials(account.id, env);
+    let accessToken = await decryptToken(credentialRow.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);
+    let refreshToken = credentialRow.refresh_token_ciphertext
+      ? await decryptToken(credentialRow.refresh_token_ciphertext, env.TOKEN_ENCRYPTION_KEY)
+      : null;
+    const expired = account.token_expires_at && new Date(account.token_expires_at).getTime() <= Date.now() + 60000;
+    if (expired) {
+      if (!refreshToken) return json({ error: 'youtube_reauthorization_required' }, 401, cors);
+      const refreshed = await refreshYouTubeAccessToken(refreshToken, env);
+      accessToken = refreshed.access_token;
+      await saveCredentials(account.id, accessToken, refreshToken, env);
+      await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?id=eq.' + encodeURIComponent(account.id), {
+        method: 'PATCH',
+        headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+        body: JSON.stringify({ token_expires_at: new Date(Date.now() + Number(refreshed.expires_in || 3600) * 1000).toISOString(), status: 'connected' }),
+      });
+    }
+
+    postId = crypto.randomUUID();
+    batchId = crypto.randomUUID();
+    const platformPostId = crypto.randomUUID();
+    jobId = crypto.randomUUID();
+    const insert = async (table, row) => {
+      const response = await fetch(env.SUPABASE_URL + '/rest/v1/' + table, {
+        method: 'POST',
+        headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+        body: JSON.stringify(row),
+      });
+      if (!response.ok) throw new Error('publish_record_create_failed:' + table);
+    };
+    await insert('posts', { id: postId, user_id: user.id, media_id: media.id, status: 'publishing' });
+    await insert('platform_posts', { id: platformPostId, post_id: postId, platform: 'youtube', title, caption: description, tags });
+    await insert('publishing_batches', { id: batchId, user_id: user.id, post_id: postId, status: 'processing', idempotency_key: request.headers.get('Idempotency-Key') || crypto.randomUUID() });
+    await insert('publishing_jobs', { id: jobId, batch_id: batchId, user_id: user.id, platform_post_id: platformPostId, post_id: postId, connected_account_id: account.id, status: 'uploading' });
+
+    const initResponse = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + accessToken,
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': media.mime_type,
+        'X-Upload-Content-Length': String(media.size_bytes),
+      },
+      body: JSON.stringify({
+        snippet: { title, description, tags, categoryId: '22' },
+        status: { privacyStatus },
+      }),
+    });
+    if (initResponse.status === 401 && refreshToken) {
+      const refreshed = await refreshYouTubeAccessToken(refreshToken, env);
+      accessToken = refreshed.access_token;
+      await saveCredentials(account.id, accessToken, refreshToken, env);
+      const retryInit = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + accessToken,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Type': media.mime_type,
+          'X-Upload-Content-Length': String(media.size_bytes),
+        },
+        body: JSON.stringify({ snippet: { title, description, tags, categoryId: '22' }, status: { privacyStatus } }),
+      });
+      if (!retryInit.ok) throw new Error('youtube_upload_session_failed');
+      const location = retryInit.headers.get('Location');
+      if (!location) throw new Error('youtube_upload_session_missing');
+      const uploaded = await fetch(location, { method: 'PUT', headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': media.mime_type, 'Content-Length': String(media.size_bytes) }, body: object.body });
+      const video = await uploaded.json().catch(() => ({}));
+      if (!uploaded.ok || !video.id) throw new Error('youtube_video_upload_failed');
+      return await finishYouTubePublish(video, { env, cors, user, postId, batchId, jobId });
+    }
+    if (!initResponse.ok) throw new Error('youtube_upload_session_failed');
+    const uploadUrl = initResponse.headers.get('Location');
+    if (!uploadUrl) throw new Error('youtube_upload_session_missing');
+    const uploadResponse = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': media.mime_type, 'Content-Length': String(media.size_bytes) },
+      body: object.body,
+    });
+    const video = await uploadResponse.json().catch(() => ({}));
+    if (!uploadResponse.ok || !video.id) throw new Error('youtube_video_upload_failed');
+    return await finishYouTubePublish(video, { env, cors, user, postId, batchId, jobId });
+  } catch (error) {
+    if (jobId) await fetch(env.SUPABASE_URL + '/rest/v1/publishing_jobs?id=eq.' + encodeURIComponent(jobId), {
+      method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+      body: JSON.stringify({ status: 'failed', error_code: 'youtube_publish_failed', error_message: String(error.message || 'YouTube publishing failed').slice(0, 500) }),
+    }).catch(() => {});
+    if (postId) await fetch(env.SUPABASE_URL + '/rest/v1/posts?id=eq.' + encodeURIComponent(postId), {
+      method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify({ status: 'failed' }),
+    }).catch(() => {});
+    if (batchId) await fetch(env.SUPABASE_URL + '/rest/v1/publishing_batches?id=eq.' + encodeURIComponent(batchId), {
+      method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify({ status: 'failed', completed_at: new Date().toISOString() }),
+    }).catch(() => {});
+    const reauth = error.status === 401 || error.message === 'youtube_reauthorization_required';
+    return json({ error: reauth ? 'youtube_reauthorization_required' : 'youtube_publish_failed', message: reauth ? 'Reconnect your YouTube channel and try again.' : 'YouTube could not complete this upload. Check the video and channel, then try again.' }, reauth ? 401 : 502, cors);
+  }
+}
+
+async function finishYouTubePublish(video, context) {
+  const { env, cors, user, postId, batchId, jobId } = context;
+  const videoUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id);
+  const patch = async (table, id, body) => fetch(env.SUPABASE_URL + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id), {
+    method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify(body),
+  });
+  await Promise.all([
+    patch('publishing_jobs', jobId, { status: 'published', provider_post_id: video.id, provider_post_url: videoUrl, error_code: null, error_message: null }),
+    patch('publishing_batches', batchId, { status: 'completed', completed_at: new Date().toISOString() }),
+    patch('posts', postId, { status: 'published', published_at: new Date().toISOString() }),
+  ]);
+  return json({ ok: true, platform: 'youtube', video_id: video.id, url: videoUrl, status: 'published' }, 200, cors);
 }
 
 async function startYouTubeOAuth(request, env, cors) {
@@ -195,11 +443,13 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: 'not_configured' }, 200, cors);
+      return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: 'youtube' }, 200, cors);
     }
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
+    if (url.pathname === '/api/media' && request.method === 'POST') return apiUploadMedia(request, env, cors);
+    if (url.pathname === '/api/youtube/publish' && request.method === 'POST') return apiPublishYouTube(request, env, cors);
 
     if (url.pathname.startsWith('/api/')) {
       return json({ error: 'not_implemented', message: 'This API route is not available yet.' }, 501, cors);

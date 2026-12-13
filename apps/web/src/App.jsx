@@ -96,10 +96,73 @@ function Overview({ setPage }) {
 
 function CreatePost({ setPage }) {
   const [file, setFile] = useState(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishMessage, setPublishMessage] = useState('');
+  const [publishedUrl, setPublishedUrl] = useState('');
+  const [uploadedMediaId, setUploadedMediaId] = useState('');
+  const [privacyStatus, setPrivacyStatus] = useState('private');
+  const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
   const [selected, setSelected] = useState(['instagram', 'youtube']);
   const [caption, setCaption] = useState('');
   const [title, setTitle] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
+  const publishToYouTube = async () => {
+    if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
+    if (!selected.includes('youtube')) { setPublishMessage('Select YouTube as a destination first.'); return; }
+    setPublishing(true);
+    setPublishMessage('Preparing your video…');
+    setPublishedUrl('');
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
+      const authHeaders = { Authorization: 'Bearer ' + data.session.access_token };
+      const accountsResponse = await fetch(apiBase + '/api/accounts', { headers: authHeaders });
+      const accountsData = await accountsResponse.json().catch(() => ({}));
+      if (!accountsResponse.ok) throw new Error('Could not load your connected channels.');
+      const youtubeAccount = (accountsData.accounts || []).find(account => account.platform === 'youtube' && account.status === 'connected');
+      if (!youtubeAccount) throw new Error('Connect your YouTube channel before publishing.');
+      let mediaId = uploadedMediaId;
+      if (!mediaId) {
+        setPublishMessage('Uploading video to your private media library…');
+        const uploadResponse = await fetch(apiBase + '/api/media', {
+          method: 'POST',
+          headers: { ...authHeaders, 'Content-Type': file.type || 'video/mp4', 'X-File-Name': encodeURIComponent(file.name), 'X-File-Size': String(file.size) },
+          body: file,
+        });
+        const uploadData = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok || !uploadData.media?.id) {
+          const message = uploadData.error === 'storage_not_configured' ? 'Private video storage is not configured on the server.' : uploadData.error === 'invalid_content_length' ? 'The browser did not provide the video size. Please try another browser or refresh.' : 'Could not upload the video. Please try again.';
+          throw new Error(message);
+        }
+        mediaId = uploadData.media.id;
+        setUploadedMediaId(mediaId);
+      }
+      setPublishMessage('Sending your video to YouTube…');
+      const cleanTitle = title.trim() || file.name.replace(/\.[^.]+$/, '').slice(0, 100);
+      const publishResponse = await fetch(apiBase + '/api/youtube/publish', {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          media_id: mediaId,
+          connected_account_id: youtubeAccount.id,
+          title: cleanTitle,
+          description: caption,
+          privacy_status: privacyStatus,
+        }),
+      });
+      const publishData = await publishResponse.json().catch(() => ({}));
+      if (!publishResponse.ok) {
+        if (publishData.error === 'youtube_reauthorization_required') throw new Error('Your YouTube connection needs refreshing. Reconnect YouTube in Channels, then try again.');
+        throw new Error(publishData.message || 'YouTube could not publish this video.');
+      }
+      setPublishedUrl(publishData.url);
+      setPublishMessage('Your video was published successfully.');
+    } catch (error) {
+      setPublishMessage(error.message || 'Publishing failed. Please try again.');
+    } finally {
+      setPublishing(false);
+    }
+  };
   const toggle = id => setSelected(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const onFile = e => {
     const next = e.target.files?.[0];
@@ -126,7 +189,7 @@ function CreatePost({ setPage }) {
       </section>
     </div>
     <aside className="composer-aside"><section className="panel preview-panel"><div className="panel-heading"><div><span className="eyebrow">LIVE COMPOSER</span><h3>Post preview</h3></div><span className="preview-tag">PREVIEW</span></div><div className="phone-frame"><div className="phone-top"><span/><span/></div><div className="phone-media">{previewUrl ? <video src={previewUrl} muted/> : <div className="phone-placeholder"><Film size={27}/><span>Your video<br/>will appear here</span></div>}</div><div className="phone-copy"><b>{title || 'Your post title'}</b><p>{caption || 'Your caption will appear here as you write it.'}</p><small>{selected.length} destination{selected.length === 1 ? '' : 's'} selected</small></div></div><div className="preview-platforms">{selected.length ? selected.map(id => { const p = platforms.find(x => x.id === id); return <span key={id}><p.icon size={14}/>{p.name}</span>; }) : <small>No destinations selected</small>}</div></section>
-      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> NOT CONNECTED</div><b>Almost ready to flow.</b><p>Connect your channels and configure storage before publishing can be enabled.</p><button className="button button-primary full-button" onClick={() => setPage('accounts')}>Set up channels <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('overview')}>Save for later</button></section></aside></div>
+      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> YOUTUBE PUBLISHING</div><b>Ready when you are.</b><p>PostCircuit uploads your selected video to your connected YouTube channel. New uploads are private by default.</p><label className="field-label">YouTube visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><button className="button button-primary full-button" onClick={publishToYouTube} disabled={publishing || !file || !selected.includes('youtube')}>{publishing ? 'Publishing…' : 'Publish to YouTube'} <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('accounts')}>Manage channels</button>{publishMessage && <div className="inline-notice publish-feedback" role="status">{publishMessage}</div>}{publishedUrl && <a className="text-button published-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}<small className="publish-disclaimer">Instagram and Facebook publishing are not enabled yet. Only YouTube will publish from this screen.</small></section></aside></div>
   </div>;
 }
 
