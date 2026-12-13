@@ -21,7 +21,7 @@ const platforms = [
 ];
 
 function Brand({ light = false }) {
-  return <div className={`brand ${light ? 'brand-light' : ''}`}><span className="brand-mark"><span /></span><span>postflow</span></div>;
+  return <div className={`brand ${light ? 'brand-light' : ''}`}><img className="brand-mark-image" src="/postcircuit-mark.svg" alt="" /><span>postcircuit</span></div>;
 }
 
 function Landing({ onEnter, busy, configError }) {
@@ -30,7 +30,7 @@ function Landing({ onEnter, busy, configError }) {
     <section className="hero wrap">
       <div className="hero-copy">
         <div className="eyebrow"><span className="pulse-dot"/> YOUR CONTENT, IN MOTION</div>
-        <h1>One video.<br/><em>Everywhere</em><span className="lime-dot">.</span></h1>
+        <h1>One video.<br/><em>Everywhere</em><span className="accent-dot">.</span></h1>
         <p className="hero-sub">The calm, considered way to publish short-form video across your channels. Less tab-hopping. More making.</p>
         <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting to Google…" : "Continue with Google"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
         <div className="hero-proof"><div className="proof-avatars"><span>IG</span><span>YT</span><span>f</span></div><span>One workflow, separate platform controls</span></div>{configError && <p role="alert" className="auth-error">{configError}</p>}
@@ -38,7 +38,7 @@ function Landing({ onEnter, busy, configError }) {
       <div className="hero-visual">
         <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
         <div className="preview-window">
-          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>POST COMPOSER</span><MoreHorizontal size={17}/></div>
+          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>POSTCIRCUIT COMPOSER</span><MoreHorizontal size={17}/></div>
           <div className="composer-preview">
             <div className="video-art"><div className="art-sun"/><div className="art-hill hill-a"/><div className="art-hill hill-b"/><div className="art-label">MAKE<br/>ROOM.</div><div className="play-bubble"><Play size={16} fill="currentColor"/></div><span className="duration">00:18</span></div>
             <div className="composer-side"><div className="tiny-label">PUBLISH TO</div><div className="channel-chip"><Instagram size={15}/> Instagram <Check size={13}/></div><div className="channel-chip"><Youtube size={15}/> YouTube <Check size={13}/></div><div className="channel-chip muted"><Facebook size={15}/> Facebook <span>Optional</span></div><div className="side-line"/><div className="tiny-label">POST STATUS</div><div className="ready-state"><span/> Ready to review</div></div>
@@ -47,13 +47,13 @@ function Landing({ onEnter, busy, configError }) {
         </div>
         <div className="float-card float-top"><span className="float-icon"><Check size={16}/></span><div><b>One workflow</b><small>Three destinations</small></div></div>
         <div className="float-card float-bottom"><div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/></div><div><b>Stay in control</b><small>Independent post status</small></div></div>
-        <div className="visual-stamp">PF<br/><span>01 / 03</span></div>
+        <div className="visual-stamp">PC<br/><span>01 / 03</span></div>
       </div>
     </section>
     <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
-    <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostFlow keeps the workflow together without pretending every platform works the same way.</p></section>
+    <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostCircuit keeps the workflow together without pretending every platform works the same way.</p></section>
     <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
-    <footer className="landing-footer wrap"><Brand/><span>Thoughtful publishing starts here.</span><span>© 2026 PostFlow</span></footer>
+    <footer className="landing-footer wrap"><Brand/><span>Thoughtful publishing starts here.</span><span>© 2026 PostCircuit</span></footer>
   </main>;
 }
 
@@ -79,7 +79,7 @@ function StatCard({ label, value, note, icon: Icon, accent }) {
 
 function Overview({ setPage }) {
   return <div className="page-content">
-    <div className="welcome-row"><div><span className="eyebrow">THURSDAY, DECEMBER 10</span><h1>Your content,<br className="mobile-break"/> at a glance<span className="lime-dot">.</span></h1><p>A little more clarity between the idea and the publish button.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={17}/> Create a post</button></div>
+    <div className="welcome-row"><div><span className="eyebrow">THURSDAY, DECEMBER 10</span><h1>Your content,<br className="mobile-break"/> at a glance<span className="accent-dot">.</span></h1><p>A little more clarity between the idea and the publish button.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={17}/> Create a post</button></div>
     <div className="stat-grid"><StatCard label="Videos in library" value="—" note="Your media will live here" icon={FileVideo2}/><StatCard label="Published posts" value="—" note="No posts published yet" icon={Activity} accent="green"/><StatCard label="Connected channels" value="0 / 3" note="Connect a channel to begin" icon={Link2}/><StatCard label="Drafts" value="0" note="Ideas ready when you are" icon={Clock3}/></div>
     <div className="dashboard-grid">
       <section className="panel getting-started"><div className="panel-heading"><div><span className="eyebrow">YOUR FIRST FEW STEPS</span><h2>Let's get set up.</h2></div><span className="step-count">0 of 3</span></div><div className="progress-track"><span/></div>
@@ -89,7 +89,7 @@ function Overview({ setPage }) {
       </section>
       <section className="panel activity-panel"><div className="panel-heading"><div><span className="eyebrow">WHAT'S HAPPENING</span><h2>Recent activity</h2></div><button className="text-button" onClick={() => setPage('history')}>View all <ArrowRight size={14}/></button></div><div className="empty-activity"><div className="activity-art"><div className="activity-orbit"/><Clock3 size={24}/></div><b>It's quiet in here.</b><p>Your publishing activity will show up here once you get going.</p></div></section>
     </div>
-    <div className="bottom-note"><Sparkles size={15}/><span>PostFlow is in setup mode. Connect your own accounts to unlock publishing.</span><button onClick={() => setPage('accounts')}>See what's needed <ArrowRight size={13}/></button></div>
+    <div className="bottom-note"><Sparkles size={15}/><span>PostCircuit is in setup mode. Connect your own accounts to unlock publishing.</span><button onClick={() => setPage('accounts')}>See what's needed <ArrowRight size={13}/></button></div>
   </div>;
 }
 
@@ -108,7 +108,7 @@ function CreatePost({ setPage }) {
     setFile(next); setPreviewUrl(URL.createObjectURL(next));
   };
   return <div className="page-content create-page">
-    <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="lime-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> LOCAL PREVIEW</span></div>
+    <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="accent-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> LOCAL PREVIEW</span></div>
     <div className="composer-layout"><div className="composer-main">
       <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
         <label className={`upload-zone ${file ? 'has-file' : ''}`}>{file ? <><div className="file-symbol"><FileVideo2 size={24}/></div><div className="file-details"><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Local preview only</small></div><span className="replace-file">Replace</span></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Drop your video here</b><span>or <u>browse files</u> from your device</span><small>Video files only · Upload limits will be checked when storage is configured</small></>}<input type="file" accept="video/*" onChange={onFile}/></label>
@@ -142,7 +142,7 @@ function Accounts({ setPage }) {
     youtube_state_error: 'The connection request expired or could not be verified. Please try again.',
     youtube_setup_error: 'The server is missing an OAuth configuration value. Contact the workspace administrator.',
     youtube_token_error: 'Google could not complete authorization. Please try again.',
-    youtube_save_error: 'Your channel was found, but PostFlow could not securely save the connection.',
+    youtube_save_error: 'Your channel was found, but PostCircuit could not securely save the connection.',
     youtube_error: 'Something went wrong while connecting YouTube. Please try again.',
   };
 
@@ -186,7 +186,7 @@ function Accounts({ setPage }) {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authorization_url) {
-        if (result.error === 'oauth_not_configured') throw new Error('YouTube OAuth is not configured on the PostFlow Worker yet.');
+        if (result.error === 'oauth_not_configured') throw new Error('YouTube OAuth is not configured on the PostCircuit Worker yet.');
         if (result.error === 'unauthorized') throw new Error('Your session expired. Sign in again.');
         throw new Error('Could not start the secure Google connection flow.');
       }
@@ -197,7 +197,7 @@ function Accounts({ setPage }) {
     }
   };
 
-  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="lime-dot">.</span></h1><p>Connect each platform with your own account. Nothing is shared between workspaces.</p></div></div>
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="accent-dot">.</span></h1><p>Connect each platform with your own account. Nothing is shared between workspaces.</p></div></div>
     {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
     <div className="account-grid">{platforms.map(p => {
       const connected = accounts.find(account => account.platform === p.id && account.status === 'connected');
@@ -207,39 +207,39 @@ function Accounts({ setPage }) {
       </section>;
     })}</div>
     {loading && <div className="inline-notice wide-notice">Checking your connected channels…</div>}
-    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostFlow requests the permissions needed to publish and read basic channel details. You authorize directly with Google and can revoke access later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Your Google password is never shared with PostFlow</span></div></section>
+    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostCircuit requests the permissions needed to publish and read basic channel details. You authorize directly with Google and can revoke access later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Your Google password is never shared with PostCircuit</span></div></section>
   </div>;
 }
 
 function EmptyPage({ type, setPage }) {
   const copy = type === 'library' ? ['MEDIA LIBRARY','Your video library.','Videos you upload will be organized here, ready to use in a post.','Upload a video','create'] : ['PUBLISHING HISTORY','Your publishing timeline.','Every platform result will appear here, with separate statuses and retry controls.','Create your first post','create'];
-  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">{copy[0]}</span><h1>{copy[1]}<span className="lime-dot">.</span></h1><p>{copy[2]}</p></div></div><section className="panel large-empty"><div className="empty-graphic"><div/><Film size={27}/></div><h3>Nothing here just yet.</h3><p>Your workspace is ready for its first video.</p><button className="button button-primary" onClick={() => setPage(copy[4])}><Plus size={16}/>{copy[3]}</button></section></div>;
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">{copy[0]}</span><h1>{copy[1]}<span className="accent-dot">.</span></h1><p>{copy[2]}</p></div></div><section className="panel large-empty"><div className="empty-graphic"><div/><Film size={27}/></div><h3>Nothing here just yet.</h3><p>Your workspace is ready for its first video.</p><button className="button button-primary" onClick={() => setPage(copy[4])}><Plus size={16}/>{copy[3]}</button></section></div>;
 }
 
 
 function TermsAndStorage() {
   return <div className="page-content">
-    <div className="page-intro"><div><span className="eyebrow">WORKSPACE POLICY</span><h1>Terms & storage<span className="lime-dot">.</span></h1><p>How PostFlow handles videos, shared storage and deletion requests.</p></div></div>
+    <div className="page-intro"><div><span className="eyebrow">WORKSPACE POLICY</span><h1>Terms & storage<span className="accent-dot">.</span></h1><p>How PostCircuit handles videos, shared storage and deletion requests.</p></div></div>
     <section className="panel storage-policy-hero">
-      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>10 GB application limit</h2><p>PostFlow will enforce a shared 10 GB active-storage cap across all users, This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
+      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>10 GB application limit</h2><p>PostCircuit will enforce a shared 10 GB active-storage cap across all users, This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
       <div className="storage-meter"><div className="storage-meter-track"><span/></div><div className="storage-meter-labels"><span>Usage tracking will appear here</span><b>10 GB max</b></div></div>
     </section>
     <div className="policy-grid">
-      <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostFlow users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>
+      <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostCircuit users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>
       <section className="panel policy-card"><h3>2. Your files and ownership</h3><p>Each video is associated with the account that uploaded it. Other users and administrators must not access or remove another user's files without the required authorization.</p></section>
-      <section className="panel policy-card"><h3>3. Deleting videos</h3><p>You can request deletion of videos you own. An administrator may delete another user's video only after that user grants permission. A confirmed deletion removes the video object from R2 and its metadata from PostFlow's database. Deleted files cannot be restored from PostFlow.</p></section>
+      <section className="panel policy-card"><h3>3. Deleting videos</h3><p>You can request deletion of videos you own. An administrator may delete another user's video only after that user grants permission. A confirmed deletion removes the video object from R2 and its metadata from PostCircuit's database. Deleted files cannot be restored from PostCircuit.</p></section>
       <section className="panel policy-card"><h3>4. Storage is released after deletion</h3><p>Once deletion is confirmed in both storage and the database, the file's occupied space is returned to the shared pool. Failed or incomplete deletions must be flagged for retry rather than reported as complete.</p></section>
-      <section className="panel policy-card"><h3>5. Service providers</h3><p>PostFlow uses Supabase for authentication and database records, and Cloudflare for application hosting and private video storage. These providers process data under their own terms and privacy policies.</p></section>
-      <section className="panel policy-card"><h3>6. Early-access service</h3><p>PostFlow is currently an early-access tool for a small group. Uploading, deletion, account connections and publishing features may be introduced progressively. An on-screen preview is not confirmation that an external platform has published a post.</p></section>
+      <section className="panel policy-card"><h3>5. Service providers</h3><p>PostCircuit uses Supabase for authentication and database records, and Cloudflare for application hosting and private video storage. These providers process data under their own terms and privacy policies.</p></section>
+      <section className="panel policy-card"><h3>6. Early-access service</h3><p>PostCircuit is currently an early-access tool for a small group. Uploading, deletion, account connections and publishing features may be introduced progressively. An on-screen preview is not confirmation that an external platform has published a post.</p></section>
       <section className="panel policy-card"><h3>7. Responsible use</h3><p>Only upload content you have the right to store and publish. Do not upload unlawful, harmful or infringing material, and do not attempt to access another user's account or files.</p></section>
-      <section className="panel policy-card"><h3>8. Policy updates</h3><p>These early-access terms may change as PostFlow develops. Material changes should be shown in the app before they take effect.</p></section>
+      <section className="panel policy-card"><h3>8. Policy updates</h3><p>These early-access terms may change as PostCircuit develops. Material changes should be shown in the app before they take effect.</p></section>
     </div>
     <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>This is an in-app early-access policy draft, not legal advice or a substitute for a reviewed privacy policy and formal terms before public launch.</span></div>
   </div>;
 }
 
 function Settings() {
-  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="lime-dot">.</span></h1><p>Manage your workspace and account preferences.</p></div></div><section className="panel settings-panel"><div><h3>Workspace profile</h3><p>Personal workspace · Account profile will be connected with authentication setup.</p></div><span className="setup-label">NOT CONFIGURED</span></section><section className="panel settings-panel"><div><h3>Security & privacy</h3><p>Session management, connected app permissions, and account deletion will be available after authentication is configured.</p></div><ShieldCheck size={20}/></section></div>;
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="accent-dot">.</span></h1><p>Manage your workspace and account preferences.</p></div></div><section className="panel settings-panel"><div><h3>Workspace profile</h3><p>Personal workspace · Account profile will be connected with authentication setup.</p></div><span className="setup-label">NOT CONFIGURED</span></section><section className="panel settings-panel"><div><h3>Security & privacy</h3><p>Session management, connected app permissions, and account deletion will be available after authentication is configured.</p></div><ShieldCheck size={20}/></section></div>;
 }
 
 export default function App() {
@@ -277,7 +277,7 @@ export default function App() {
   const signIn = async () => {
     setAuthError('');
     if (!isSupabaseConfigured) {
-      setAuthError('Supabase is not configured yet. Add the two PostFlow environment variables in Cloudflare Pages.');
+      setAuthError('Supabase is not configured yet. Add the two PostCircuit environment variables in Cloudflare Pages.');
       return;
     }
     setSignInLoading(true);
@@ -299,7 +299,7 @@ export default function App() {
   const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage' };
   const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.' };
   const go = next => setPage(next);
-  if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostFlow session…</div></main>;
+  if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
   return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : page === 'terms' ? <TermsAndStorage/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
