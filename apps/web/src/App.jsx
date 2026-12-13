@@ -207,6 +207,8 @@ function Accounts({ setPage }) {
     youtube_setup_error: 'The server is missing an OAuth configuration value. Contact the workspace administrator.',
     youtube_token_error: 'Google could not complete authorization. Please try again.',
     youtube_save_error: 'Your channel was found, but PostCircuit could not securely save the connection.',
+    youtube_account_save_error: 'Your YouTube channel was found, but Supabase could not save the channel record. Please check the database table and permissions.',
+    youtube_credentials_save_error: 'Your YouTube channel record was saved, but Supabase could not securely store its tokens. The database function or permissions need attention.',
     youtube_error: 'Something went wrong while connecting YouTube. Please try again.',
   };
 
