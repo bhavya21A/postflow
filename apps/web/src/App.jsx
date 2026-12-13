@@ -356,7 +356,7 @@ export default function App() {
     setSignInLoading(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin }
+      options: { redirectTo: window.location.hostname.endsWith('.pages.dev') ? 'https://postcircuit.creovis.co/' : window.location.origin }
     });
     if (error) {
       setAuthError(error.message);
