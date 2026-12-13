@@ -17,9 +17,8 @@ APP_ENV = "preview"
 APP_URL = "http://localhost:5173"
 ALLOWED_ORIGIN = "http://localhost:5173"
 
-[[previews.r2_buckets]]
-binding = "MEDIA_BUCKET"
-bucket_name = "postflow-media-preview"
+# Preview deployments intentionally do not bind the production R2 bucket.
+# Media upload is tested only on the production Worker.
 
 # Bind Queues after creating the queue resources in Cloudflare.
 # [[queues.producers]]
