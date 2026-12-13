@@ -126,7 +126,7 @@ function CreatePost({ setPage }) {
         setPublishMessage('Uploading video to your private media library…');
         const uploadResponse = await fetch(apiBase + '/api/media', {
           method: 'POST',
-          headers: { ...authHeaders, 'Content-Type': file.type || 'video/mp4', 'X-File-Name': encodeURIComponent(file.name) },
+          headers: { ...authHeaders, 'Content-Type': file.type || 'video/mp4', 'X-File-Name': encodeURIComponent(file.name), 'X-File-Size': String(file.size) },
           body: file,
         });
         const uploadData = await uploadResponse.json().catch(() => ({}));
