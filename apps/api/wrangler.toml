@@ -7,6 +7,9 @@ keep_vars = true
 APP_ENV = "production"
 APP_URL = "https://postcircuit.creovis.co"
 ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,http://localhost:5173"
+SUPABASE_URL = "https://rsxflnaenmwlqdreqetw.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rIy3lFWldRweXCf_RgWcrA_9_jn2qpV"
+GOOGLE_CLIENT_ID = "1040755067721-nkttokjcpa6f2m53g2il9u1ocqt9pl2j.apps.googleusercontent.com"
 
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
