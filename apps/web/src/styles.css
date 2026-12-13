@@ -43,3 +43,20 @@
 .inline-notice,.bottom-note{background:#241c35;border-color:#3b2d50}
 .text-button,.setup-step button,.bottom-note button{color:#d9ccff}
 .connected-label,.connected-label i{color:var(--accent);background:var(--accent)}
+
+
+/* Independent PostCircuit legal pages */
+.legal-page{min-height:100vh;background:#0d0b14;color:#e9e4f0;padding:0 max(24px,calc((100vw - 980px)/2))}
+.legal-nav{height:78px;border-bottom:1px solid #30283e;display:flex;align-items:center;justify-content:space-between}
+.legal-nav>a:last-child{display:flex;align-items:center;gap:7px;color:#b69cff;font-size:12px;text-decoration:none}
+.legal-brand{display:flex;align-items:center;gap:9px;color:#f3effa;text-decoration:none;font-weight:800;font-size:19px;letter-spacing:-1px}
+.legal-brand img{width:28px;height:28px}
+.legal-content{max-width:760px;margin:0 auto;padding:70px 0 90px}
+.legal-content h1{font:800 clamp(38px,6vw,58px) Manrope,sans-serif;letter-spacing:-2.5px;margin:15px 0}
+.legal-content h2{font:700 19px Manrope,sans-serif;color:#f3effa;margin:34px 0 10px}
+.legal-content p{font-size:14px;line-height:1.85;color:#b7afc3;margin:12px 0}
+.legal-content a{color:#c2aaff;text-decoration:underline;text-underline-offset:3px}
+.legal-updated{font-size:11px!important;color:#82798e!important;margin-bottom:35px!important}
+.legal-footer{border-top:1px solid #30283e;min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#847b90;font-size:11px}
+.legal-footer a{color:#b69cff;text-decoration:none}
+@media(max-width:600px){.legal-content{padding:45px 0 60px}.legal-content p{font-size:13px}.legal-footer{flex-wrap:wrap;padding:20px 0}}
