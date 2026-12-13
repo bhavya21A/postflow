@@ -7,7 +7,7 @@ function corsHeaders(origin, env) {
   const allowed = (env.ALLOWED_ORIGIN || '').split(',').map(value => value.trim()).filter(Boolean);
   const headers = {
     'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key',
+    'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key, X-File-Name, X-File-Size',
     'access-control-max-age': '86400',
     'access-control-allow-credentials': 'true',
     'vary': 'Origin',
@@ -147,8 +147,8 @@ async function apiUploadMedia(request, env, cors) {
   if (!env.MEDIA_BUCKET) return json({ error: 'storage_not_configured' }, 503, cors);
   const contentType = request.headers.get('Content-Type') || '';
   if (!contentType.toLowerCase().startsWith('video/')) return json({ error: 'video_content_type_required' }, 415, cors);
-  const size = Number(request.headers.get('Content-Length') || 0);
-  if (!Number.isSafeInteger(size) || size <= 0) return json({ error: 'invalid_content_length' }, 400, cors);
+  const declaredSize = Number(request.headers.get('X-File-Size') || request.headers.get('Content-Length') || 0);
+  if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0) return json({ error: 'invalid_content_length' }, 400, cors);
   const filename = decodeURIComponent(request.headers.get('X-File-Name') || 'video-upload').slice(0, 240);
   const id = crypto.randomUUID();
   const objectKey = 'users/' + user.id + '/' + id;
@@ -157,6 +157,11 @@ async function apiUploadMedia(request, env, cors) {
       httpMetadata: { contentType },
       customMetadata: { userId: user.id, filename },
     });
+    const storedObject = await env.MEDIA_BUCKET.head(objectKey);
+    if (!storedObject?.size) {
+      await env.MEDIA_BUCKET.delete(objectKey);
+      return json({ error: 'media_upload_empty' }, 400, cors);
+    }
     const saved = await fetch(env.SUPABASE_URL + '/rest/v1/media_files', {
       method: 'POST',
       headers: supabaseHeaders(env, { Prefer: 'return=representation' }),
@@ -166,7 +171,7 @@ async function apiUploadMedia(request, env, cors) {
         object_key: objectKey,
         filename,
         mime_type: contentType,
-        size_bytes: size,
+        size_bytes: storedObject.size,
         status: 'ready',
       }),
     });
