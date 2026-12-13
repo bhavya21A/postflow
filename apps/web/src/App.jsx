@@ -54,7 +54,7 @@ function Landing({ onEnter, busy, configError }) {
     <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
     <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostCircuit keeps the workflow together without pretending every platform works the same way.</p></section>
     <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
-    <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span>© 2026 PostCircuit</span></footer>
+    <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span className="landing-legal"><a href="https://creovis.co/postcircuit-privacy" target="_blank" rel="noreferrer">Privacy</a><a href="https://creovis.co/postcircuit-terms" target="_blank" rel="noreferrer">Terms</a><span>© 2026 PostCircuit</span></span></footer>
   </main>;
 }
 
