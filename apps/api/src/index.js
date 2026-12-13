@@ -407,10 +407,16 @@ async function googleCallback(request, env) {
         token_expires_at: tokens.expires_in ? new Date(Date.now() + tokens.expires_in * 1000).toISOString() : null,
       }),
     });
-    if (!accountResponse.ok) return redirect('youtube_save_error');
+    if (!accountResponse.ok) {
+      console.error('YouTube account insert failed:', accountResponse.status, await accountResponse.text());
+      return redirect('youtube_account_save_error');
+    }
     const accounts = await accountResponse.json();
     const account = accounts[0];
-    if (!account?.id) return redirect('youtube_save_error');
+    if (!account?.id) {
+      console.error('YouTube account insert returned no account row.');
+      return redirect('youtube_account_save_error');
+    }
 
     const stored = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
       method: 'POST',
@@ -423,8 +429,9 @@ async function googleCallback(request, env) {
       }),
     });
     if (!stored.ok) {
+      console.error('YouTube credential RPC failed:', stored.status, await stored.text());
       await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?id=eq.' + encodeURIComponent(account.id), { method: 'DELETE', headers: supabaseHeaders(env) });
-      return redirect('youtube_save_error');
+      return redirect('youtube_credentials_save_error');
     }
     return redirect('youtube_connected');
   } catch {
