@@ -479,11 +479,12 @@ export default function App() {
       // Restore that destination when the existing Supabase session is present.
       // This is a deliberate callback route, not a normal visit that bypasses welcome.
       const returnParams = new URLSearchParams(window.location.search);
-      if (data.session?.user && returnParams.get('page') === 'accounts' && returnParams.has('connection')) {
-        setPage('accounts');
+      const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+      const requestedPage = returnParams.get('page');
+      if (data.session?.user && validPages.includes(requestedPage)) {
+        setPage(requestedPage);
       } else if (data.session?.user) {
         const savedPage = window.localStorage.getItem('postcircuit:last-page:' + data.session.user.id);
-        const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
         setPage(validPages.includes(savedPage) ? savedPage : 'overview');
       }
       setAuthLoading(false);
@@ -495,13 +496,15 @@ export default function App() {
       // Restore Channels for any valid session event, including INITIAL_SESSION
       // after a full-page return from Google's consent screen.
       const returnParams = new URLSearchParams(window.location.search);
-      const isAccountsReturn = returnParams.get('page') === 'accounts' || returnParams.has('connection');
-      if (session?.user && isAccountsReturn) {
-        setPage('accounts');
-      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
-        const savedPage = window.localStorage.getItem('postcircuit:last-page:' + session.user.id);
-        const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
-        setPage(validPages.includes(savedPage) ? savedPage : 'overview');
+      const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+      const requestedPage = returnParams.get('page');
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
+        if (validPages.includes(requestedPage)) {
+          setPage(requestedPage);
+        } else {
+          const savedPage = window.localStorage.getItem('postcircuit:last-page:' + session.user.id);
+          setPage(validPages.includes(savedPage) ? savedPage : 'overview');
+        }
       } else if (event === 'SIGNED_OUT' || !session?.user) {
         setPage('landing');
       }
@@ -546,10 +549,29 @@ export default function App() {
   }
   const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage' };
   const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.' };
+  const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
   const go = next => {
+    if (!validPages.includes(next)) return;
     setPage(next);
     if (user?.id) window.localStorage.setItem('postcircuit:last-page:' + user.id, next);
+    // Keep the active workspace page in the URL so a discarded/reloaded tab
+    // returns to the same screen instead of silently falling back to Overview.
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', next);
+    url.searchParams.delete('connection');
+    window.history.pushState({ page: next }, '', url);
   };
+  useEffect(() => {
+    const restorePageFromUrl = () => {
+      const requestedPage = new URLSearchParams(window.location.search).get('page');
+      if (validPages.includes(requestedPage)) {
+        setPage(requestedPage);
+        if (user?.id) window.localStorage.setItem('postcircuit:last-page:' + user.id, requestedPage);
+      }
+    };
+    window.addEventListener('popstate', restorePageFromUrl);
+    return () => window.removeEventListener('popstate', restorePageFromUrl);
+  }, [user?.id]);
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
