@@ -344,10 +344,15 @@ export default function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
-      // Only an explicit successful Google sign-in should open the dashboard.
-      // INITIAL_SESSION and TOKEN_REFRESHED must leave the welcome screen visible.
-      if (event === 'SIGNED_IN' && session?.user) {
-        setPage(new URLSearchParams(window.location.search).get('page') === 'accounts' ? 'accounts' : 'overview');
+      // A YouTube OAuth callback carries a return destination in the URL.
+      // Restore Channels for any valid session event, including INITIAL_SESSION
+      // after a full-page return from Google's consent screen.
+      const returnParams = new URLSearchParams(window.location.search);
+      const isAccountsReturn = returnParams.get('page') === 'accounts' || returnParams.has('connection');
+      if (session?.user && isAccountsReturn) {
+        setPage('accounts');
+      } else if (event === 'SIGNED_IN' && session?.user) {
+        setPage('overview');
       } else if (event === 'SIGNED_OUT' || !session?.user) {
         setPage('landing');
       }
@@ -365,9 +370,19 @@ export default function App() {
       return;
     }
     setSignInLoading(true);
+    // If Google YouTube OAuth returned without a usable app session, keep the
+    // user on the Channels destination through the app's Google sign-in round-trip.
+    const returnParams = new URLSearchParams(window.location.search);
+    const returnToAccounts = returnParams.get('page') === 'accounts' || returnParams.has('connection');
+    const redirectUrl = new URL('/', 'https://postcircuit.creovis.co');
+    if (returnToAccounts) {
+      redirectUrl.searchParams.set('page', 'accounts');
+      const connection = returnParams.get('connection');
+      if (connection) redirectUrl.searchParams.set('connection', connection);
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.hostname.endsWith('.pages.dev') ? 'https://postcircuit.creovis.co/' : window.location.origin }
+      options: { redirectTo: redirectUrl.toString() }
     });
     if (error) {
       setAuthError(error.message);
