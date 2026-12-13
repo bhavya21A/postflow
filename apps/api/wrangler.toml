@@ -4,7 +4,8 @@ compatibility_date = "2026-12-10"
 
 [vars]
 APP_ENV = "production"
-ALLOWED_ORIGIN = "https://postflow-z5i.pages.dev,http://localhost:5173"
+APP_URL = "https://postcircuit.creovis.co"
+ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,http://localhost:5173"
 
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
