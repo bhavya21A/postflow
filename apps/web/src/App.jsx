@@ -158,17 +158,21 @@ function Accounts({ setPage }) {
     }
     let active = true;
     (async () => {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) { if (active) setLoading(false); return; }
-      const response = await fetch(apiBase + '/api/accounts', {
-        headers: { Authorization: 'Bearer ' + token },
-      });
-      const resultData = await response.json().catch(() => ({}));
-      if (active) {
-        if (response.ok) setAccounts(resultData.accounts || []);
-        else setMessage('Could not load connected channels. Check the API configuration and try again.');
-        setLoading(false);
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        const token = data.session?.access_token;
+        if (!token) return;
+        const response = await fetch(apiBase + '/api/accounts', {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        const resultData = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error('Could not load connected channels. Check the API configuration and try again.');
+        if (active) setAccounts(resultData.accounts || []);
+      } catch {
+        if (active) setMessage('Could not load connected channels. You can still try connecting YouTube.');
+      } finally {
+        if (active) setLoading(false);
       }
     })();
     return () => { active = false; };
@@ -204,7 +208,7 @@ function Accounts({ setPage }) {
       const connected = accounts.find(account => account.platform === p.id && account.status === 'connected');
       return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Optional: publish Reels to a Facebook Page you manage.'}</p>
         {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Facebook Page access required'}</div>}
-        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={loading || connecting === 'youtube'}>{connecting === 'youtube' ? 'Opening Google…' : connected ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" disabled>{p.id === 'instagram' ? 'Instagram connection next' : 'Facebook connection next'} <ArrowRight size={14}/></button>}
+        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={connecting === 'youtube'}>{connecting === 'youtube' ? 'Opening Google…' : connected ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" disabled>{p.id === 'instagram' ? 'Instagram connection next' : 'Facebook connection next'} <ArrowRight size={14}/></button>}
       </section>;
     })}</div>
     {loading && <div className="inline-notice wide-notice">Checking your connected channels…</div>}
