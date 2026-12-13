@@ -186,7 +186,7 @@ function Accounts({ setPage }) {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authorization_url) {
-        if (result.error === 'oauth_not_configured') throw new Error('YouTube OAuth is not configured on the PostCircuit Worker yet.');
+        if (result.error === 'oauth_not_configured') throw new Error('YouTube publishing is not configured on the server yet.');
         if (result.error === 'unauthorized') throw new Error('Your session expired. Sign in again.');
         throw new Error('Could not start the secure Google connection flow.');
       }
