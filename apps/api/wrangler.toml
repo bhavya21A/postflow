@@ -1,6 +1,7 @@
 name = "postflow-api"
 main = "src/index.js"
 compatibility_date = "2026-12-10"
+keep_vars = true
 
 [vars]
 APP_ENV = "production"
@@ -10,6 +11,14 @@ ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "postflow-media"
+
+[previews.vars]
+APP_ENV = "preview"
+APP_URL = "http://localhost:5173"
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+# Preview deployments intentionally do not bind the production R2 bucket.
+# Media upload is tested only on the production Worker.
 
 # Bind Queues after creating the queue resources in Cloudflare.
 # [[queues.producers]]
