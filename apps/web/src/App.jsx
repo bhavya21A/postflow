@@ -94,18 +94,95 @@ function Overview({ setPage }) {
   </div>;
 }
 
-function CreatePost({ setPage }) {
+
+// Keep the current composer draft on this device, including the selected video.
+// Draft text is stored in localStorage; video bytes are stored in IndexedDB.
+function readComposerDraft(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '{}');
+    return {
+      title: value.title || '',
+      caption: value.caption || '',
+      selected: Array.isArray(value.selected) ? value.selected : ['instagram', 'youtube'],
+      privacyStatus: value.privacyStatus || 'private',
+      uploadedMediaId: value.uploadedMediaId || '',
+    };
+  } catch {
+    return { title: '', caption: '', selected: ['instagram', 'youtube'], privacyStatus: 'private', uploadedMediaId: '' };
+  }
+}
+
+function openDraftDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('postcircuit-local-drafts', 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('videos')) request.result.createObjectStore('videos');
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveDraftVideo(key, file) {
+  const db = await openDraftDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('videos', 'readwrite');
+    transaction.objectStore('videos').put(file, key);
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+  });
+}
+
+async function loadDraftVideo(key) {
+  const db = await openDraftDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction('videos', 'readonly').objectStore('videos').get(key);
+    request.onsuccess = () => { const file = request.result || null; db.close(); resolve(file); };
+    request.onerror = () => { db.close(); reject(request.error); };
+  });
+}
+
+function CreatePost({ setPage, userId }) {
+  const draftKey = 'postcircuit:create-draft:' + (userId || 'local');
+  const initialDraft = readComposerDraft(draftKey);
+  const [draftReady, setDraftReady] = useState(false);
   const [file, setFile] = useState(null);
   const [publishing, setPublishing] = useState(false);
   const [publishMessage, setPublishMessage] = useState('');
   const [publishedUrl, setPublishedUrl] = useState('');
-  const [uploadedMediaId, setUploadedMediaId] = useState('');
-  const [privacyStatus, setPrivacyStatus] = useState('private');
+  const [uploadedMediaId, setUploadedMediaId] = useState(initialDraft.uploadedMediaId);
+  const [privacyStatus, setPrivacyStatus] = useState(initialDraft.privacyStatus);
   const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
-  const [selected, setSelected] = useState(['instagram', 'youtube']);
-  const [caption, setCaption] = useState('');
-  const [title, setTitle] = useState('');
+  const [selected, setSelected] = useState(initialDraft.selected);
+  const [caption, setCaption] = useState(initialDraft.caption);
+  const [title, setTitle] = useState(initialDraft.title);
   const [previewUrl, setPreviewUrl] = useState('');
+  useEffect(() => {
+    let active = true;
+    loadDraftVideo(draftKey).then(savedFile => {
+      if (!active || !savedFile) return;
+      setFile(savedFile);
+      setPreviewUrl(URL.createObjectURL(savedFile));
+    }).catch(error => {
+      console.error('Could not restore the saved composer video:', error);
+    }).finally(() => {
+      if (active) setDraftReady(true);
+    });
+    return () => { active = false; };
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({
+        title, caption, selected, privacyStatus, uploadedMediaId,
+        fileName: file?.name || '', fileSize: file?.size || 0, fileType: file?.type || '',
+      }));
+    } catch (error) {
+      console.error('Could not save the composer draft:', error);
+    }
+  }, [draftReady, draftKey, title, caption, selected, privacyStatus, uploadedMediaId, file]);
+
   const publishToYouTube = async () => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
     if (!selected.includes('youtube')) { setPublishMessage('Select YouTube as a destination first.'); return; }
@@ -169,7 +246,8 @@ function CreatePost({ setPage }) {
     if (!next) return;
     if (!next.type.startsWith('video/')) { alert('Please choose a video file.'); return; }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setFile(next); setPreviewUrl(URL.createObjectURL(next));
+    setFile(next); setUploadedMediaId(''); setPreviewUrl(URL.createObjectURL(next));
+    saveDraftVideo(draftKey, next).catch(error => console.error('Could not save the selected video:', error));
   };
   return <div className="page-content create-page">
     <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="accent-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> LOCAL PREVIEW</span></div>
@@ -404,7 +482,9 @@ export default function App() {
       if (data.session?.user && returnParams.get('page') === 'accounts' && returnParams.has('connection')) {
         setPage('accounts');
       } else if (data.session?.user) {
-        setPage('overview');
+        const savedPage = window.localStorage.getItem('postcircuit:last-page:' + data.session.user.id);
+        const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+        setPage(validPages.includes(savedPage) ? savedPage : 'overview');
       }
       setAuthLoading(false);
     });
@@ -418,8 +498,10 @@ export default function App() {
       const isAccountsReturn = returnParams.get('page') === 'accounts' || returnParams.has('connection');
       if (session?.user && isAccountsReturn) {
         setPage('accounts');
-      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && session?.user) {
-        setPage('overview');
+      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
+        const savedPage = window.localStorage.getItem('postcircuit:last-page:' + session.user.id);
+        const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+        setPage(validPages.includes(savedPage) ? savedPage : 'overview');
       } else if (event === 'SIGNED_OUT' || !session?.user) {
         setPage('landing');
       }
@@ -464,7 +546,10 @@ export default function App() {
   }
   const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage' };
   const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.' };
-  const go = next => setPage(next);
+  const go = next => {
+    setPage(next);
+    if (user?.id) window.localStorage.setItem('postcircuit:last-page:' + user.id, next);
+  };
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
