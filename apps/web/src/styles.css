@@ -60,3 +60,10 @@
 .legal-footer{border-top:1px solid #30283e;min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#847b90;font-size:11px}
 .legal-footer a{color:#b69cff;text-decoration:none}
 @media(max-width:600px){.legal-content{padding:45px 0 60px}.legal-content p{font-size:13px}.legal-footer{flex-wrap:wrap;padding:20px 0}}
+
+
+/* Give the wide PC circuit monogram enough room to read at a glance */
+.brand-mark-image{width:46px;height:30px;object-fit:contain;flex:0 0 46px}
+.landing-footer .brand-mark-image{width:39px;height:26px;flex-basis:39px}
+.sidebar .brand-mark-image{width:43px;height:29px;flex-basis:43px}
+.legal-brand img{width:43px;height:29px;object-fit:contain}
