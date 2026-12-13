@@ -1,6 +1,7 @@
 name = "postflow-api"
 main = "src/index.js"
 compatibility_date = "2026-12-10"
+keep_vars = true
 
 [vars]
 APP_ENV = "production"
