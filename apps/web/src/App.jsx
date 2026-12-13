@@ -66,7 +66,7 @@ function Sidebar({ page, setPage, user, onSignOut }) {
     <div className="nav-list">{navItems.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'create' && <kbd>⌘ K</kbd>}</button>)}</div>
     <div className="nav-caption channels-caption">CONNECTED CHANNELS <span className="tiny-plus">+</span></div>
     {platforms.map(p => <div className="channel-nav" key={p.id}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></div>)}
-    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{(user?.email || "U").slice(0,1).toUpperCase()}</div><div><b>{user?.email || "Your account"}</b><small>Personal workspace</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><MoreHorizontal size={18}/></button></div></div>
+    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{(user?.email || "U").slice(0,1).toUpperCase()}</div><div><b>{user?.email || "Your account"}</b><small>Personal workspace</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out">Sign out</button></div></div>
   </aside>;
 }
 
@@ -395,8 +395,7 @@ export default function App() {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) setAuthError(error.message);
-      // Keep the welcome screen as the first screen on every fresh visit.
-      // An existing Supabase session should not silently bypass Google sign-in.
+      // Restore an existing authenticated session after refresh or a new visit.
       setUser(data.session?.user ?? null);
       // The YouTube OAuth callback returns to /?page=accounts&connection=...
       // Restore that destination when the existing Supabase session is present.
@@ -404,6 +403,8 @@ export default function App() {
       const returnParams = new URLSearchParams(window.location.search);
       if (data.session?.user && returnParams.get('page') === 'accounts' && returnParams.has('connection')) {
         setPage('accounts');
+      } else if (data.session?.user) {
+        setPage('overview');
       }
       setAuthLoading(false);
     });
@@ -417,7 +418,7 @@ export default function App() {
       const isAccountsReturn = returnParams.get('page') === 'accounts' || returnParams.has('connection');
       if (session?.user && isAccountsReturn) {
         setPage('accounts');
-      } else if (event === 'SIGNED_IN' && session?.user) {
+      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && session?.user) {
         setPage('overview');
       } else if (event === 'SIGNED_OUT' || !session?.user) {
         setPage('landing');
