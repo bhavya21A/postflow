@@ -54,7 +54,7 @@ function Landing({ onEnter, busy, configError }) {
     <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
     <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostCircuit keeps the workflow together without pretending every platform works the same way.</p></section>
     <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
-    <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span className="landing-legal"><a href="https://creovis.co/postcircuit-privacy" target="_blank" rel="noreferrer">Privacy</a><a href="https://creovis.co/postcircuit-terms" target="_blank" rel="noreferrer">Terms</a><span>© 2026 PostCircuit</span></span></footer>
+    <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span className="landing-legal"><a href="/privacy-policy">Privacy Policy</a><a href="/terms-of-service">Terms of Service</a><span>© 2026 PostCircuit</span></span></footer>
   </main>;
 }
 
@@ -243,6 +243,72 @@ function Settings() {
   return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="accent-dot">.</span></h1><p>Manage your workspace and account preferences.</p></div></div><section className="panel settings-panel"><div><h3>Workspace profile</h3><p>Personal workspace · Account profile will be connected with authentication setup.</p></div><span className="setup-label">NOT CONFIGURED</span></section><section className="panel settings-panel"><div><h3>Security & privacy</h3><p>Session management, connected app permissions, and account deletion will be available after authentication is configured.</p></div><ShieldCheck size={20}/></section></div>;
 }
 
+function LegalPage({ type }) {
+  const privacy = type === 'privacy';
+  const title = privacy ? 'Privacy Policy' : 'Terms of Service';
+  return <main className="legal-page">
+    <nav className="legal-nav"><a className="legal-brand" href="/"><img src="/postcircuit-mark.svg" alt=""/> postcircuit</a><a href="/">Back to PostCircuit <ArrowRight size={14}/></a></nav>
+    <article className="legal-content">
+      <div className="eyebrow">POSTCIRCUIT · BY CREOVIS</div>
+      <h1>{title}<span className="accent-dot">.</span></h1>
+      <p className="legal-updated">Effective date: 13 December 2026 · Last updated: 13 December 2026</p>
+      {privacy ? <>
+        <p>PostCircuit is a publishing workflow product operated by CREOVIS. This policy explains how PostCircuit handles information when you use the service at postcircuit.creovis.co.</p>
+        <h2>1. Information we collect and process</h2>
+        <p><b>Account information.</b> When you sign in with Google through Supabase Authentication, we receive account information made available by the sign-in flow, such as your email address, user identifier and basic profile details.</p>
+        <p><b>Connected YouTube account information.</b> If you choose to connect YouTube, we process the channel information and authorisation permissions returned by Google, along with the credentials needed to maintain that connection.</p>
+        <p><b>Content and media.</b> Videos, captions, titles, descriptions and other post details you submit are processed to provide the upload and publishing features you choose to use.</p>
+        <p><b>Technical and usage information.</b> Our hosting, database and security infrastructure may process request, diagnostic, device and error information needed to operate and protect the service.</p>
+        <h2>2. Google API and YouTube data</h2>
+        <p>When you connect a Google or YouTube account, Google displays the permissions requested and you choose whether to grant them. PostCircuit uses authorised YouTube data to identify your channel and support the YouTube features you initiate, including preparing and uploading content where available.</p>
+        <p>PostCircuit's use and transfer of information received from Google APIs will comply with the Google API Services User Data Policy, including its Limited Use requirements. We do not sell Google user data, use it for advertising, or transfer it to third parties except as needed to provide the feature you requested, comply with law, or protect the service.</p>
+        <p>You can revoke PostCircuit's Google access from your Google Account security settings. Revocation may disable connected features. Removing a connection in the app may not automatically revoke Google's permission.</p>
+        <h2>3. How we use information</h2>
+        <p>We use information to authenticate users, connect supported channels, store and manage media and post details, carry out publishing actions requested by users, provide support, maintain security, troubleshoot errors and improve reliability.</p>
+        <h2>4. Service providers</h2>
+        <p>PostCircuit uses Supabase for authentication and database services, Cloudflare for application hosting and media infrastructure, and Google APIs when you connect Google or YouTube. These providers process information as necessary to deliver their services and under their applicable terms and privacy commitments.</p>
+        <h2>5. Storage and security</h2>
+        <p>PostCircuit is designed to use private application storage for uploaded media. Access to stored media and account information is intended to be limited to the service and authorised users. Google OAuth credentials are encrypted before being stored by the application. We use reasonable technical and organisational safeguards, but no online service can guarantee absolute security.</p>
+        <h2>6. Retention and deletion</h2>
+        <p>We retain account, connection, post and media information for as long as needed to provide the service, maintain security and meet legal obligations. You may request deletion of your account information or content by contacting CREOVIS through its <a href="https://creovis.co/contact">contact page</a>. Some records may be retained where required for security, dispute resolution or legal compliance. You can revoke Google access at any time through your Google Account.</p>
+        <h2>7. Your responsibilities and third-party services</h2>
+        <p>You are responsible for ensuring that content you upload and publish is lawful and that you have the necessary rights and permissions. Connected platforms are independent services governed by their own terms and privacy policies.</p>
+        <h2>8. Children</h2>
+        <p>PostCircuit is not designed for children and should not be used by anyone who is not permitted to use the connected services under their applicable age requirements.</p>
+        <h2>9. Changes and contact</h2>
+        <p>We may update this policy as the product or applicable requirements change. The latest version will be published at this URL. For privacy questions or requests, contact CREOVIS through <a href="https://creovis.co/contact">creovis.co/contact</a>.</p>
+      </> : <>
+        <p>These Terms of Service govern your access to and use of PostCircuit, a publishing workflow product operated by CREOVIS. By using PostCircuit, you agree to these Terms.</p>
+        <h2>1. The service</h2>
+        <p>PostCircuit helps users prepare, manage and publish content to supported social platforms. Features may change, be limited, or be unavailable while the product is in early access. We do not guarantee uninterrupted availability or that every attempted post will be accepted by a third-party platform.</p>
+        <h2>2. Accounts and connected channels</h2>
+        <p>You are responsible for your account and for activity carried out through it. You may connect only social accounts that you own or are authorised to manage. You are responsible for maintaining access to your Google account and reviewing the permissions you grant.</p>
+        <h2>3. Your content and rights</h2>
+        <p>You retain ownership of content you submit. You grant PostCircuit and its service providers permission to host, process, transmit and adapt that content only as needed to operate the features you request. You confirm that you have all rights, licences, permissions and consents required to upload and publish your content.</p>
+        <h2>4. Publishing and platform rules</h2>
+        <p>You are responsible for reviewing your video, caption, title, description, audience settings and other publishing details before publishing. You must follow the terms, community guidelines, API rules and applicable policies of YouTube, Instagram, Facebook and any other connected platform. A successful action in PostCircuit does not guarantee distribution, reach, recommendation or continued availability on a platform.</p>
+        <h2>5. Shared media storage</h2>
+        <p>PostCircuit is designed around a shared application storage pool with a planned 10 GB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Deletion may be irreversible; do not rely on PostCircuit as your only backup.</p>
+        <h2>6. Acceptable use</h2>
+        <p>You must not use PostCircuit to violate law or another person's rights, upload malware or unlawful content, attempt unauthorised access, interfere with the service, evade platform limits, or misuse third-party APIs. We may restrict access when reasonably necessary to protect users, the service or third parties.</p>
+        <h2>7. Third-party services</h2>
+        <p>Google, YouTube, Meta and other connected platforms are independent services. Their availability, API permissions, publishing rules and decisions are outside CREOVIS's control. Your use of those services remains subject to their own terms.</p>
+        <h2>8. Intellectual property</h2>
+        <p>PostCircuit's software, name, logos and service materials are owned by CREOVIS or its licensors. These Terms grant you a limited, non-exclusive, revocable right to use the service for its intended purpose. They do not transfer ownership of the service or your content.</p>
+        <h2>9. Availability, disclaimers and liability</h2>
+        <p>PostCircuit is provided on an “as available” basis. To the extent permitted by applicable law, CREOVIS disclaims implied warranties and is not liable for indirect or consequential losses arising from use of the service. Nothing in these Terms limits rights or liability that cannot legally be limited.</p>
+        <h2>10. Suspension and termination</h2>
+        <p>You may stop using PostCircuit at any time and revoke Google access through your Google Account. We may suspend or terminate access for material breach, unlawful use or security risks. Data handling after termination is described in the <a href="/privacy-policy">Privacy Policy</a>.</p>
+        <h2>11. Changes to these Terms</h2>
+        <p>We may revise these Terms as PostCircuit develops. The latest version will be posted at this URL with an updated effective date. Continued use after changes take effect constitutes acceptance to the extent permitted by law.</p>
+        <h2>12. Contact</h2>
+        <p>For questions about these Terms, contact CREOVIS through <a href="https://creovis.co/contact">creovis.co/contact</a>.</p>
+      </>}
+    </article>
+    <footer className="legal-footer"><a href="/">PostCircuit</a><span> A CREOVIS product · © 2026 PostCircuit</span><a href={privacy ? "/terms-of-service" : "/privacy-policy"}>{privacy ? "Terms of Service" : "Privacy Policy"}</a></footer>
+  </main>;
+}
+
 export default function App() {
   const [page, setPage] = useState('landing');
   const [user, setUser] = useState(null);
@@ -306,6 +372,9 @@ export default function App() {
   const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage' };
   const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.' };
   const go = next => setPage(next);
+  const legalPath = window.location.pathname;
+  if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
+  if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
   return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : page === 'terms' ? <TermsAndStorage/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
