@@ -29,7 +29,8 @@ function Landing({ onEnter, busy, configError }) {
     <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button></nav>
     <section className="hero wrap">
       <div className="hero-copy">
-        <div className="eyebrow"><span className="pulse-dot"/> YOUR CONTENT, IN MOTION</div>
+        <div className="eyebrow"><span className="pulse-dot"/> A CREOVIS PRODUCT</div>
+        <div className="eyebrow">YOUR CONTENT, IN MOTION</div>
         <h1>One video.<br/><em>Everywhere</em><span className="accent-dot">.</span></h1>
         <p className="hero-sub">The calm, considered way to publish short-form video across your channels. Less tab-hopping. More making.</p>
         <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting to Google…" : "Continue with Google"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
