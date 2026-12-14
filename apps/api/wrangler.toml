@@ -3,6 +3,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-10"
 keep_vars = true
 
+[ai]
+binding = "AI"
+
 [vars]
 APP_ENV = "production"
 APP_URL = "https://postcircuit.creovis.co"
