@@ -186,7 +186,11 @@ async function apiGenerateContent(request, env, cors) {
   const audience = String(form.get('audience') || '').trim().slice(0, 300);
   const tone = String(form.get('tone') || 'natural').trim().slice(0, 80);
   if (!(video instanceof File) && !voiceDescription) return json({ error: 'content_required', message: 'Choose a video or add a spoken description first.' }, 400, cors);
-  if (video instanceof File && video.size > 25 * 1024 * 1024) return json({ error: 'video_too_large', message: 'For this first Gemini version, choose a video under 25 MB or use the spoken-description option.' }, 413, cors);
+  if (video instanceof File && video.size > 25 * 1024 * 1024) {
+    const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'The selected video is over the 25 MB Gemini upload limit.');
+    if (fallback) return fallback;
+    return json({ error: 'video_too_large', message: 'For this first Gemini version, choose a video under 25 MB or turn off video analysis and add a spoken description.' }, 413, cors);
+  }
   if (video instanceof File && !video.type.startsWith('video/')) return json({ error: 'invalid_video_type' }, 415, cors);
   if (!env.GEMINI_API_KEY) {
     const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini API key is not configured.');
@@ -248,7 +252,9 @@ async function apiGenerateContent(request, env, cors) {
       }
       if (fileState !== 'ACTIVE') {
         if (geminiFileName) await fetch('https://generativelanguage.googleapis.com/v1beta/' + geminiFileName, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_API_KEY } }).catch(() => {});
-        return json({ error: 'gemini_video_processing_failed', message: 'Gemini could not finish processing this video. Try again or use the spoken-description option.' }, 502, cors);
+        const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini could not finish processing the video.');
+        if (fallback) return fallback;
+        return json({ error: 'gemini_video_processing_failed', message: 'Gemini could not finish processing this video. Try again or add spoken notes for the text-only fallback.' }, 502, cors);
       }
       parts.push({ file_data: { mime_type: mimeType, file_uri: fileResult.file.uri } });
     }
@@ -291,6 +297,8 @@ async function apiGenerateContent(request, env, cors) {
     return json({ ok: true, provider: 'gemini-2.5-flash', content }, 200, cors);
   } catch (error) {
     console.error('Gemini generation request failed:', String(error?.message || error));
+    const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini could not complete the request.');
+    if (fallback) return fallback;
     return json({ error: 'gemini_request_failed', message: 'Could not reach Gemini. Check your connection and try again.' }, 502, cors);
   }
 }
