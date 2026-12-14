@@ -141,6 +141,101 @@ async function refreshYouTubeAccessToken(refreshToken, env) {
   return data;
 }
 
+
+async function apiGenerateContent(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  if (!env.GEMINI_API_KEY) return json({ error: 'gemini_not_configured', message: 'Gemini is not configured on the server yet.' }, 503, cors);
+
+  let form;
+  try { form = await request.formData(); } catch { return json({ error: 'invalid_form_data' }, 400, cors); }
+  const video = form.get('video');
+  const voiceDescription = String(form.get('voice_description') || '').trim().slice(0, 12000);
+  const audience = String(form.get('audience') || '').trim().slice(0, 300);
+  const tone = String(form.get('tone') || 'natural').trim().slice(0, 80);
+  if (!(video instanceof File) && !voiceDescription) return json({ error: 'content_required', message: 'Choose a video or add a spoken description first.' }, 400, cors);
+  if (video instanceof File && video.size > 25 * 1024 * 1024) return json({ error: 'video_too_large', message: 'For this first Gemini version, choose a video under 25 MB or use the spoken-description option.' }, 413, cors);
+  if (video instanceof File && !video.type.startsWith('video/')) return json({ error: 'invalid_video_type' }, 415, cors);
+
+  try {
+    const parts = [];
+    if (video instanceof File) {
+      const mimeType = video.type || 'video/mp4';
+      const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': env.GEMINI_API_KEY,
+          'X-Goog-Upload-Protocol': 'resumable',
+          'X-Goog-Upload-Command': 'start',
+          'X-Goog-Upload-Header-Content-Length': String(video.size),
+          'X-Goog-Upload-Header-Content-Type': mimeType,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ file: { display_name: video.name.slice(0, 120) || 'postcircuit-video' } }),
+      });
+      if (!start.ok) {
+        const detail = await start.text();
+        console.error('Gemini file upload setup failed:', start.status, detail.slice(0, 500));
+        return json({ error: 'gemini_upload_failed', message: 'Gemini could not prepare the video upload. Check the API key and free-tier quota.' }, 502, cors);
+      }
+      const uploadUrl = start.headers.get('x-goog-upload-url');
+      if (!uploadUrl) return json({ error: 'gemini_upload_url_missing' }, 502, cors);
+      const uploaded = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Length': String(video.size),
+          'X-Goog-Upload-Offset': '0',
+          'X-Goog-Upload-Command': 'upload, finalize',
+        },
+        body: await video.arrayBuffer(),
+      });
+      const fileResult = await uploaded.json().catch(() => ({}));
+      if (!uploaded.ok || !fileResult.file?.uri) {
+        console.error('Gemini video upload failed:', uploaded.status, JSON.stringify(fileResult).slice(0, 500));
+        return json({ error: 'gemini_upload_failed', message: 'Gemini could not receive this video. Try again or use the spoken-description option.' }, 502, cors);
+      }
+      parts.push({ file_data: { mime_type: mimeType, file_uri: fileResult.file.uri } });
+    }
+
+    const prompt = [
+      'You are PostCircuit, a social video content strategist.',
+      'Analyse the supplied video itself, including visible action, spoken words, audio, mood, subject and likely audience. Do not invent facts that are not supported by the video or user notes.',
+      voiceDescription ? 'Creator notes from speech-to-text: ' + voiceDescription : '',
+      audience ? 'Intended audience: ' + audience : 'Infer a sensible audience from the content.',
+      'Writing tone: ' + tone + '. Write naturally, clearly and specifically. Avoid generic AI phrases, keyword stuffing and fake claims that hashtags are trending.',
+      'Return valid JSON only with this exact shape:',
+      '{"video_summary":"...","youtube":{"title":"...","description":"...","tags":["..."],"hashtags":["..."]},"instagram":{"caption":"...","hashtags":["..."]},"facebook":{"caption":"...","hashtags":["..."]}}',
+      'YouTube title must be under 100 characters. YouTube description should be useful and searchable, with a clear opening. Tags should be short search phrases. Instagram should have a strong opening hook and a native Reel caption. Facebook should sound native to Facebook, provide context and an optional natural call to action. Make the three platforms meaningfully different. Hashtags must be relevant, not fabricated trend claims. Return 5-10 hashtags per platform.',
+    ].filter(Boolean).join('\n');
+    parts.push({ text: prompt });
+    const generated = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST',
+      headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
+      }),
+    });
+    const result = await generated.json().catch(() => ({}));
+    if (!generated.ok) {
+      console.error('Gemini generation failed:', generated.status, JSON.stringify(result).slice(0, 800));
+      const quota = generated.status === 429;
+      return json({ error: quota ? 'gemini_quota_exceeded' : 'gemini_generation_failed', message: quota ? 'Gemini free-tier limit reached. Try again later or use the spoken-description workflow with another provider when configured.' : 'Gemini could not generate the post content. Please try again.' }, quota ? 429 : 502, cors);
+    }
+    const textOutput = result.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
+    if (!textOutput) return json({ error: 'gemini_empty_response' }, 502, cors);
+    let content;
+    try { content = JSON.parse(textOutput); } catch {
+      const cleaned = textOutput.replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
+      try { content = JSON.parse(cleaned); } catch { return json({ error: 'gemini_invalid_response', message: 'Gemini returned an unreadable response. Please regenerate.' }, 502, cors); }
+    }
+    return json({ ok: true, provider: 'gemini-2.5-flash', content }, 200, cors);
+  } catch (error) {
+    console.error('Gemini generation request failed:', String(error?.message || error));
+    return json({ error: 'gemini_request_failed', message: 'Could not reach Gemini. Check your connection and try again.' }, 502, cors);
+  }
+}
+
 async function apiUploadMedia(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -455,6 +550,7 @@ export default {
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
+    if (url.pathname === '/api/ai/generate' && request.method === 'POST') return apiGenerateContent(request, env, cors);
     if (url.pathname === '/api/media' && request.method === 'POST') return apiUploadMedia(request, env, cors);
     if (url.pathname === '/api/youtube/publish' && request.method === 'POST') return apiPublishYouTube(request, env, cors);
 
