@@ -81,25 +81,15 @@ async function apiMediaLibrary(request, env, cors) {
   const response = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,filename,mime_type,size_bytes,status,created_at&id=not.is.null&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.ready&order=created_at.desc', { headers: supabaseHeaders(env) });
   if (!response.ok) return json({ error: 'media_library_unavailable' }, 502, cors);
   const media = await response.json();
-  let bucketBytes = 0;
-  let bucketObjects = 0;
-  let cursor;
-  try {
-    do {
-      const page = await env.MEDIA_BUCKET.list({ limit: 1000, ...(cursor ? { cursor } : {}) });
-      for (const object of page.objects || []) {
-        bucketBytes += Number(object.size || 0);
-        bucketObjects += 1;
-      }
-      cursor = page.truncated ? page.cursor : null;
-    } while (cursor);
-  } catch (error) {
+  let usage;
+  try { usage = await getR2BucketUsage(env.MEDIA_BUCKET); }
+  catch (error) {
     console.error('R2 usage scan failed:', String(error?.message || error));
     return json({ error: 'storage_usage_unavailable', media }, 502, cors);
   }
   return json({
     media,
-    storage: { used_bytes: bucketBytes, object_count: bucketObjects, limit_bytes: 10 * 1024 * 1024 * 1024 },
+    storage: { used_bytes: usage.bytes, object_count: usage.objects, limit_bytes: 10 * 1024 * 1024 * 1024 },
   }, 200, cors);
 }
 
@@ -397,6 +387,18 @@ async function apiGenerateContent(request, env, cors) {
   }
 }
 
+async function getR2BucketUsage(bucket) {
+  let bytes = 0;
+  let objects = 0;
+  let cursor;
+  do {
+    const page = await bucket.list({ limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (const object of page.objects || []) { bytes += Number(object.size || 0); objects += 1; }
+    cursor = page.truncated ? page.cursor : null;
+  } while (cursor);
+  return { bytes, objects };
+}
+
 async function apiUploadMedia(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -406,6 +408,13 @@ async function apiUploadMedia(request, env, cors) {
   const declaredSize = Number(request.headers.get('X-File-Size') || request.headers.get('Content-Length') || 0);
   if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0) return json({ error: 'invalid_content_length' }, 400, cors);
   const filename = decodeURIComponent(request.headers.get('X-File-Name') || 'video-upload').slice(0, 240);
+  const storageLimit = 10 * 1024 * 1024 * 1024;
+  let currentUsage;
+  try { currentUsage = await getR2BucketUsage(env.MEDIA_BUCKET); }
+  catch { return json({ error: 'storage_usage_unavailable', message: 'PostCircuit could not verify available R2 storage. Please try again.' }, 503, cors); }
+  if (currentUsage.bytes + declaredSize > storageLimit) {
+    return json({ error: 'storage_limit_reached', message: 'The shared 10 GB PostCircuit storage limit has been reached. Delete older videos from Media Library to free space, then try again.' }, 413, cors);
+  }
   const id = crypto.randomUUID();
   const objectKey = 'users/' + user.id + '/' + id;
   try {
