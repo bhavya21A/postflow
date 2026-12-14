@@ -67,3 +67,13 @@
 .landing-footer .brand-mark-image{width:39px;height:26px;flex-basis:39px}
 .sidebar .brand-mark-image{width:43px;height:29px;flex-basis:43px}
 .legal-brand img{width:43px;height:29px;object-fit:contain}
+
+
+/* Uploaded-video metadata and format recommendations */
+.video-analysis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.video-analysis>div{min-width:0;padding:12px;background:#110e1b;border:1px solid #40334f;border-radius:8px}
+.video-analysis span,.video-analysis b,.video-analysis small{display:block}
+.video-analysis span{font-size:7px;letter-spacing:1px;color:#9f93b3;font-weight:700}
+.video-analysis b{font-size:10px;line-height:1.45;color:#e9e2f4;margin:7px 0 4px}
+.video-analysis small{font-size:8px;line-height:1.5;color:#91899e}
+@media(max-width:780px){.video-analysis{grid-template-columns:1fr}}
