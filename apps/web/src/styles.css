@@ -201,3 +201,20 @@
 .settings-muted-label{font-size:8px;letter-spacing:1px;color:#a99bbd}
 @media(max-width:780px){.profile-settings-head{align-items:flex-start;flex-wrap:wrap}.profile-settings-head>.connected-label{margin-left:69px}.profile-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-lower-grid{grid-template-columns:1fr}}
 @media(max-width:420px){.profile-settings-card{padding:16px}.profile-detail-grid{gap:8px}.profile-detail-grid>div{padding:10px}}
+
+
+/* More compact composer: video first, destinations and editor side by side */
+@media(min-width:1100px){
+  .composer-main{grid-template-columns:minmax(245px,.78fr) minmax(0,1.22fr);align-items:start}
+  .composer-main>.composer-section:first-child{grid-column:1 / -1}
+  .composer-main>.composer-section:nth-child(2){grid-column:1;grid-row:2}
+  .composer-main>.composer-section:nth-child(3){grid-column:2;grid-row:2}
+}
+@media(min-width:1100px) and (max-width:1350px){
+  .composer-layout{grid-template-columns:minmax(0,1fr) 270px}
+  .composer-section{padding:17px}
+  .ai-generator{min-width:0}
+}
+@media(max-width:1099px){
+  .composer-main{grid-template-columns:minmax(0,1fr)}
+}
