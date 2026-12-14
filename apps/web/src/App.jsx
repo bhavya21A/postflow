@@ -4,7 +4,7 @@ import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
   Clock3, CloudUpload, Command, FileVideo2, Film, Gauge, Instagram, LayoutDashboard,
   Link2, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles,
-  Youtube, Facebook, X, Play, Upload, WandSparkles
+  Youtube, Facebook, X, Play, Upload, WandSparkles, LogOut, SlidersHorizontal
 } from 'lucide-react';
 
 const navItems = [
@@ -576,7 +576,6 @@ function CreatePost({ setPage, userId }) {
             </div>
           </div>
         </div>
-      </section>
         <div className="composer-footer"><span>{(activeContentTab === 'youtube' ? caption : activeContentTab === 'instagram' ? instagramCaption : facebookCaption).length} characters in this platform draft</span></div>
       </section>
     </div>
