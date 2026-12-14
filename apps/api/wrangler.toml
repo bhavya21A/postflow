@@ -13,6 +13,7 @@ ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,
 SUPABASE_URL = "https://rsxflnaenmwlqdreqetw.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rIy3lFWldRweXCf_RgWcrA_9_jn2qpV"
 GOOGLE_CLIENT_ID = "1040755067721-nkttokjcpa6f2m53g2il9u1ocqt9pl2j.apps.googleusercontent.com"
+META_APP_ID = "1639633614150517"
 META_INSTAGRAM_CONFIG_ID = "1149156084573574"
 META_GRAPH_API_VERSION = "v27.0"
 
