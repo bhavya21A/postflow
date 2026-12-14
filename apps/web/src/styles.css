@@ -142,3 +142,16 @@
 .ai-result-item .text-button {
   justify-self: start;
 }
+
+.ai-video-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text, #f5f2f7);
+  font-size: .9rem;
+}
+.ai-video-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent, #d7e5a0);
+}
