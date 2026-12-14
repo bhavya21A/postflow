@@ -198,7 +198,8 @@ async function renderAdaptedVideo(file, mode, rotation) {
     stream = canvas.captureStream(30);
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) {
+      if (!AudioContextClass) throw new Error('Web Audio is not supported in this browser.');
+      {
         audioContext = new AudioContextClass();
         const source = audioContext.createMediaElementSource(video);
         const destination = audioContext.createMediaStreamDestination();
