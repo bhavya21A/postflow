@@ -182,6 +182,8 @@ async function renderAdaptedVideo(file, mode, rotation) {
   }
   const sourceUrl = URL.createObjectURL(file);
   const video = document.createElement('video');
+  let stream = null;
+  let audioContext = null;
   video.muted = false; video.volume = 1; video.playsInline = true; video.preload = 'auto'; video.src = sourceUrl;
   try {
     await new Promise((resolve, reject) => {
@@ -193,8 +195,7 @@ async function renderAdaptedVideo(file, mode, rotation) {
     canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not start the video renderer.');
-    const stream = canvas.captureStream(30);
-    let audioContext = null;
+    stream = canvas.captureStream(30);
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
@@ -208,7 +209,8 @@ async function renderAdaptedVideo(file, mode, rotation) {
     } catch (audioError) {
       if (audioContext) await audioContext.close().catch(() => {});
       audioContext = null;
-      console.warn('Audio passthrough is unavailable for this browser:', audioError);
+      console.error('Audio passthrough is unavailable for this browser:', audioError);
+      throw new Error('PostCircuit could not capture this video’s audio. Try the original video or another browser.');
     }
     const mimeType = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error('This browser cannot export a compatible video format.');
@@ -248,12 +250,13 @@ async function renderAdaptedVideo(file, mode, rotation) {
     });
     if (recorder.state !== 'inactive') recorder.stop();
     const blob = await finished;
-    stream.getTracks().forEach(track => track.stop());
-    if (audioContext) await audioContext.close().catch(() => {});
     if (!blob.size) throw new Error('The processed video is empty. Please try another file.');
     return new File([blob], file.name.replace(/\\.[^.]+$/, '') + '-vertical.webm', { type: mimeType, lastModified: Date.now() });
   } finally {
-    video.pause(); URL.revokeObjectURL(sourceUrl);
+    video.pause();
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    if (audioContext && audioContext.state !== 'closed') await audioContext.close().catch(() => {});
+    URL.revokeObjectURL(sourceUrl);
   }
 }
 
