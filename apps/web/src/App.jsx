@@ -103,12 +103,14 @@ function readComposerDraft(key) {
     return {
       title: value.title || '',
       caption: value.caption || '',
+      instagramCaption: value.instagramCaption || '',
+      facebookCaption: value.facebookCaption || '',
       selected: Array.isArray(value.selected) ? value.selected : ['instagram', 'youtube'],
       privacyStatus: value.privacyStatus || 'private',
       uploadedMediaId: value.uploadedMediaId || '',
     };
   } catch {
-    return { title: '', caption: '', selected: ['instagram', 'youtube'], privacyStatus: 'private', uploadedMediaId: '' };
+    return { title: '', caption: '', instagramCaption: '', facebookCaption: '', selected: ['instagram', 'youtube'], privacyStatus: 'private', uploadedMediaId: '' };
   }
 }
 
@@ -274,6 +276,9 @@ function CreatePost({ setPage, userId }) {
   const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
   const [selected, setSelected] = useState(initialDraft.selected);
   const [caption, setCaption] = useState(initialDraft.caption);
+  const [instagramCaption, setInstagramCaption] = useState(initialDraft.instagramCaption || '');
+  const [facebookCaption, setFacebookCaption] = useState(initialDraft.facebookCaption || '');
+  const [activeContentTab, setActiveContentTab] = useState('instagram');
   const [title, setTitle] = useState(initialDraft.title);
   const [youtubeTags, setYoutubeTags] = useState([]);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -336,7 +341,7 @@ function CreatePost({ setPage, userId }) {
     if (!draftReady) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        title, caption, selected, privacyStatus, uploadedMediaId,
+        title, caption, instagramCaption, facebookCaption, selected, privacyStatus, uploadedMediaId,
         fileName: file?.name || '', fileSize: file?.size || 0, fileType: file?.type || '',
       }));
     } catch (error) {
@@ -474,8 +479,11 @@ function CreatePost({ setPage, userId }) {
       setAiProvider(result.provider || '');
       setYoutubeTags(result.content.youtube?.tags || []);
       setTitle(result.content.youtube?.title || '');
-      setCaption(result.content.youtube?.description || '');
-      setAiMessage('Content generated. Review each platform version below and apply the one you need.');
+      setCaption([result.content.youtube?.description || '', ...(result.content.youtube?.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
+      setInstagramCaption([result.content.instagram?.caption || '', ...(result.content.instagram?.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
+      setFacebookCaption([result.content.facebook?.caption || '', ...(result.content.facebook?.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
+      setActiveContentTab('instagram');
+      setAiMessage('Content generated. Review and edit each platform version in its tab.');
     } catch (error) {
       setAiMessage(error.message || 'Could not generate content. Please try again.');
     } finally {
@@ -490,11 +498,12 @@ function CreatePost({ setPage, userId }) {
       setYoutubeTags(version.tags || []);
       setCaption([version.description || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
     } else {
-      setTitle('');
-      setYoutubeTags([]);
-      setCaption([version.caption || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
+      const text = [version.caption || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n');
+      if (platform === 'instagram') setInstagramCaption(text);
+      if (platform === 'facebook') setFacebookCaption(text);
     }
-    setAiMessage(platform.charAt(0).toUpperCase() + platform.slice(1) + ' version applied to the composer.');
+    setActiveContentTab(platform);
+    setAiMessage(platform.charAt(0).toUpperCase() + platform.slice(1) + ' content is ready to edit in its tab.');
   };
   const resetVideoAdaptation = () => {
     setAdaptMode('original'); setRotation(0); setProcessedFile(null);
@@ -543,37 +552,31 @@ function CreatePost({ setPage, userId }) {
       </section>
       <section className="panel composer-section"><div className="section-title"><span className="section-index">03</span><div><h3>Shape your post</h3><p>These fields are a local draft preview, not a live post.</p></div></div>
         <div className="ai-generator">
-          <div className="video-editor-heading"><b><Sparkles size={15}/> GEMINI CONTENT GENERATOR</b><span>Understand the video, then write for each platform.</span></div>
+          <div className="video-editor-heading"><b><Sparkles size={15}/> CONTENT STUDIO</b><span>One idea, tailored for every platform.</span></div>
           <label className="ai-video-toggle"><input type="checkbox" checked={analyseVideoWithGemini} onChange={e => setAnalyseVideoWithGemini(e.target.checked)}/> Analyse the uploaded video with Gemini</label>
-          <label className="field-label">What should Gemini know? <span>OPTIONAL</span>
-            <textarea rows="3" value={voiceDescription} onChange={e => setVoiceDescription(e.target.value)} placeholder="Use Wispr Flow to dictate what the video is about, what is happening, or any context Gemini might miss."/>
-          </label>
-          <label className="field-label">Target audience <span>OPTIONAL</span>
-            <input value={targetAudience} onChange={e => setTargetAudience(e.target.value)} placeholder="e.g. beginner creators, food lovers, students"/>
-          </label>
-          <label className="field-label">Writing style
-            <select value={writingTone} onChange={e => setWritingTone(e.target.value)}>
-              <option value="natural">Natural and conversational</option>
-              <option value="energetic">Energetic and engaging</option>
-              <option value="professional">Professional and informative</option>
-              <option value="playful">Playful and witty</option>
-              <option value="educational">Educational and clear</option>
-            </select>
-          </label>
-          <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!voiceDescription.trim() && (!file || !analyseVideoWithGemini))}>
-            {aiGenerating ? 'Analysing and writing…' : 'Generate with Gemini'} <WandSparkles size={15}/>
-          </button>
-          <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. On Google's free tier, submitted content may be used to improve Google products. Avoid confidential client videos unless you are comfortable with that. Video analysis supports files up to 100 MB in this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
+          <small className="ai-mode-hint">{analyseVideoWithGemini ? 'Video analysis is on. Gemini can use the video and its audio.' : 'Video analysis is off. Generate from your Wispr Flow notes and other details only.'}</small>
+          <label className="field-label">What should the AI know? <span>OPTIONAL</span><textarea rows="3" value={voiceDescription} onChange={e => setVoiceDescription(e.target.value)} placeholder="Use Wispr Flow to describe what is happening, the context, product, or message in the video."/></label>
+          <label className="field-label">Target audience <span>OPTIONAL</span><input value={targetAudience} onChange={e => setTargetAudience(e.target.value)} placeholder="e.g. beginner creators, food lovers, students"/></label>
+          <label className="field-label">Writing style<select value={writingTone} onChange={e => setWritingTone(e.target.value)}><option value="natural">Natural and conversational</option><option value="energetic">Energetic and engaging</option><option value="professional">Professional and informative</option><option value="playful">Playful and witty</option><option value="educational">Educational and clear</option></select></label>
+          <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!voiceDescription.trim() && (!file || !analyseVideoWithGemini))}>{aiGenerating ? 'Creating your content…' : 'Generate platform content'} <WandSparkles size={15}/></button>
+          <small className="publish-disclaimer">Hashtags are selected for content relevance, audience and platform fit. They are not verified live trends. When video analysis is on, the video is sent to Google Gemini; Google's free-tier data-use terms apply. Turn analysis off to use your notes only. If Gemini is unavailable, PostCircuit may use its text-only fallback when notes are provided.</small>
           {aiMessage && <div className="inline-notice publish-feedback" role="status">{aiMessage}</div>}
           {aiResults && <div className="ai-results">
-            <div className="ai-summary"><b>{aiProvider === 'cloudflare-workers-ai' ? 'What the text fallback understood' : 'What Gemini understood'}</b><p>{aiResults.video_summary || 'Content analysed.'}</p>{aiProvider === 'cloudflare-workers-ai' && <small>Generated from your spoken description only — the video itself was not analysed.</small>}</div>
-            <div className="ai-result-item"><b>YouTube</b><p><strong>{aiResults.youtube?.title}</strong></p><p>{aiResults.youtube?.description}</p><small>Tags: {(aiResults.youtube?.tags || []).join(', ')}</small><small>{(aiResults.youtube?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('youtube')}>Use YouTube version</button></div>
-            <div className="ai-result-item"><b>Instagram Reel</b><p>{aiResults.instagram?.caption}</p><small>{(aiResults.instagram?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('instagram')}>Use Instagram version</button></div>
-            <div className="ai-result-item"><b>Facebook</b><p>{aiResults.facebook?.caption}</p><small>{(aiResults.facebook?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('facebook')}>Use Facebook version</button></div>
+            <div className="ai-summary"><b>{aiProvider === 'cloudflare-workers-ai' ? 'Text-only generation' : 'Content strategy'}</b><p>{aiResults.video_summary || 'Content prepared from your input.'}</p>{aiProvider === 'cloudflare-workers-ai' && <small>Created from your notes only — the video itself was not analysed.</small>}</div>
+            <div className="platform-content-tabs" role="tablist" aria-label="Platform content">
+              <button type="button" role="tab" aria-selected={activeContentTab === 'instagram'} className={activeContentTab === 'instagram' ? 'active' : ''} onClick={() => setActiveContentTab('instagram')}><Instagram size={15}/> Instagram</button>
+              <button type="button" role="tab" aria-selected={activeContentTab === 'youtube'} className={activeContentTab === 'youtube' ? 'active' : ''} onClick={() => setActiveContentTab('youtube')}><Youtube size={15}/> YouTube</button>
+              <button type="button" role="tab" aria-selected={activeContentTab === 'facebook'} className={activeContentTab === 'facebook' ? 'active' : ''} onClick={() => setActiveContentTab('facebook')}><Facebook size={15}/> Facebook</button>
+            </div>
+            <div className="platform-content-panel" role="tabpanel">
+              {activeContentTab === 'youtube' ? <><div className="platform-panel-heading"><b>YouTube</b><span>Video title + description</span></div><label className="field-label">Video title<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Write a searchable YouTube title"/></label><label className="field-label">Description + hashtags<textarea rows="7" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Your YouTube description and hashtags..."/></label><small className="platform-tags">Search tags: {youtubeTags.join(', ') || 'No extra tags generated'}</small></> :
+              activeContentTab === 'instagram' ? <><div className="platform-panel-heading"><b>Instagram Reel</b><span>Caption + hashtags</span></div><label className="field-label">Reel caption<textarea rows="7" value={instagramCaption} onChange={e => setInstagramCaption(e.target.value)} placeholder="Your Instagram Reel caption and hashtags..."/></label></> :
+              <><div className="platform-panel-heading"><b>Facebook</b><span>Post caption + hashtags</span></div><label className="field-label">Post caption<textarea rows="7" value={facebookCaption} onChange={e => setFacebookCaption(e.target.value)} placeholder="Your Facebook post caption and hashtags..."/></label></>}
+              <button className="text-button" type="button" onClick={() => applyAiVersion(activeContentTab)}>Reapply generated version</button>
+            </div>
           </div>}
         </div>
-        <label className="field-label">Post title <span>OPTIONAL</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your video a title"/></label>
-        <label className="field-label">Caption / description<textarea rows="5" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write something worth stopping for..."/></label>
+        {!aiResults && <><label className="field-label">YouTube video title <span>OPTIONAL</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your YouTube video a title"/></label><label className="field-label">YouTube description<textarea rows="4" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write your YouTube description..."/></label><label className="field-label">Instagram Reel caption<textarea rows="3" value={instagramCaption} onChange={e => setInstagramCaption(e.target.value)} placeholder="Write your Instagram caption..."/></label><label className="field-label">Facebook post caption<textarea rows="3" value={facebookCaption} onChange={e => setFacebookCaption(e.target.value)} placeholder="Write your Facebook caption..."/></label></>}
         <div className="composer-footer"><span>{caption.length} characters</span><button className="text-button" onClick={() => setCaption(c => c ? c + '\n\n#yourhashtag' : '#yourhashtag')}><WandSparkles size={14}/> Add hashtag placeholder</button></div>
       </section>
     </div>
