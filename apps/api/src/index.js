@@ -282,7 +282,7 @@ async function apiGenerateContent(request, env, cors) {
       'YouTube title must be under 100 characters. YouTube description should be useful and searchable, with a clear opening. Tags should be short search phrases. Instagram should have a strong opening hook and a native Reel caption. Facebook should sound native to Facebook, provide context and an optional natural call to action. Make the three platforms meaningfully different. Hashtags must be relevant, not fabricated trend claims. Return 5-10 hashtags per platform.',
     ].filter(Boolean).join('\n');
     parts.push({ text: prompt });
-    const generated = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    const generated = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
       method: 'POST',
       headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -306,7 +306,7 @@ async function apiGenerateContent(request, env, cors) {
       const cleaned = textOutput.replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
       try { content = JSON.parse(cleaned); } catch { return json({ error: 'gemini_invalid_response', message: 'Gemini returned an unreadable response. Please regenerate.' }, 502, cors); }
     }
-    return json({ ok: true, provider: 'gemini-2.5-flash', content }, 200, cors);
+    return json({ ok: true, provider: 'gemini-3.5-flash-lite', content }, 200, cors);
   } catch (error) {
     console.error('Gemini generation request failed:', String(error?.message || error));
     const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini could not complete the request.');
