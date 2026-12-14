@@ -347,7 +347,7 @@ function CreatePost({ setPage, userId }) {
     } catch (error) {
       console.error('Could not save the composer draft:', error);
     }
-  }, [draftReady, draftKey, title, caption, selected, privacyStatus, uploadedMediaId, file]);
+  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, uploadedMediaId, file]);
 
   const publishToYouTube = async () => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
