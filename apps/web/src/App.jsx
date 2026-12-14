@@ -66,7 +66,7 @@ function Sidebar({ page, setPage, user, onSignOut }) {
     <div className="nav-list">{navItems.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'create' && <kbd>⌘ K</kbd>}</button>)}</div>
     <div className="nav-caption channels-caption">CONNECTED CHANNELS <span className="tiny-plus">+</span></div>
     {platforms.map(p => <div className="channel-nav" key={p.id}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></div>)}
-    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{(user?.email || "U").slice(0,1).toUpperCase()}</div><div><b>{user?.email || "Your account"}</b><small>Personal workspace</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out">Sign out</button></div></div>
+    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{((user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "U").split(/\\s+/).map(part => part[0]).slice(0,2).join('')).toUpperCase()}</div><div className="user-identity"><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || "Your account"}</b><small>{user?.email || "Signed-in account"}</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><LogOut size={15}/></button></div></div>
   </aside>;
 }
 
@@ -701,8 +701,20 @@ function TermsAndStorage() {
   </div>;
 }
 
-function Settings() {
-  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="accent-dot">.</span></h1><p>Manage your workspace and account preferences.</p></div></div><section className="panel settings-panel"><div><h3>Workspace profile</h3><p>Personal workspace · Account profile will be connected with authentication setup.</p></div><span className="setup-label">NOT CONFIGURED</span></section><section className="panel settings-panel"><div><h3>Security & privacy</h3><p>Session management, connected app permissions, and account deletion will be available after authentication is configured.</p></div><ShieldCheck size={20}/></section></div>;
+function Settings({ user }) {
+  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.user_name || (user?.email ? user.email.split('@')[0] : 'PostCircuit user');
+  const avatarText = displayName.split(/\\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+  return <div className="page-content settings-page">
+    <div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="accent-dot">.</span></h1><p>Your profile and account controls.</p></div><span className="draft-pill"><span/> SIGNED IN</span></div>
+    <section className="panel profile-settings-card">
+      <div className="profile-settings-head"><div className="profile-large-avatar">{avatarText || 'U'}</div><div><span className="eyebrow">WORKSPACE PROFILE</span><h2>{displayName}</h2><p>{user?.email || 'No email available'}</p></div><span className="connected-label"><i/> ACCOUNT ACTIVE</span></div>
+      <div className="profile-detail-grid"><div><span>WORKSPACE</span><b>Personal workspace</b></div><div><span>ACCOUNT EMAIL</span><b>{user?.email || 'Not available'}</b></div><div><span>AUTHENTICATION</span><b>{user?.app_metadata?.provider === 'google' ? 'Google sign-in' : 'Secure sign-in active'}</b></div><div><span>PROFILE STATUS</span><b>{user?.id ? 'Connected' : 'Not available'}</b></div></div>
+    </section>
+    <div className="settings-lower-grid">
+      <section className="panel settings-info-card"><div className="settings-card-icon"><ShieldCheck size={18}/></div><h3>Security & privacy</h3><p>Your PostCircuit session is authenticated. Connected platform permissions are managed separately under Channels.</p><span className="connected-label"><i/> SESSION ACTIVE</span></section>
+      <section className="panel settings-info-card"><div className="settings-card-icon"><SlidersHorizontal size={18}/></div><h3>Workspace preferences</h3><p>This is your personal workspace. More profile and notification preferences can be added here as those controls become available.</p><span className="settings-muted-label">PERSONAL WORKSPACE</span></section>
+    </div>
+  </div>;
 }
 
 function LegalPage({ type }) {
@@ -891,5 +903,5 @@ export default function App() {
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings/> : page === 'terms' ? <TermsAndStorage/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
