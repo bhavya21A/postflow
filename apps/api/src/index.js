@@ -618,6 +618,136 @@ async function startYouTubeOAuth(request, env, cors) {
   return json({ authorization_url: google.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_yt_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/google/callback; Max-Age=600' });
 }
 
+
+async function startInstagramOAuth(request, env, cors) {
+  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.META_INSTAGRAM_CONFIG_ID || !env.OAUTH_STATE_SECRET) {
+    return json({ error: 'instagram_oauth_not_configured' }, 503, cors);
+  }
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  const nonce = base64url(crypto.getRandomValues(new Uint8Array(24)));
+  const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600 }, env.OAUTH_STATE_SECRET);
+  const redirectUri = new URL('/oauth/instagram/callback', request.url).toString();
+  const login = new URL('https://www.facebook.com/dialog/oauth');
+  login.search = new URLSearchParams({
+    client_id: env.META_APP_ID,
+    config_id: env.META_INSTAGRAM_CONFIG_ID,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    state,
+  }).toString();
+  return json({ authorization_url: login.toString() }, 200, {
+    ...cors,
+    'Set-Cookie': 'pf_ig_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=600',
+  });
+}
+
+async function instagramCallback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get('state');
+  const cookie = request.headers.get('Cookie') || '';
+  const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_ig_state='))?.slice('pf_ig_state='.length);
+  const clearCookie = 'pf_ig_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/instagram/callback; Max-Age=0';
+  const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
+  const redirect = (result) => new Response(null, {
+    status: 302,
+    headers: { Location: appUrl + '/?page=accounts&connection=' + encodeURIComponent(result), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' },
+  });
+  const graphVersion = env.META_GRAPH_API_VERSION || 'v27.0';
+
+  try {
+    if (!state || !cookieState || state !== cookieState) return redirect('instagram_state_error');
+    const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
+    if (!payload) return redirect('instagram_state_error');
+    if (url.searchParams.get('error')) return redirect('instagram_denied');
+    const code = url.searchParams.get('code');
+    if (!code || !env.META_APP_ID || !env.META_APP_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.TOKEN_ENCRYPTION_KEY) {
+      return redirect('instagram_setup_error');
+    }
+
+    const redirectUri = new URL('/oauth/instagram/callback', request.url).toString();
+    const tokenUrl = new URL('https://graph.facebook.com/' + graphVersion + '/oauth/access_token');
+    tokenUrl.search = new URLSearchParams({
+      client_id: env.META_APP_ID,
+      client_secret: env.META_APP_SECRET,
+      redirect_uri: redirectUri,
+      code,
+    }).toString();
+    const tokenResponse = await fetch(tokenUrl.toString());
+    const tokens = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || !tokens.access_token || !tokens.user_id) {
+      console.error('Instagram OAuth token exchange failed:', tokenResponse.status, JSON.stringify(tokens.error || {}).slice(0, 500));
+      return redirect('instagram_token_error');
+    }
+
+    const graphGet = async (path) => {
+      const endpoint = new URL('https://graph.facebook.com/' + graphVersion + '/' + path);
+      endpoint.searchParams.set('access_token', tokens.access_token);
+      const response = await fetch(endpoint.toString());
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.error) {
+        console.error('Instagram Graph request failed:', path, response.status, JSON.stringify(data.error || {}).slice(0, 500));
+        throw new Error('instagram_graph_error');
+      }
+      return data;
+    };
+
+    const assigned = await graphGet(encodeURIComponent(String(tokens.user_id)) + '/assigned_instagram_accounts?fields=id,username,name');
+    const instagramAccounts = Array.isArray(assigned.data) ? assigned.data : [];
+    if (!instagramAccounts.length) return redirect('instagram_no_accounts');
+
+    let savedCount = 0;
+    for (const instagram of instagramAccounts) {
+      if (!instagram.id) continue;
+      const accountResponse = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?on_conflict=user_id,platform,provider_account_id', {
+        method: 'POST',
+        headers: supabaseHeaders(env, { Prefer: 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify({
+          user_id: payload.userId,
+          platform: 'instagram',
+          provider_account_id: String(instagram.id),
+          username: instagram.username || null,
+          display_name: instagram.name || instagram.username || 'Instagram account',
+          status: 'connected',
+          scopes: ['instagram_basic', 'instagram_content_publish'],
+          token_expires_at: null,
+        }),
+      });
+      if (!accountResponse.ok) {
+        console.error('Instagram account insert failed:', accountResponse.status, (await accountResponse.text()).slice(0, 500));
+        return redirect('instagram_account_save_error');
+      }
+      const rows = await accountResponse.json();
+      const account = rows[0];
+      if (!account?.id) return redirect('instagram_account_save_error');
+
+      const stored = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
+        method: 'POST',
+        headers: supabaseHeaders(env),
+        body: JSON.stringify({
+          p_connected_account_id: account.id,
+          p_access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY),
+          p_refresh_token_ciphertext: null,
+          p_encryption_key_version: 'v1',
+        }),
+      });
+      if (!stored.ok) {
+        console.error('Instagram credential RPC failed:', stored.status, (await stored.text()).slice(0, 500));
+        await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?id=eq.' + encodeURIComponent(account.id), {
+          method: 'DELETE',
+          headers: supabaseHeaders(env),
+        });
+        return redirect('instagram_credentials_save_error');
+      }
+      savedCount += 1;
+    }
+    return redirect(savedCount ? 'instagram_connected' : 'instagram_no_accounts');
+  } catch (error) {
+    console.error('Instagram OAuth callback failed:', String(error?.message || error));
+    return redirect(error?.message === 'instagram_graph_error' ? 'instagram_account_lookup_error' : 'instagram_error');
+  }
+}
+
 async function googleCallback(request, env) {
   const url = new URL(request.url);
   const state = url.searchParams.get('state');
@@ -717,7 +847,7 @@ export default {
     if (url.pathname === '/health' && request.method === 'GET') {
       return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: 'youtube' }, 200, cors);
     }
-    if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
+    if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);\n    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);\n    if (url.pathname === '/oauth/instagram/start' && request.method === 'POST') return startInstagramOAuth(request, env, cors);
     if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
     if (url.pathname === '/api/ai/generate' && request.method === 'POST') return apiGenerateContent(request, env, cors);
