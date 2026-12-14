@@ -635,6 +635,16 @@ function Accounts({ setPage }) {
   const [message, setMessage] = useState('');
   const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
   const connectionMessages = {
+    instagram_connected: 'Your Instagram Professional account is connected.',
+    instagram_denied: 'Instagram authorization was cancelled.',
+    instagram_no_accounts: 'No Instagram account was assigned to this business login. Check that your Instagram account is added as a business asset and try again.',
+    instagram_state_error: 'The Instagram connection request expired or could not be verified. Please try again.',
+    instagram_setup_error: 'The server is missing an Instagram OAuth configuration value. Contact the workspace administrator.',
+    instagram_token_error: 'Meta could not complete Instagram authorization. Check the app credentials and try again.',
+    instagram_account_lookup_error: 'Meta authorized the login, but PostCircuit could not find an Instagram account assigned to it.',
+    instagram_account_save_error: 'Your Instagram account was found, but PostCircuit could not save its account record.',
+    instagram_credentials_save_error: 'Your Instagram account record was created, but PostCircuit could not securely store its access token.',
+    instagram_error: 'Something went wrong while connecting Instagram. Please try again.',
     youtube_connected: 'Your YouTube channel is connected.',
     youtube_denied: 'Google authorization was cancelled.',
     youtube_no_channel: 'No YouTube channel was found on the selected Google account. Create or select a YouTube channel and try again.',
@@ -679,6 +689,30 @@ function Accounts({ setPage }) {
     return () => { active = false; };
   }, []);
 
+  const connectInstagram = async () => {
+    setMessage('');
+    setConnecting('instagram');
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
+      const response = await fetch(apiBase + '/oauth/instagram/start', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Authorization: 'Bearer ' + data.session.access_token },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.authorization_url) {
+        if (result.error === 'instagram_oauth_not_configured') throw new Error('Instagram publishing is not configured on the server yet. Add the Meta app credentials and configuration ID to Cloudflare first.');
+        if (result.error === 'unauthorized') throw new Error('Your session expired. Sign in again.');
+        throw new Error('Could not start the secure Instagram connection flow.');
+      }
+      window.location.assign(result.authorization_url);
+    } catch (error) {
+      setMessage(error.message || 'Could not connect Instagram.');
+      setConnecting('');
+    }
+  };
+
   const connectYouTube = async () => {
     setMessage('');
     setConnecting('youtube');
@@ -709,11 +743,11 @@ function Accounts({ setPage }) {
       const connected = accounts.find(account => account.platform === p.id && account.status === 'connected');
       return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Optional: publish Reels to a Facebook Page you manage.'}</p>
         {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Facebook Page access required'}</div>}
-        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={connecting === 'youtube'}>{connecting === 'youtube' ? 'Opening Google…' : connected ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" disabled>{p.id === 'instagram' ? 'Instagram connection next' : 'Facebook connection next'} <ArrowRight size={14}/></button>}
+        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : connected ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={connectInstagram} disabled={!!connecting}>{connecting === 'instagram' ? 'Opening Instagram…' : connected ? 'Reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" disabled>Facebook connection next <ArrowRight size={14}/></button>}
       </section>;
     })}</div>
     {loading && <div className="inline-notice wide-notice">Checking your connected channels…</div>}
-    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostCircuit requests the permissions needed to publish and read basic channel details. You authorize directly with Google and can revoke access later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Your Google password is never shared with PostCircuit</span></div></section>
+    <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostCircuit requests the permissions needed to publish and read basic channel details. You authorize directly with Google and can revoke access later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Your platform passwords are never shared with PostCircuit</span></div></section>
   </div>;
 }
 
