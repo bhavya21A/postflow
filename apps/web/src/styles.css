@@ -264,3 +264,24 @@
 .history-status.status-failed{background:#3a252b;color:#e49aa2}
 .history-status.status-uploading,.history-status.status-processing,.history-status.status-publishing{background:#3a3021;color:#e5c18a}
 @media(max-width:760px){.media-library-grid{grid-template-columns:1fr}.media-storage-top{align-items:flex-start}.history-platform-row{flex-wrap:wrap}.history-platform-copy{min-width:55%}}
+
+
+/* Overview: recent activity cards */
+.activity-panel{min-width:0}
+.overview-recent-list{display:grid;gap:10px;margin-top:17px}
+.overview-recent-card{min-width:0;padding:13px 14px;border:1px solid #342b45;border-radius:10px;background:linear-gradient(135deg,#1d1729 0%,#171321 75%);transition:border-color .18s ease,transform .18s ease}
+.overview-recent-card:hover{border-color:#66527f;transform:translateY(-1px)}
+.overview-recent-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.overview-recent-file{display:flex;align-items:center;gap:10px;min-width:0}
+.overview-file-icon{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;background:#302442;color:#c2a4ff}
+.overview-recent-file>div{min-width:0;display:grid;gap:4px}
+.overview-recent-file b{font-size:10px;max-width:235px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.overview-recent-file small{font-size:9px;color:#938b9e}
+.overview-platform-chips{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 10px 44px}
+.overview-platform-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #3b304c;border-radius:6px;background:#211a2e;color:#c7b7dc;font-size:8px;text-transform:capitalize}
+.overview-recent-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #30283b;padding-top:9px;margin-left:44px}
+.overview-recent-card-foot>span{font-size:8px;color:#837b8c}
+.overview-recent-card-foot .text-button{font-size:9px}
+.activity-panel .empty-activity{height:235px}
+@media(max-width:900px){.dashboard-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.overview-recent-card-top{align-items:flex-start}.overview-recent-file b{max-width:180px}.overview-recent-card-foot{margin-left:0}.overview-platform-chips{margin-left:0}}
