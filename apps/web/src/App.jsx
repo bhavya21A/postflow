@@ -142,6 +142,40 @@ async function loadDraftVideo(key) {
   });
 }
 
+function inspectVideoFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    const cleanup = () => URL.revokeObjectURL(url);
+    video.onloadedmetadata = () => {
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      cleanup();
+      if (!width || !height) return reject(new Error('Could not read this video’s dimensions.'));
+      resolve({
+        width,
+        height,
+        duration,
+        orientation: width === height ? 'square' : width > height ? 'landscape' : 'portrait',
+      });
+    };
+    video.onerror = () => {
+      cleanup();
+      reject(new Error('Could not read this video’s metadata.'));
+    };
+    video.src = url;
+  });
+}
+
+function formatVideoDuration(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const minutes = Math.floor(total / 60);
+  const remainingSeconds = total % 60;
+  return minutes + ':' + String(remainingSeconds).padStart(2, '0');
+}
+
 function CreatePost({ setPage, userId }) {
   const draftKey = 'postcircuit:create-draft:' + (userId || 'local');
   const initialDraft = readComposerDraft(draftKey);
@@ -157,6 +191,7 @@ function CreatePost({ setPage, userId }) {
   const [caption, setCaption] = useState(initialDraft.caption);
   const [title, setTitle] = useState(initialDraft.title);
   const [previewUrl, setPreviewUrl] = useState('');
+  const [videoInfo, setVideoInfo] = useState(null);
   useEffect(() => {
     let active = true;
     loadDraftVideo(draftKey).then(savedFile => {
@@ -170,6 +205,23 @@ function CreatePost({ setPage, userId }) {
     });
     return () => { active = false; };
   }, [draftKey]);
+
+  useEffect(() => {
+    let active = true;
+    if (!file) {
+      setVideoInfo(null);
+      return () => { active = false; };
+    }
+    inspectVideoFile(file).then(info => {
+      if (active) setVideoInfo(info);
+    }).catch(error => {
+      if (active) {
+        setVideoInfo(null);
+        console.warn('Video metadata could not be read:', error);
+      }
+    });
+    return () => { active = false; };
+  }, [file]);
 
   useEffect(() => {
     if (!draftReady) return;
@@ -255,6 +307,11 @@ function CreatePost({ setPage, userId }) {
       <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
         <label className={`upload-zone ${file ? 'has-file' : ''}`}>{file ? <><div className="file-symbol"><FileVideo2 size={24}/></div><div className="file-details"><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Saved on this device</small></div><span className="replace-file">Replace</span></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Drop your video here</b><span>or <u>browse files</u> from your device</span><small>Video files only · Upload limits will be checked when storage is configured</small></>}<input type="file" accept="video/*" onChange={onFile}/></label>
         {previewUrl && <video className="local-video" src={previewUrl} controls/>}
+        {videoInfo && <div className="video-analysis">
+          <div><span>VIDEO DETAILS</span><b>{videoInfo.width} × {videoInfo.height}</b><small>{formatVideoDuration(videoInfo.duration)} · {videoInfo.orientation}</small></div>
+          <div><span>YOUTUBE FORMAT</span><b>{videoInfo.orientation === 'landscape' || videoInfo.duration > 180 ? 'Regular video recommended' : 'Shorts eligible format'}</b><small>{videoInfo.orientation === 'landscape' ? 'A vertical version would need adapting first.' : videoInfo.duration > 180 ? 'This video is longer than the current Shorts duration limit.' : 'YouTube makes the final Shorts classification.'}</small></div>
+          <div><span>REELS FORMAT</span><b>{videoInfo.orientation === 'portrait' ? 'Vertical source detected' : '9:16 adaptation recommended'}</b><small>The original file stays unchanged.</small></div>
+        </div>}
       </section>
       <section className="panel composer-section"><div className="section-title"><span className="section-index">02</span><div><h3>Choose destinations</h3><p>Select one channel or combine a few. Each one publishes independently.</p></div></div>
         <div className="destination-list">{platforms.map(p => <button key={p.id} className={`destination-option ${selected.includes(p.id) ? 'selected' : ''}`} onClick={() => toggle(p.id)}><span className={`platform-icon large ${p.tone}`}><p.icon size={18}/></span><span className="destination-name"><b>{p.name}</b><small>{p.detail}</small></span>{p.id === 'facebook' && <span className="optional-label">OPTIONAL</span>}<span className="check-box">{selected.includes(p.id) && <Check size={14}/>}</span></button>)}</div>
