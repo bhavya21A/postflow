@@ -176,6 +176,72 @@ function formatVideoDuration(seconds) {
   return minutes + ':' + String(remainingSeconds).padStart(2, '0');
 }
 
+async function renderAdaptedVideo(file, mode, rotation) {
+  if (!HTMLCanvasElement.prototype.captureStream || typeof MediaRecorder === 'undefined') {
+    throw new Error('Video export is not supported by this browser. Try the latest Chrome or Edge.');
+  }
+  const sourceUrl = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = sourceUrl;
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(new Error('Could not open this video for processing.'));
+    });
+    const width = 1080, height = 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not start the video renderer.');
+    const stream = canvas.captureStream(30);
+    const capture = video.captureStream || video.mozCaptureStream;
+    if (capture) capture.call(video).getAudioTracks().forEach(track => stream.addTrack(track));
+    const mimeType = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error('This browser cannot export a compatible video format.');
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks = [];
+    recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+    const finished = new Promise((resolve, reject) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+      recorder.onerror = () => reject(new Error('Video rendering failed. Please try again.'));
+    });
+    const draw = (fitMode, blur = false) => {
+      const rotated = rotation === 90 || rotation === 270;
+      const effectiveWidth = rotated ? video.videoHeight : video.videoWidth;
+      const effectiveHeight = rotated ? video.videoWidth : video.videoHeight;
+      const scale = fitMode === 'cover' ? Math.max(width / effectiveWidth, height / effectiveHeight) : Math.min(width / effectiveWidth, height / effectiveHeight);
+      const drawWidth = video.videoWidth * scale, drawHeight = video.videoHeight * scale;
+      ctx.save(); ctx.translate(width / 2, height / 2);
+      if (rotation) ctx.rotate(rotation * Math.PI / 180);
+      if (blur) ctx.filter = 'blur(38px) brightness(.62)';
+      ctx.drawImage(video, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+      ctx.restore();
+    };
+    await video.play();
+    recorder.start(250);
+    await new Promise((resolve, reject) => {
+      let raf = 0;
+      const paint = () => {
+        if (video.ended || video.paused) { cancelAnimationFrame(raf); resolve(); return; }
+        ctx.fillStyle = '#09070f'; ctx.fillRect(0, 0, width, height);
+        if (mode === 'blur') draw('cover', true);
+        draw(mode === 'fill' ? 'cover' : 'contain');
+        raf = requestAnimationFrame(paint);
+      };
+      video.onended = () => { cancelAnimationFrame(raf); resolve(); };
+      video.onerror = () => { cancelAnimationFrame(raf); reject(new Error('The source video stopped unexpectedly.')); };
+      paint();
+    });
+    if (recorder.state !== 'inactive') recorder.stop();
+    const blob = await finished;
+    stream.getTracks().forEach(track => track.stop());
+    if (!blob.size) throw new Error('The processed video is empty. Please try another file.');
+    return new File([blob], file.name.replace(/\\.[^.]+$/, '') + '-vertical.webm', { type: mimeType, lastModified: Date.now() });
+  } finally {
+    video.pause(); URL.revokeObjectURL(sourceUrl);
+  }
+}
+
 function CreatePost({ setPage, userId }) {
   const draftKey = 'postcircuit:create-draft:' + (userId || 'local');
   const initialDraft = readComposerDraft(draftKey);
@@ -192,6 +258,10 @@ function CreatePost({ setPage, userId }) {
   const [title, setTitle] = useState(initialDraft.title);
   const [previewUrl, setPreviewUrl] = useState('');
   const [videoInfo, setVideoInfo] = useState(null);
+  const [adaptMode, setAdaptMode] = useState('original');
+  const [rotation, setRotation] = useState(0);
+  const [processedFile, setProcessedFile] = useState(null);
+  const [processingVideo, setProcessingVideo] = useState(false);
   useEffect(() => {
     let active = true;
     loadDraftVideo(draftKey).then(savedFile => {
@@ -238,6 +308,7 @@ function CreatePost({ setPage, userId }) {
   const publishToYouTube = async () => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
     if (!selected.includes('youtube')) { setPublishMessage('Select YouTube as a destination first.'); return; }
+    const publishFile = processedFile || file;
     setPublishing(true);
     setPublishMessage('Preparing your video…');
     setPublishedUrl('');
@@ -255,8 +326,8 @@ function CreatePost({ setPage, userId }) {
         setPublishMessage('Uploading video to your private media library…');
         const uploadResponse = await fetch(apiBase + '/api/media', {
           method: 'POST',
-          headers: { ...authHeaders, 'Content-Type': file.type || 'video/mp4', 'X-File-Name': encodeURIComponent(file.name), 'X-File-Size': String(file.size) },
-          body: file,
+          headers: { ...authHeaders, 'Content-Type': publishFile.type || 'video/mp4', 'X-File-Name': encodeURIComponent(publishFile.name), 'X-File-Size': String(publishFile.size) },
+          body: publishFile,
         });
         const uploadData = await uploadResponse.json().catch(() => ({}));
         if (!uploadResponse.ok || !uploadData.media?.id) {
@@ -267,7 +338,7 @@ function CreatePost({ setPage, userId }) {
         setUploadedMediaId(mediaId);
       }
       setPublishMessage('Sending your video to YouTube…');
-      const cleanTitle = title.trim() || file.name.replace(/\.[^.]+$/, '').slice(0, 100);
+      const cleanTitle = title.trim() || publishFile.name.replace(/\.[^.]+$/, '').slice(0, 100);
       const publishResponse = await fetch(apiBase + '/api/youtube/publish', {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
@@ -298,8 +369,24 @@ function CreatePost({ setPage, userId }) {
     if (!next) return;
     if (!next.type.startsWith('video/')) { alert('Please choose a video file.'); return; }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setFile(next); setUploadedMediaId(''); setPreviewUrl(URL.createObjectURL(next));
+    setFile(next); setProcessedFile(null); setAdaptMode('original'); setRotation(0);
+    setUploadedMediaId(''); setPreviewUrl(URL.createObjectURL(next));
     saveDraftVideo(draftKey, next).catch(error => console.error('Could not save the selected video:', error));
+  };
+  const prepareAdaptedVideo = async () => {
+    if (!file || (adaptMode === 'original' && rotation === 0)) return;
+    setProcessingVideo(true); setPublishMessage('');
+    try {
+      const output = await renderAdaptedVideo(file, adaptMode === 'rotate' ? 'fit' : adaptMode, rotation);
+      setProcessedFile(output); setUploadedMediaId('');
+      setPublishMessage('Adapted copy ready. Your original video is unchanged.');
+    } catch (error) {
+      setPublishMessage(error.message || 'Could not process this video.');
+    } finally { setProcessingVideo(false); }
+  };
+  const resetVideoAdaptation = () => {
+    setAdaptMode('original'); setRotation(0); setProcessedFile(null);
+    setUploadedMediaId(''); setPublishMessage('');
   };
   return <div className="page-content create-page">
     <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="accent-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> AUTO-SAVED DRAFT</span></div>
@@ -307,6 +394,30 @@ function CreatePost({ setPage, userId }) {
       <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
         <label className={`upload-zone ${file ? 'has-file' : ''}`}>{file ? <><div className="file-symbol"><FileVideo2 size={24}/></div><div className="file-details"><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Saved on this device</small></div><span className="replace-file">Replace</span></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Drop your video here</b><span>or <u>browse files</u> from your device</span><small>Video files only · Upload limits will be checked when storage is configured</small></>}<input type="file" accept="video/*" onChange={onFile}/></label>
         {previewUrl && <video className="local-video" src={previewUrl} controls/>}
+        {videoInfo && <div className="video-editor">
+          <div className="video-editor-heading"><b>VIDEO ADAPTATION</b><span>Creates a separate 9:16 publishing copy</span></div>
+          <label className="field-label">Vertical layout
+            <select value={adaptMode} onChange={e => { setAdaptMode(e.target.value); setProcessedFile(null); setUploadedMediaId(''); }} disabled={processingVideo}>
+              <option value="original">Original video</option>
+              <option value="fit">Fit — show the whole video</option>
+              <option value="fill">Fill / crop — fill the vertical frame</option>
+              <option value="blur">Blur background — keep the whole video</option>
+              <option value="rotate">Rotate — correct sideways footage</option>
+            </select>
+          </label>
+          <label className="field-label">Rotation
+            <select value={rotation} onChange={e => { setRotation(Number(e.target.value)); setProcessedFile(null); setUploadedMediaId(''); }} disabled={processingVideo}>
+              <option value={0}>No rotation</option><option value={90}>Rotate 90° clockwise</option><option value={180}>Rotate 180°</option><option value={270}>Rotate 90° counter-clockwise</option>
+            </select>
+          </label>
+          <div className="video-editor-actions">
+            <button className="button button-primary" type="button" onClick={prepareAdaptedVideo} disabled={processingVideo || (adaptMode === 'original' && rotation === 0)}>
+              {processingVideo ? 'Rendering video…' : processedFile ? 'Render again' : 'Create adapted copy'}
+            </button>
+            <button className="button button-quiet" type="button" onClick={resetVideoAdaptation} disabled={processingVideo}>Reset</button>
+          </div>
+          {processedFile && <div className="inline-notice"><ShieldCheck size={15}/><span>Adapted copy ready ({(processedFile.size / 1024 / 1024).toFixed(1)} MB). Publishing uses this copy; the original remains saved.</span></div>}
+        </div>}
         {videoInfo && <div className="video-analysis">
           <div><span>VIDEO DETAILS</span><b>{videoInfo.width} × {videoInfo.height}</b><small>{formatVideoDuration(videoInfo.duration)} · {videoInfo.orientation}</small></div>
           <div><span>YOUTUBE FORMAT</span><b>{videoInfo.orientation === 'landscape' || videoInfo.duration > 180 ? 'Regular video recommended' : 'Shorts eligible format'}</b><small>{videoInfo.orientation === 'landscape' ? 'A vertical version would need adapting first.' : videoInfo.duration > 180 ? 'This video is longer than the current Shorts duration limit.' : 'YouTube makes the final Shorts classification.'}</small></div>
@@ -324,7 +435,7 @@ function CreatePost({ setPage, userId }) {
       </section>
     </div>
     <aside className="composer-aside"><section className="panel preview-panel"><div className="panel-heading"><div><span className="eyebrow">LIVE COMPOSER</span><h3>Post preview</h3></div><span className="preview-tag">PREVIEW</span></div><div className="phone-frame"><div className="phone-top"><span/><span/></div><div className="phone-media">{previewUrl ? <video src={previewUrl} muted/> : <div className="phone-placeholder"><Film size={27}/><span>Your video<br/>will appear here</span></div>}</div><div className="phone-copy"><b>{title || 'Your post title'}</b><p>{caption || 'Your caption will appear here as you write it.'}</p><small>{selected.length} destination{selected.length === 1 ? '' : 's'} selected</small></div></div><div className="preview-platforms">{selected.length ? selected.map(id => { const p = platforms.find(x => x.id === id); return <span key={id}><p.icon size={14}/>{p.name}</span>; }) : <small>No destinations selected</small>}</div></section>
-      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> YOUTUBE PUBLISHING</div><b>Ready when you are.</b><p>PostCircuit uploads your selected video to your connected YouTube channel. New uploads are private by default.</p><label className="field-label">YouTube visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><button className="button button-primary full-button" onClick={publishToYouTube} disabled={publishing || !file || !selected.includes('youtube')}>{publishing ? 'Publishing…' : 'Publish to YouTube'} <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('accounts')}>Manage channels</button>{publishMessage && <div className="inline-notice publish-feedback" role="status">{publishMessage}</div>}{publishedUrl && <a className="text-button published-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}<small className="publish-disclaimer">Instagram and Facebook publishing are not enabled yet. Only YouTube will publish from this screen.</small></section></aside></div>
+      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> YOUTUBE PUBLISHING</div><b>Ready when you are.</b><p>PostCircuit uploads your selected video to your connected YouTube channel. New uploads are private by default.</p><label className="field-label">YouTube visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><button className="button button-primary full-button" onClick={publishToYouTube} disabled={publishing || processingVideo || !file || !selected.includes('youtube')}>{publishing ? 'Publishing…' : 'Publish to YouTube'} <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('accounts')}>Manage channels</button>{publishMessage && <div className="inline-notice publish-feedback" role="status">{publishMessage}</div>}{publishedUrl && <a className="text-button published-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}<small className="publish-disclaimer">Instagram and Facebook publishing are not enabled yet. Only YouTube will publish from this screen.</small></section></aside></div>
   </div>;
 }
 
