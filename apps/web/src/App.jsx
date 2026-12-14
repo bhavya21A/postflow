@@ -182,7 +182,7 @@ async function renderAdaptedVideo(file, mode, rotation) {
   }
   const sourceUrl = URL.createObjectURL(file);
   const video = document.createElement('video');
-  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = sourceUrl;
+  video.muted = false; video.volume = 1; video.playsInline = true; video.preload = 'auto'; video.src = sourceUrl;
   try {
     await new Promise((resolve, reject) => {
       video.onloadedmetadata = resolve;
@@ -405,7 +405,7 @@ function CreatePost({ setPage, userId }) {
     try {
       const output = await renderAdaptedVideo(file, adaptMode === 'rotate' ? 'fit' : adaptMode, rotation);
       setProcessedFile(output); setUploadedMediaId('');
-      setPublishMessage('Adapted copy ready. Your original video is unchanged.');
+      setPublishMessage('Adapted copy ready. Check the preview audio before publishing.');
     } catch (error) {
       setPublishMessage(error.message || 'Could not process this video.');
     } finally { setProcessingVideo(false); }
