@@ -142,11 +142,43 @@ async function refreshYouTubeAccessToken(refreshToken, env) {
 }
 
 
+
+async function generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, reason) {
+  if (!voiceDescription || !env.AI) return null;
+  try {
+    const prompt = [
+      'You are PostCircuit, a social video content strategist. The creator provided a spoken description of a video. You cannot see or hear the actual video, so do not claim that you analysed its visuals or audio.',
+      'Creator notes: ' + voiceDescription,
+      audience ? 'Target audience: ' + audience : 'Infer a sensible audience from the creator notes.',
+      'Writing tone: ' + tone + '. Write naturally and specifically. Avoid generic AI phrases, keyword stuffing and fake claims that hashtags are trending.',
+      'Return valid JSON only with this exact shape:',
+      '{"video_summary":"...","youtube":{"title":"...","description":"...","tags":["..."],"hashtags":["..."]},"instagram":{"caption":"...","hashtags":["..."]},"facebook":{"caption":"...","hashtags":["..."]}}',
+      'YouTube title must be under 100 characters. Write a useful searchable YouTube description, an Instagram Reel caption with a strong hook, and a distinct Facebook caption with context and an optional natural call to action. Return 5-10 relevant hashtags per platform.',
+    ].join('\n');
+    const output = await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fp8-fast', {
+      messages: [
+        { role: 'system', content: 'Return only valid JSON. Do not use markdown fences.' },
+        { role: 'user', content: prompt },
+      ],
+      max_tokens: 1800,
+      temperature: 0.7,
+    });
+    const raw = output?.response || output?.result?.response || '';
+    let content;
+    try { content = JSON.parse(raw); } catch {
+      const cleaned = String(raw).replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
+      try { content = JSON.parse(cleaned); } catch { return null; }
+    }
+    return json({ ok: true, provider: 'cloudflare-workers-ai', fallback: true, fallback_reason: reason, content }, 200, cors);
+  } catch (error) {
+    console.error('Workers AI fallback failed:', String(error?.message || error));
+    return null;
+  }
+}
+
 async function apiGenerateContent(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  if (!env.GEMINI_API_KEY) return json({ error: 'gemini_not_configured', message: 'Gemini is not configured on the server yet.' }, 503, cors);
-
   let form;
   try { form = await request.formData(); } catch { return json({ error: 'invalid_form_data' }, 400, cors); }
   const video = form.get('video');
@@ -156,6 +188,11 @@ async function apiGenerateContent(request, env, cors) {
   if (!(video instanceof File) && !voiceDescription) return json({ error: 'content_required', message: 'Choose a video or add a spoken description first.' }, 400, cors);
   if (video instanceof File && video.size > 25 * 1024 * 1024) return json({ error: 'video_too_large', message: 'For this first Gemini version, choose a video under 25 MB or use the spoken-description option.' }, 413, cors);
   if (video instanceof File && !video.type.startsWith('video/')) return json({ error: 'invalid_video_type' }, 415, cors);
+  if (!env.GEMINI_API_KEY) {
+    const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini API key is not configured.');
+    if (fallback) return fallback;
+    return json({ error: 'gemini_not_configured', message: 'Add the Gemini API key to Cloudflare. If you want to use the text-only fallback, add a spoken description first.' }, 503, cors);
+  }
 
   try {
     const parts = [];
@@ -236,7 +273,9 @@ async function apiGenerateContent(request, env, cors) {
     if (!generated.ok) {
       console.error('Gemini generation failed:', generated.status, JSON.stringify(result).slice(0, 800));
       const quota = generated.status === 429;
-      return json({ error: quota ? 'gemini_quota_exceeded' : 'gemini_generation_failed', message: quota ? 'Gemini free-tier limit reached. Try again later or use the spoken-description workflow with another provider when configured.' : 'Gemini could not generate the post content. Please try again.' }, quota ? 429 : 502, cors);
+      const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, quota ? 'Gemini free-tier limit reached.' : 'Gemini generation was unavailable.');
+      if (fallback) return fallback;
+      return json({ error: quota ? 'gemini_quota_exceeded' : 'gemini_generation_failed', message: quota ? 'Gemini free-tier limit reached. Add a spoken description to use the Cloudflare text-only fallback, or try again after the Gemini limit resets.' : 'Gemini could not generate the post content. Please try again.' }, quota ? 429 : 502, cors);
     }
     const textOutput = result.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
     if (!textOutput) return json({ error: 'gemini_empty_response' }, 502, cors);
