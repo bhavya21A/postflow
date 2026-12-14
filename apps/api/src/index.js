@@ -214,7 +214,9 @@ async function apiGenerateContent(request, env, cors) {
       if (!start.ok) {
         const detail = await start.text();
         console.error('Gemini file upload setup failed:', start.status, detail.slice(0, 500));
-        return json({ error: 'gemini_upload_failed', message: 'Gemini could not prepare the video upload. Check the API key and free-tier quota.' }, 502, cors);
+        const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini video upload was unavailable.');
+        if (fallback) return fallback;
+        return json({ error: 'gemini_upload_failed', message: 'Gemini could not prepare the video upload. Check the API key and free-tier quota, or add spoken notes for the text-only fallback.' }, 502, cors);
       }
       const uploadUrl = start.headers.get('x-goog-upload-url');
       if (!uploadUrl) return json({ error: 'gemini_upload_url_missing' }, 502, cors);
@@ -230,7 +232,9 @@ async function apiGenerateContent(request, env, cors) {
       const fileResult = await uploaded.json().catch(() => ({}));
       if (!uploaded.ok || !fileResult.file?.uri) {
         console.error('Gemini video upload failed:', uploaded.status, JSON.stringify(fileResult).slice(0, 500));
-        return json({ error: 'gemini_upload_failed', message: 'Gemini could not receive this video. Try again or use the spoken-description option.' }, 502, cors);
+        const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini video upload was unavailable.');
+        if (fallback) return fallback;
+        return json({ error: 'gemini_upload_failed', message: 'Gemini could not receive this video. Try again or add spoken notes for the text-only fallback.' }, 502, cors);
       }
       geminiFileName = fileResult.file.name || '';
       let fileState = fileResult.file.state || 'PROCESSING';
