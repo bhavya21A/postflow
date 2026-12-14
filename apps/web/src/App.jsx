@@ -435,7 +435,7 @@ function CreatePost({ setPage, userId }) {
       return;
     }
     setAiGenerating(true);
-    setAiMessage('Sending your content to Gemini for analysis…');
+    setAiMessage(analyseVideoWithGemini && file ? 'Analysing your video and preparing platform content…' : 'Preparing platform content from your notes…');
     setAiResults(null);
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -462,7 +462,7 @@ function CreatePost({ setPage, userId }) {
           setUploadedMediaId(mediaId);
         }
       }
-      setAiMessage('Sending your content to Gemini for analysis…');
+      setAiMessage('Generating platform-specific content…');
       const response = await fetch(apiBase + '/api/ai/generate', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
