@@ -274,6 +274,7 @@ function CreatePost({ setPage, userId }) {
   const [selected, setSelected] = useState(initialDraft.selected);
   const [caption, setCaption] = useState(initialDraft.caption);
   const [title, setTitle] = useState(initialDraft.title);
+  const [youtubeTags, setYoutubeTags] = useState([]);
   const [previewUrl, setPreviewUrl] = useState('');
   const [videoInfo, setVideoInfo] = useState(null);
   const [adaptMode, setAdaptMode] = useState('original');
@@ -384,6 +385,7 @@ function CreatePost({ setPage, userId }) {
           connected_account_id: youtubeAccount.id,
           title: cleanTitle,
           description: caption,
+          tags: youtubeTags,
           privacy_status: privacyStatus,
         }),
       });
@@ -446,6 +448,7 @@ function CreatePost({ setPage, userId }) {
       if (!response.ok || !result.content) throw new Error(result.message || 'Gemini could not generate the content.');
       setAiResults(result.content);
       setAiProvider(result.provider || '');
+      setYoutubeTags(result.content.youtube?.tags || []);
       setTitle(result.content.youtube?.title || '');
       setCaption(result.content.youtube?.description || '');
       setAiMessage('Content generated. Review each platform version below and apply the one you need.');
@@ -460,6 +463,7 @@ function CreatePost({ setPage, userId }) {
     if (!version) return;
     if (platform === 'youtube') {
       setTitle(version.title || '');
+      setYoutubeTags(version.tags || []);
       setCaption([version.description || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
     } else {
       setTitle('');
@@ -534,11 +538,11 @@ function CreatePost({ setPage, userId }) {
           <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!file && !voiceDescription.trim())}>
             {aiGenerating ? 'Analysing and writing…' : 'Generate with Gemini'} <WandSparkles size={15}/>
           </button>
-          <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. Files must be under 25 MB for this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
+          <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. On Google's free tier, submitted content may be used to improve Google products. Avoid confidential client videos unless you are comfortable with that. Files must be under 25 MB for this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
           {aiMessage && <div className="inline-notice publish-feedback" role="status">{aiMessage}</div>}
           {aiResults && <div className="ai-results">
             <div className="ai-summary"><b>{aiProvider === 'cloudflare-workers-ai' ? 'What the text fallback understood' : 'What Gemini understood'}</b><p>{aiResults.video_summary || 'Content analysed.'}</p>{aiProvider === 'cloudflare-workers-ai' && <small>Generated from your spoken description only — the video itself was not analysed.</small>}</div>
-            <div className="ai-result-item"><b>YouTube</b><p><strong>{aiResults.youtube?.title}</strong></p><p>{aiResults.youtube?.description}</p><small>{(aiResults.youtube?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('youtube')}>Use YouTube version</button></div>
+            <div className="ai-result-item"><b>YouTube</b><p><strong>{aiResults.youtube?.title}</strong></p><p>{aiResults.youtube?.description}</p><small>Tags: {(aiResults.youtube?.tags || []).join(', ')}</small><small>{(aiResults.youtube?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('youtube')}>Use YouTube version</button></div>
             <div className="ai-result-item"><b>Instagram Reel</b><p>{aiResults.instagram?.caption}</p><small>{(aiResults.instagram?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('instagram')}>Use Instagram version</button></div>
             <div className="ai-result-item"><b>Facebook</b><p>{aiResults.facebook?.caption}</p><small>{(aiResults.facebook?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('facebook')}>Use Facebook version</button></div>
           </div>}
