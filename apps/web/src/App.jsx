@@ -673,6 +673,103 @@ function Accounts({ setPage }) {
   </div>;
 }
 
+function formatBytes(bytes) {
+  const value = Number(bytes || 0);
+  if (value < 1024) return value + ' B';
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let size = value / 1024;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+  return size.toFixed(size >= 10 ? 1 : 2) + ' ' + units[unit];
+}
+
+function useApiSession() {
+  const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
+  const getHeaders = async () => {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
+    return { Authorization: 'Bearer ' + data.session.access_token };
+  };
+  return { apiBase, getHeaders };
+}
+
+function MediaLibrary({ setPage }) {
+  const { apiBase, getHeaders } = useApiSession();
+  const [media, setMedia] = useState([]);
+  const [storage, setStorage] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState('');
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      const headers = await getHeaders();
+      const response = await fetch(apiBase + '/api/media', { headers });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not load your media library.');
+      setMedia(data.media || []);
+      setStorage(data.storage || null);
+    } catch (err) { setError(err.message || 'Could not load your media library.'); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+  const remove = async item => {
+    if (!window.confirm('Delete "' + item.filename + '" from R2 storage? This cannot be undone.')) return;
+    setDeleting(item.id); setError('');
+    try {
+      const headers = await getHeaders();
+      const response = await fetch(apiBase + '/api/media/' + encodeURIComponent(item.id), { method: 'DELETE', headers });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not delete this video.');
+      await load();
+    } catch (err) { setError(err.message || 'Could not delete this video.'); }
+    finally { setDeleting(''); }
+  };
+  const used = Number(storage?.used_bytes || 0);
+  const limit = Number(storage?.limit_bytes || 10 * 1024 * 1024 * 1024);
+  const percent = Math.min(100, limit ? used / limit * 100 : 0);
+  return <div className="page-content">
+    <div className="page-intro"><div><span className="eyebrow">PRIVATE VIDEO STORAGE</span><h1>Media library<span className="accent-dot">.</span></h1><p>Your uploaded videos, stored in your private PostCircuit R2 bucket.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload video</button></div>
+    <section className="panel media-storage-panel">
+      <div className="media-storage-top"><div><span className="eyebrow">SHARED R2 STORAGE</span><h2>{formatBytes(used)} <small>of {formatBytes(limit)} used</small></h2><p>Storage is shared across PostCircuit workspaces. Deleting a video releases its space for future uploads.</p></div><div className="storage-usage-number">{percent.toFixed(1)}<small>% used</small></div></div>
+      <div className="storage-meter-track"><span style={{ width: percent + '%' }}/></div>
+      <div className="storage-meter-labels"><span>{storage ? (storage.object_count + ' objects in bucket') : 'Storage usage unavailable'}</span><b>{formatBytes(Math.max(0, limit - used))} available</b></div>
+    </section>
+    {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
+    <div className="media-library-heading"><div><h2>Your videos</h2><p>{media.length} stored video{media.length === 1 ? '' : 's'} in your library</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
+    {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading your R2 library…</h3><p>Checking your saved videos and bucket usage.</p></section> :
+      media.length ? <div className="media-library-grid">{media.map(item => <article className="panel media-library-item" key={item.id}><div className="media-file-icon"><FileVideo2 size={23}/></div><div className="media-file-info"><h3 title={item.filename}>{item.filename}</h3><p>{formatBytes(item.size_bytes)} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Upload date unavailable'}</p><span className="media-ready-label"><i/> Stored in R2</span></div><button className="icon-button media-delete" title="Delete video from R2" aria-label={'Delete ' + item.filename} onClick={() => remove(item)} disabled={deleting === item.id}>{deleting === item.id ? '…' : <X size={16}/>}</button></article>)}</div> :
+      <section className="panel library-empty"><div className="empty-graphic"><Film size={27}/></div><h3>Your media library is empty.</h3><p>Upload a video from Create post. It will appear here once safely stored in R2.</p><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload your first video</button></section>}
+  </div>;
+}
+
+function PublishingHistory({ setPage }) {
+  const { apiBase, getHeaders } = useApiSession();
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      const headers = await getHeaders();
+      const response = await fetch(apiBase + '/api/history', { headers });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not load publishing history.');
+      setHistory(data.history || []);
+    } catch (err) { setError(err.message || 'Could not load publishing history.'); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+  const statusLabel = status => ({ published: 'Published', failed: 'Failed', uploading: 'Uploading', processing: 'Processing', publishing: 'Publishing', queued: 'Queued' }[status] || status || 'Unknown');
+  return <div className="page-content">
+    <div className="page-intro"><div><span className="eyebrow">PUBLISHING ACTIVITY</span><h1>Publishing history<span className="accent-dot">.</span></h1><p>Every saved post and its individual platform result.</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
+    {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
+    {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading publishing history…</h3><p>Collecting your publishing records.</p></section> :
+      history.length ? <div className="publishing-history-list">{history.map(post => <article className="panel history-post" key={post.id}><div className="history-post-heading"><div><span className="eyebrow">POST · {post.id.slice(0, 8)}</span><h3>{post.media?.filename || 'Video post'}</h3><p>{post.published_at ? 'Published ' + new Date(post.published_at).toLocaleString() : 'Created ' + new Date(post.created_at).toLocaleString()}</p></div><span className={'history-status status-' + (post.status || 'unknown')}>{statusLabel(post.status)}</span></div><div className="history-platform-list">{post.platforms.map(platform => {const Icon = platforms.find(item => item.id === platform.platform)?.icon || Film;const job=platform.job || {};return <div className="history-platform-row" key={platform.id}><span className={'platform-icon ' + (platform.platform || '')}><Icon size={16}/></span><div className="history-platform-copy"><b>{platform.platform.charAt(0).toUpperCase()+platform.platform.slice(1)}</b><span>{platform.title || platform.caption || 'Platform post'}</span>{job.error_message && <small>{job.error_message}</small>}</div><span className={'history-status status-' + (job.status || post.status || 'unknown')}>{statusLabel(job.status || post.status)}</span>{job.provider_post_url && <a className="text-button" href={job.provider_post_url} target="_blank" rel="noreferrer">Open <ArrowRight size={13}/></a>}</div>;})}</div></article>)}</div> :
+      <section className="panel library-empty"><div className="empty-graphic"><Clock3 size={27}/></div><h3>No publishing history yet.</h3><p>Once a post is published, its platform results will appear here.</p><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Create a post</button></section>}
+  </div>;
+}
+
 function EmptyPage({ type, setPage }) {
   const copy = type === 'library' ? ['MEDIA LIBRARY','Your video library.','Videos you upload will be organized here, ready to use in a post.','Upload a video','create'] : ['PUBLISHING HISTORY','Your publishing timeline.','Every platform result will appear here, with separate statuses and retry controls.','Create your first post','create'];
   return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">{copy[0]}</span><h1>{copy[1]}<span className="accent-dot">.</span></h1><p>{copy[2]}</p></div></div><section className="panel large-empty"><div className="empty-graphic"><div/><Film size={27}/></div><h3>Nothing here just yet.</h3><p>Your workspace is ready for its first video.</p><button className="button button-primary" onClick={() => setPage(copy[4])}><Plus size={16}/>{copy[3]}</button></section></div>;
@@ -902,5 +999,5 @@ export default function App() {
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
