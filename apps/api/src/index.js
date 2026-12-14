@@ -694,7 +694,7 @@ async function instagramCallback(request, env) {
 
     const systemUser = await graphGet('me?fields=id,name,client_business_id');
     if (!systemUser.id) return redirect('instagram_account_lookup_error');
-    const assigned = await graphGet(encodeURIComponent(String(systemUser.id)) + '/assigned_instagram_accounts?fields=id,username,name');
+    const assigned = await graphGet(encodeURIComponent(String(systemUser.id)) + '/assigned_instagram_accounts?fields=id,username');
     const instagramAccounts = Array.isArray(assigned.data) ? assigned.data : [];
     if (!instagramAccounts.length) return redirect('instagram_no_accounts');
 
