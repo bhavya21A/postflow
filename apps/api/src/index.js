@@ -675,7 +675,7 @@ async function instagramCallback(request, env) {
     }).toString();
     const tokenResponse = await fetch(tokenUrl.toString());
     const tokens = await tokenResponse.json().catch(() => ({}));
-    if (!tokenResponse.ok || !tokens.access_token || !tokens.user_id) {
+    if (!tokenResponse.ok || !tokens.access_token) {
       console.error('Instagram OAuth token exchange failed:', tokenResponse.status, JSON.stringify(tokens.error || {}).slice(0, 500));
       return redirect('instagram_token_error');
     }
@@ -692,7 +692,9 @@ async function instagramCallback(request, env) {
       return data;
     };
 
-    const assigned = await graphGet(encodeURIComponent(String(tokens.user_id)) + '/assigned_instagram_accounts?fields=id,username,name');
+    const systemUser = await graphGet('me?fields=id,name,client_business_id');
+    if (!systemUser.id) return redirect('instagram_account_lookup_error');
+    const assigned = await graphGet(encodeURIComponent(String(systemUser.id)) + '/assigned_instagram_accounts?fields=id,username,name');
     const instagramAccounts = Array.isArray(assigned.data) ? assigned.data : [];
     if (!instagramAccounts.length) return redirect('instagram_no_accounts');
 
