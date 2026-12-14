@@ -284,6 +284,8 @@ function CreatePost({ setPage, userId }) {
   const [voiceDescription, setVoiceDescription] = useState('');
   const [targetAudience, setTargetAudience] = useState('');
   const [writingTone, setWritingTone] = useState('natural');
+  const [analyseVideoWithGemini, setAnalyseVideoWithGemini] = useState(true);
+  const [aiProvider, setAiProvider] = useState('');
   useEffect(() => {
     let active = true;
     loadDraftVideo(draftKey).then(savedFile => {
@@ -428,7 +430,7 @@ function CreatePost({ setPage, userId }) {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
       const form = new FormData();
-      if (file) form.append('video', file, file.name);
+      if (file && analyseVideoWithGemini) form.append('video', file, file.name);
       if (voiceDescription.trim()) form.append('voice_description', voiceDescription.trim());
       form.append('audience', targetAudience);
       form.append('tone', writingTone);
@@ -440,6 +442,7 @@ function CreatePost({ setPage, userId }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.content) throw new Error(result.message || 'Gemini could not generate the content.');
       setAiResults(result.content);
+      setAiProvider(result.provider || '');
       setTitle(result.content.youtube?.title || '');
       setCaption(result.content.youtube?.description || '');
       setAiMessage('Content generated. Review each platform version below and apply the one you need.');
@@ -509,6 +512,7 @@ function CreatePost({ setPage, userId }) {
       <section className="panel composer-section"><div className="section-title"><span className="section-index">03</span><div><h3>Shape your post</h3><p>These fields are a local draft preview, not a live post.</p></div></div>
         <div className="ai-generator">
           <div className="video-editor-heading"><b><Sparkles size={15}/> GEMINI CONTENT GENERATOR</b><span>Understand the video, then write for each platform.</span></div>
+          <label className="ai-video-toggle"><input type="checkbox" checked={analyseVideoWithGemini} onChange={e => setAnalyseVideoWithGemini(e.target.checked)}/> Analyse the uploaded video with Gemini</label>
           <label className="field-label">What should Gemini know? <span>OPTIONAL</span>
             <textarea rows="3" value={voiceDescription} onChange={e => setVoiceDescription(e.target.value)} placeholder="Use Wispr Flow to dictate what the video is about, what is happening, or any context Gemini might miss."/>
           </label>
@@ -527,10 +531,10 @@ function CreatePost({ setPage, userId }) {
           <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!file && !voiceDescription.trim())}>
             {aiGenerating ? 'Analysing and writing…' : 'Generate with Gemini'} <WandSparkles size={15}/>
           </button>
-          <small className="publish-disclaimer">Privacy: when you generate from a video, the video is sent to Google Gemini for analysis. For this first version, video files must be under 25 MB. You can also generate from your Wispr Flow voice-to-text notes.</small>
+          <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. Files must be under 25 MB for this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
           {aiMessage && <div className="inline-notice publish-feedback" role="status">{aiMessage}</div>}
           {aiResults && <div className="ai-results">
-            <div className="ai-summary"><b>What Gemini understood</b><p>{aiResults.video_summary || 'Content analysed.'}</p></div>
+            <div className="ai-summary"><b>{aiProvider === 'cloudflare-workers-ai' ? 'What the text fallback understood' : 'What Gemini understood'}</b><p>{aiResults.video_summary || 'Content analysed.'}</p>{aiProvider === 'cloudflare-workers-ai' && <small>Generated from your spoken description only — the video itself was not analysed.</small>}</div>
             <div className="ai-result-item"><b>YouTube</b><p><strong>{aiResults.youtube?.title}</strong></p><p>{aiResults.youtube?.description}</p><small>{(aiResults.youtube?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('youtube')}>Use YouTube version</button></div>
             <div className="ai-result-item"><b>Instagram Reel</b><p>{aiResults.instagram?.caption}</p><small>{(aiResults.instagram?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('instagram')}>Use Instagram version</button></div>
             <div className="ai-result-item"><b>Facebook</b><p>{aiResults.facebook?.caption}</p><small>{(aiResults.facebook?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('facebook')}>Use Facebook version</button></div>
