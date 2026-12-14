@@ -74,6 +74,86 @@ function supabaseHeaders(env, extra = {}) {
   return { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'content-type': 'application/json', ...extra };
 }
 
+async function apiMediaLibrary(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  if (!env.MEDIA_BUCKET) return json({ error: 'storage_not_configured' }, 503, cors);
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,filename,mime_type,size_bytes,status,created_at&id=not.is.null&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.ready&order=created_at.desc', { headers: supabaseHeaders(env) });
+  if (!response.ok) return json({ error: 'media_library_unavailable' }, 502, cors);
+  const media = await response.json();
+  let bucketBytes = 0;
+  let bucketObjects = 0;
+  let cursor;
+  try {
+    do {
+      const page = await env.MEDIA_BUCKET.list({ limit: 1000, ...(cursor ? { cursor } : {}) });
+      for (const object of page.objects || []) {
+        bucketBytes += Number(object.size || 0);
+        bucketObjects += 1;
+      }
+      cursor = page.truncated ? page.cursor : null;
+    } while (cursor);
+  } catch (error) {
+    console.error('R2 usage scan failed:', String(error?.message || error));
+    return json({ error: 'storage_usage_unavailable', media }, 502, cors);
+  }
+  return json({
+    media,
+    storage: { used_bytes: bucketBytes, object_count: bucketObjects, limit_bytes: 10 * 1024 * 1024 * 1024 },
+  }, 200, cors);
+}
+
+async function apiDeleteMedia(request, env, cors, mediaId) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  if (!env.MEDIA_BUCKET) return json({ error: 'storage_not_configured' }, 503, cors);
+  const lookup = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) });
+  if (!lookup.ok) return json({ error: 'media_lookup_failed' }, 502, cors);
+  const media = (await lookup.json())[0];
+  if (!media) return json({ error: 'media_not_found' }, 404, cors);
+  if (media.status === 'deleted') return json({ ok: true, already_deleted: true }, 200, cors);
+  try {
+    await env.MEDIA_BUCKET.delete(media.object_key);
+  } catch (error) {
+    console.error('R2 media deletion failed:', String(error?.message || error));
+    return json({ error: 'media_delete_failed', message: 'The video could not be deleted from storage. Nothing was removed from the library.' }, 502, cors);
+  }
+  const saved = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?id=eq.' + encodeURIComponent(media.id) + '&user_id=eq.' + encodeURIComponent(user.id), {
+    method: 'PATCH',
+    headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+    body: JSON.stringify({ status: 'deleted' }),
+  });
+  if (!saved.ok) return json({ error: 'media_record_update_failed', message: 'The R2 object was deleted, but its library record could not be updated. Contact support before retrying.' }, 502, cors);
+  return json({ ok: true, deleted_id: media.id }, 200, cors);
+}
+
+async function apiPublishingHistory(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  const postsResponse = await fetch(env.SUPABASE_URL + '/rest/v1/posts?select=id,media_id,status,published_at,created_at&user_id=eq.' + encodeURIComponent(user.id) + '&order=created_at.desc&limit=100', { headers: supabaseHeaders(env) });
+  if (!postsResponse.ok) return json({ error: 'history_unavailable' }, 502, cors);
+  const posts = await postsResponse.json();
+  if (!posts.length) return json({ history: [] }, 200, cors);
+  const ids = posts.map(post => post.id).join(',');
+  const [platformResponse, batchResponse, jobsResponse, mediaResponse] = await Promise.all([
+    fetch(env.SUPABASE_URL + '/rest/v1/platform_posts?select=id,post_id,platform,title,caption,tags,created_at&post_id=in.(' + ids + ')', { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/publishing_batches?select=id,post_id,status,created_at,completed_at&user_id=eq.' + encodeURIComponent(user.id) + '&post_id=in.(' + ids + ')', { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/publishing_jobs?select=id,post_id,batch_id,platform_post_id,status,provider_post_id,provider_post_url,error_code,error_message,created_at&user_id=eq.' + encodeURIComponent(user.id) + '&post_id=in.(' + ids + ')', { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,filename,size_bytes,status&id=in.(' + posts.map(post => post.media_id).filter(Boolean).join(',') + ')&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) }),
+  ]);
+  if (![platformResponse, batchResponse, jobsResponse, mediaResponse].every(response => response.ok)) return json({ error: 'history_details_unavailable' }, 502, cors);
+  const [platformPosts, batches, jobs, media] = await Promise.all([platformResponse.json(), batchResponse.json(), jobsResponse.json(), mediaResponse.json()]);
+  return json({ history: posts.map(post => ({
+    ...post,
+    media: media.find(item => item.id === post.media_id) || null,
+    platforms: platformPosts.filter(item => item.post_id === post.id).map(item => ({
+      ...item,
+      job: jobs.find(job => job.platform_post_id === item.id) || null,
+    })),
+    batches: batches.filter(batch => batch.post_id === post.id),
+  })) }, 200, cors);
+}
+
 async function apiAccounts(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -633,6 +713,9 @@ export default {
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
     if (url.pathname === '/api/ai/generate' && request.method === 'POST') return apiGenerateContent(request, env, cors);
     if (url.pathname === '/api/media' && request.method === 'POST') return apiUploadMedia(request, env, cors);
+    if (url.pathname === '/api/media' && request.method === 'GET') return apiMediaLibrary(request, env, cors);
+    if (url.pathname.startsWith('/api/media/') && request.method === 'DELETE') return apiDeleteMedia(request, env, cors, url.pathname.split('/').pop());
+    if (url.pathname === '/api/history' && request.method === 'GET') return apiPublishingHistory(request, env, cors);
     if (url.pathname === '/api/youtube/publish' && request.method === 'POST') return apiPublishYouTube(request, env, cors);
 
     if (url.pathname.startsWith('/api/')) {
