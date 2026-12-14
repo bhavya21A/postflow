@@ -93,3 +93,52 @@
 .processed-preview>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .processed-preview b{font-size:8px;letter-spacing:1px;color:#d9ccff}
 .processed-preview span{font-size:8px;color:#948b9f}
+
+
+/* Gemini content generation */
+.ai-generator {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0;
+  padding: 18px;
+  border: 1px solid var(--line, rgba(255,255,255,.12));
+  border-radius: 16px;
+  background: rgba(255,255,255,.025);
+}
+.ai-generator .video-editor-heading b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ai-generator .publish-disclaimer {
+  display: block;
+  line-height: 1.55;
+}
+.ai-results {
+  display: grid;
+  gap: 12px;
+}
+.ai-summary, .ai-result-item {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line, rgba(255,255,255,.12));
+  border-radius: 12px;
+  background: rgba(0,0,0,.12);
+}
+.ai-summary p, .ai-result-item p {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ai-result-item > b {
+  color: var(--accent, #d7e5a0);
+}
+.ai-result-item small {
+  color: var(--muted, #a5a1ac);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ai-result-item .text-button {
+  justify-self: start;
+}
