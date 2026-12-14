@@ -78,19 +78,59 @@ function StatCard({ label, value, note, icon: Icon, accent }) {
   return <div className="stat-card"><div className="stat-head"><span>{label}</span><span className={`stat-icon ${accent || ''}`}><Icon size={16}/></span></div><strong>{value}</strong><small>{note}</small></div>;
 }
 
-function Overview({ setPage }) {
+function Overview({ setPage, userId }) {
+  const { apiBase, getHeaders } = useApiSession();
+  const [stats, setStats] = useState({ media: null, history: null, accounts: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true); setError('');
+      try {
+        const headers = await getHeaders();
+        const results = await Promise.all([
+          fetch(apiBase + '/api/media', { headers }),
+          fetch(apiBase + '/api/history', { headers }),
+          fetch(apiBase + '/api/accounts', { headers }),
+        ]);
+        const payloads = await Promise.all(results.map(response => response.json().catch(() => ({}))));
+        const failed = results.findIndex(response => !response.ok);
+        if (failed >= 0) throw new Error(payloads[failed].message || payloads[failed].error || 'Some workspace information could not be loaded.');
+        if (active) setStats({ media: payloads[0], history: payloads[1], accounts: payloads[2] });
+      } catch (err) { if (active) setError(err.message || 'Could not load workspace overview.'); }
+      finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, [apiBase, userId]);
+  const mediaItems = stats.media?.media || [];
+  const historyItems = stats.history?.history || [];
+  const accounts = (stats.accounts?.accounts || []).filter(account => ['connected','active','ready'].includes(String(account.status || '').toLowerCase()));
+  const drafts = (() => { try { const d = JSON.parse(localStorage.getItem('postcircuit:create-draft:' + userId) || '{}'); return d.title || d.caption || d.instagramCaption || d.facebookCaption || d.uploadedMediaId ? 1 : 0; } catch { return 0; } })();
+  const steps = [accounts.length > 0, mediaItems.length > 0, historyItems.length > 0 || drafts > 0];
+  const complete = steps.filter(Boolean).length;
+  const recent = historyItems.slice(0, 4);
+  const fmtDate = value => value ? new Date(value).toLocaleString() : 'Date unavailable';
   return <div className="page-content">
-    <div className="welcome-row"><div><span className="eyebrow">THURSDAY, DECEMBER 10</span><h1>Your content,<br className="mobile-break"/> at a glance<span className="accent-dot">.</span></h1><p>A little more clarity between the idea and the publish button.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={17}/> Create a post</button></div>
-    <div className="stat-grid"><StatCard label="Videos in library" value="—" note="Your media will live here" icon={FileVideo2}/><StatCard label="Published posts" value="—" note="No posts published yet" icon={Activity} accent="warm"/><StatCard label="Connected channels" value="0 / 3" note="Connect a channel to begin" icon={Link2}/><StatCard label="Drafts" value="0" note="Ideas ready when you are" icon={Clock3}/></div>
-    <div className="dashboard-grid">
-      <section className="panel getting-started"><div className="panel-heading"><div><span className="eyebrow">YOUR FIRST FEW STEPS</span><h2>Let's get set up.</h2></div><span className="step-count">0 of 3</span></div><div className="progress-track"><span/></div>
-        <div className="setup-step"><span className="step-number">01</span><div><b>Connect a channel</b><p>Choose where you want your videos to go.</p></div><button onClick={() => setPage('accounts')}>Connect <ArrowRight size={14}/></button></div>
-        <div className="setup-step"><span className="step-number">02</span><div><b>Add your first video</b><p>Upload a video to your private media library.</p></div><button onClick={() => setPage('create')}>Upload <ArrowRight size={14}/></button></div>
-        <div className="setup-step"><span className="step-number">03</span><div><b>Prepare your first post</b><p>Customize the details for each platform.</p></div><button onClick={() => setPage('create')}>Get started <ArrowRight size={14}/></button></div>
-      </section>
-      <section className="panel activity-panel"><div className="panel-heading"><div><span className="eyebrow">WHAT'S HAPPENING</span><h2>Recent activity</h2></div><button className="text-button" onClick={() => setPage('history')}>View all <ArrowRight size={14}/></button></div><div className="empty-activity"><div className="activity-art"><div className="activity-orbit"/><Clock3 size={24}/></div><b>It's quiet in here.</b><p>Your publishing activity will show up here once you get going.</p></div></section>
+    <div className="welcome-row"><div><span className="eyebrow">{new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span><h1>Your content,<br className="mobile-break"/> at a glance<span className="accent-dot">.</span></h1><p>A live view of your publishing workspace.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={17}/> Create a post</button></div>
+    {error && <div className="inline-notice wide-notice" role="alert">{error} <button className="text-button" onClick={() => window.location.reload()}>Retry</button></div>}
+    <div className="stat-grid">
+      <StatCard label="Videos in library" value={loading ? '…' : mediaItems.length} note={loading ? 'Loading R2 storage' : (stats.media?.storage ? formatBytes(stats.media.storage.used_bytes) + ' used in R2' : 'Stored in your media library')} icon={FileVideo2}/>
+      <StatCard label="Published posts" value={loading ? '…' : historyItems.filter(post => post.status === 'published' || (post.platforms || []).some(p => p.job?.status === 'published')).length} note={loading ? 'Loading publishing history' : 'Saved publishing records'} icon={Activity} accent="warm"/>
+      <StatCard label="Connected channels" value={loading ? '…' : accounts.length + ' / 3'} note={loading ? 'Checking connections' : 'Active social accounts'} icon={Link2}/>
+      <StatCard label="Drafts" value={loading ? '…' : drafts} note="Saved on this device" icon={Clock3}/>
     </div>
-    <div className="bottom-note"><Sparkles size={15}/><span>PostCircuit is in setup mode. Connect your own accounts to unlock publishing.</span><button onClick={() => setPage('accounts')}>See what's needed <ArrowRight size={13}/></button></div>
+    <div className="dashboard-grid">
+      <section className="panel getting-started"><div className="panel-heading"><div><span className="eyebrow">YOUR WORKSPACE PROGRESS</span><h2>{complete === 3 ? 'Your workspace is ready.' : 'Keep building your workspace.'}</h2></div><span className="step-count">{loading ? '…' : complete + ' of 3'}</span></div><div className="progress-track"><span style={{width:(complete/3*100)+'%'}}/></div>
+        <div className="setup-step"><span className="step-number">01</span><div><b>{steps[0] ? 'Channel connected' : 'Connect a channel'}</b><p>{steps[0] ? accounts.length + ' active connection(s).' : 'Choose where you want your videos to go.'}</p></div><button onClick={() => setPage('accounts')}>{steps[0] ? 'Manage' : 'Connect'} <ArrowRight size={14}/></button></div>
+        <div className="setup-step"><span className="step-number">02</span><div><b>{steps[1] ? 'Video added' : 'Add your first video'}</b><p>{steps[1] ? mediaItems.length + ' video(s) stored in R2.' : 'Upload a video to your private media library.'}</p></div><button onClick={() => setPage(steps[1] ? 'library' : 'create')}>{steps[1] ? 'View library' : 'Upload'} <ArrowRight size={14}/></button></div>
+        <div className="setup-step"><span className="step-number">03</span><div><b>{steps[2] ? 'Post activity found' : 'Prepare your first post'}</b><p>{steps[2] ? 'Your saved post activity is available.' : 'Customize the details for each platform.'}</p></div><button onClick={() => setPage(steps[2] ? 'history' : 'create')}>{steps[2] ? 'View history' : 'Get started'} <ArrowRight size={14}/></button></div>
+      </section>
+      <section className="panel activity-panel"><div className="panel-heading"><div><span className="eyebrow">WHAT'S HAPPENING</span><h2>Recent activity</h2></div><button className="text-button" onClick={() => setPage('history')}>View all <ArrowRight size={14}/></button></div>
+        {loading ? <div className="empty-activity"><div className="loading-orbit"/><b>Loading activity…</b><p>Checking your recent publishing records.</p></div> : recent.length ? <div className="overview-recent-list">{recent.map(post => <div className="overview-recent-item" key={post.id}><span className="activity-dot"/><div><b>{post.media?.filename || 'Video post'}</b><small>{fmtDate(post.published_at || post.created_at)}</small><small>{(post.platforms || []).map(p => p.platform).join(' · ') || 'Post record'}</small></div><span className={'history-status status-' + (post.status || 'unknown')}>{post.status || 'saved'}</span></div>)}</div> : <div className="empty-activity"><div className="activity-art"><div className="activity-orbit"/><Clock3 size={24}/></div><b>It's quiet in here.</b><p>Your publishing activity will show up here once a post has been saved.</p></div>}
+      </section>
+    </div>
+    <div className="bottom-note"><Sparkles size={15}/><span>{loading ? 'Syncing your workspace data…' : 'Overview is connected to your R2 storage, publishing records and social account connections.'}</span><button onClick={() => setPage('library')}>View media <ArrowRight size={13}/></button></div>
   </div>;
 }
 
@@ -999,5 +1039,5 @@ export default function App() {
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
