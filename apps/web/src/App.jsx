@@ -576,7 +576,7 @@ function CreatePost({ setPage, userId }) {
             </div>
           </div>
         </div>
-      </section> <span>OPTIONAL</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your YouTube video a title"/></label><label className="field-label">YouTube description<textarea rows="4" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write your YouTube description..."/></label><label className="field-label">Instagram Reel caption<textarea rows="3" value={instagramCaption} onChange={e => setInstagramCaption(e.target.value)} placeholder="Write your Instagram caption..."/></label><label className="field-label">Facebook post caption<textarea rows="3" value={facebookCaption} onChange={e => setFacebookCaption(e.target.value)} placeholder="Write your Facebook caption..."/></label></>}
+      </section>
         <div className="composer-footer"><span>{caption.length} characters</span><button className="text-button" onClick={() => setCaption(c => c ? c + '\n\n#yourhashtag' : '#yourhashtag')}><WandSparkles size={14}/> Add hashtag placeholder</button></div>
       </section>
     </div>
