@@ -261,6 +261,7 @@ function CreatePost({ setPage, userId }) {
   const [adaptMode, setAdaptMode] = useState('original');
   const [rotation, setRotation] = useState(0);
   const [processedFile, setProcessedFile] = useState(null);
+  const [processedPreviewUrl, setProcessedPreviewUrl] = useState('');
   const [processingVideo, setProcessingVideo] = useState(false);
   useEffect(() => {
     let active = true;
@@ -292,6 +293,16 @@ function CreatePost({ setPage, userId }) {
     });
     return () => { active = false; };
   }, [file]);
+
+  useEffect(() => {
+    if (!processedFile) {
+      setProcessedPreviewUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(processedFile);
+    setProcessedPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [processedFile]);
 
   useEffect(() => {
     if (!draftReady) return;
@@ -394,10 +405,11 @@ function CreatePost({ setPage, userId }) {
       <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
         <label className={`upload-zone ${file ? 'has-file' : ''}`}>{file ? <><div className="file-symbol"><FileVideo2 size={24}/></div><div className="file-details"><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Saved on this device</small></div><span className="replace-file">Replace</span></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Drop your video here</b><span>or <u>browse files</u> from your device</span><small>Video files only · Upload limits will be checked when storage is configured</small></>}<input type="file" accept="video/*" onChange={onFile}/></label>
         {previewUrl && <video className="local-video" src={previewUrl} controls/>}
+        {processedPreviewUrl && <div className="processed-preview"><div><b>ADAPTED PREVIEW</b><span>Separate publishing copy</span></div><video className="local-video" src={processedPreviewUrl} controls/></div>}
         {videoInfo && <div className="video-editor">
           <div className="video-editor-heading"><b>VIDEO ADAPTATION</b><span>Creates a separate 9:16 publishing copy</span></div>
           <label className="field-label">Vertical layout
-            <select value={adaptMode} onChange={e => { setAdaptMode(e.target.value); setProcessedFile(null); setUploadedMediaId(''); }} disabled={processingVideo}>
+            <select value={adaptMode} onChange={e => { const nextMode = e.target.value; setAdaptMode(nextMode); if (nextMode === 'rotate' && rotation === 0) setRotation(90); setProcessedFile(null); setUploadedMediaId(''); }} disabled={processingVideo}>
               <option value="original">Original video</option>
               <option value="fit">Fit — show the whole video</option>
               <option value="fill">Fill / crop — fill the vertical frame</option>
