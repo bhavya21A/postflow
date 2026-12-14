@@ -179,19 +179,31 @@ async function generateWithWorkersAiFallback(env, voiceDescription, audience, to
 async function apiGenerateContent(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  let form;
-  try { form = await request.formData(); } catch { return json({ error: 'invalid_form_data' }, 400, cors); }
-  const video = form.get('video');
-  const voiceDescription = String(form.get('voice_description') || '').trim().slice(0, 12000);
-  const audience = String(form.get('audience') || '').trim().slice(0, 300);
-  const tone = String(form.get('tone') || 'natural').trim().slice(0, 80);
-  if (!(video instanceof File) && !voiceDescription) return json({ error: 'content_required', message: 'Choose a video or add a spoken description first.' }, 400, cors);
-  if (video instanceof File && video.size > 25 * 1024 * 1024) {
-    const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'The selected video is over the 25 MB Gemini upload limit.');
-    if (fallback) return fallback;
-    return json({ error: 'video_too_large', message: 'For this first Gemini version, choose a video under 25 MB or turn off video analysis and add a spoken description.' }, 413, cors);
+  let input;
+  try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
+  const mediaId = String(input?.media_id || '').trim();
+  const voiceDescription = String(input?.voice_description || '').trim().slice(0, 12000);
+  const audience = String(input?.audience || '').trim().slice(0, 300);
+  const tone = String(input?.tone || 'natural').trim().slice(0, 80);
+  if (!mediaId && !voiceDescription) return json({ error: 'content_required', message: 'Choose a video or add a spoken description first.' }, 400, cors);
+
+  let media = null;
+  let mediaObject = null;
+  if (mediaId) {
+    if (!env.MEDIA_BUCKET) return json({ error: 'storage_not_configured' }, 503, cors);
+    const mediaResponse = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,filename,mime_type,size_bytes,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) });
+    if (!mediaResponse.ok) return json({ error: 'media_lookup_failed' }, 502, cors);
+    media = (await mediaResponse.json())[0];
+    if (!media || media.status !== 'ready') return json({ error: 'media_not_ready' }, 404, cors);
+    if (!String(media.mime_type || '').toLowerCase().startsWith('video/')) return json({ error: 'invalid_video_type' }, 415, cors);
+    if (Number(media.size_bytes) > 100 * 1024 * 1024) {
+      const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'The selected video is over the initial 100 MB Gemini analysis limit.');
+      if (fallback) return fallback;
+      return json({ error: 'video_too_large', message: 'This first version supports video analysis up to 100 MB. Turn off video analysis and add a spoken description to use the text-only fallback.' }, 413, cors);
+    }
+    mediaObject = await env.MEDIA_BUCKET.get(media.object_key);
+    if (!mediaObject) return json({ error: 'media_object_missing' }, 404, cors);
   }
-  if (video instanceof File && !video.type.startsWith('video/')) return json({ error: 'invalid_video_type' }, 415, cors);
   if (!env.GEMINI_API_KEY) {
     const fallback = await generateWithWorkersAiFallback(env, voiceDescription, audience, tone, cors, 'Gemini API key is not configured.');
     if (fallback) return fallback;
@@ -201,19 +213,19 @@ async function apiGenerateContent(request, env, cors) {
   try {
     const parts = [];
     let geminiFileName = '';
-    if (video instanceof File) {
-      const mimeType = video.type || 'video/mp4';
+    if (media && mediaObject) {
+      const mimeType = media.mime_type || 'video/mp4';
       const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
         method: 'POST',
         headers: {
           'x-goog-api-key': env.GEMINI_API_KEY,
           'X-Goog-Upload-Protocol': 'resumable',
           'X-Goog-Upload-Command': 'start',
-          'X-Goog-Upload-Header-Content-Length': String(video.size),
+          'X-Goog-Upload-Header-Content-Length': String(media.size_bytes),
           'X-Goog-Upload-Header-Content-Type': mimeType,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ file: { display_name: video.name.slice(0, 120) || 'postcircuit-video' } }),
+        body: JSON.stringify({ file: { display_name: String(media.filename || 'postcircuit-video').slice(0, 120) } }),
       });
       if (!start.ok) {
         const detail = await start.text();
@@ -227,11 +239,11 @@ async function apiGenerateContent(request, env, cors) {
       const uploaded = await fetch(uploadUrl, {
         method: 'POST',
         headers: {
-          'Content-Length': String(video.size),
+          'Content-Length': String(media.size_bytes),
           'X-Goog-Upload-Offset': '0',
           'X-Goog-Upload-Command': 'upload, finalize',
         },
-        body: await video.arrayBuffer(),
+        body: mediaObject.body,
       });
       const fileResult = await uploaded.json().catch(() => ({}));
       if (!uploaded.ok || !fileResult.file?.uri) {
