@@ -77,3 +77,13 @@
 .video-analysis b{font-size:10px;line-height:1.45;color:#e9e2f4;margin:7px 0 4px}
 .video-analysis small{font-size:8px;line-height:1.5;color:#91899e}
 @media(max-width:780px){.video-analysis{grid-template-columns:1fr}}
+
+
+.video-editor{margin-top:14px;padding:15px;background:#171321;border:1px solid #40334f;border-radius:9px}
+.video-editor-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.video-editor-heading b{font-size:9px;letter-spacing:1px;color:#d9ccff}
+.video-editor-heading span{font-size:8px;color:#948b9f}
+.video-editor .field-label{margin:12px 0}
+.video-editor .field-label select{display:block;width:100%;margin-top:8px;background:#110e1b;border:1px solid #40334f;border-radius:7px;padding:11px 12px;color:#eee9f7;font-size:11px}
+.video-editor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.video-editor-actions .button{font-size:10px;padding:10px 13px}
