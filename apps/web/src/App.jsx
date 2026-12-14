@@ -577,7 +577,7 @@ function CreatePost({ setPage, userId }) {
           </div>
         </div>
       </section>
-        <div className="composer-footer"><span>{caption.length} characters</span><button className="text-button" onClick={() => setCaption(c => c ? c + '\n\n#yourhashtag' : '#yourhashtag')}><WandSparkles size={14}/> Add hashtag placeholder</button></div>
+        <div className="composer-footer"><span>{(activeContentTab === 'youtube' ? caption : activeContentTab === 'instagram' ? instagramCaption : facebookCaption).length} characters in this platform draft</span></div>
       </section>
     </div>
     <aside className="composer-aside"><section className="panel preview-panel"><div className="panel-heading"><div><span className="eyebrow">LIVE COMPOSER</span><h3>Post preview</h3></div><span className="preview-tag">PREVIEW</span></div><div className="phone-frame"><div className="phone-top"><span/><span/></div><div className="phone-media">{previewUrl ? <video src={previewUrl} muted/> : <div className="phone-placeholder"><Film size={27}/><span>Your video<br/>will appear here</span></div>}</div><div className="phone-copy"><b>{title || 'Your post title'}</b><p>{caption || 'Your caption will appear here as you write it.'}</p><small>{selected.length} destination{selected.length === 1 ? '' : 's'} selected</small></div></div><div className="preview-platforms">{selected.length ? selected.map(id => { const p = platforms.find(x => x.id === id); return <span key={id}><p.icon size={14}/>{p.name}</span>; }) : <small>No destinations selected</small>}</div></section>
