@@ -159,6 +159,7 @@ async function apiGenerateContent(request, env, cors) {
 
   try {
     const parts = [];
+    let geminiFileName = '';
     if (video instanceof File) {
       const mimeType = video.type || 'video/mp4';
       const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
@@ -194,6 +195,20 @@ async function apiGenerateContent(request, env, cors) {
         console.error('Gemini video upload failed:', uploaded.status, JSON.stringify(fileResult).slice(0, 500));
         return json({ error: 'gemini_upload_failed', message: 'Gemini could not receive this video. Try again or use the spoken-description option.' }, 502, cors);
       }
+      geminiFileName = fileResult.file.name || '';
+      let fileState = fileResult.file.state || 'PROCESSING';
+      for (let attempt = 0; fileState === 'PROCESSING' && attempt < 15; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const statusResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/' + geminiFileName, {
+          headers: { 'x-goog-api-key': env.GEMINI_API_KEY },
+        });
+        const statusData = await statusResponse.json().catch(() => ({}));
+        fileState = statusData.state || fileState;
+      }
+      if (fileState !== 'ACTIVE') {
+        if (geminiFileName) await fetch('https://generativelanguage.googleapis.com/v1beta/' + geminiFileName, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_API_KEY } }).catch(() => {});
+        return json({ error: 'gemini_video_processing_failed', message: 'Gemini could not finish processing this video. Try again or use the spoken-description option.' }, 502, cors);
+      }
       parts.push({ file_data: { mime_type: mimeType, file_uri: fileResult.file.uri } });
     }
 
@@ -217,6 +232,7 @@ async function apiGenerateContent(request, env, cors) {
       }),
     });
     const result = await generated.json().catch(() => ({}));
+    if (geminiFileName) await fetch('https://generativelanguage.googleapis.com/v1beta/' + geminiFileName, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_API_KEY } }).catch(() => {});
     if (!generated.ok) {
       console.error('Gemini generation failed:', generated.status, JSON.stringify(result).slice(0, 800));
       const quota = generated.status === 429;
