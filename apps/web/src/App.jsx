@@ -194,8 +194,22 @@ async function renderAdaptedVideo(file, mode, rotation) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not start the video renderer.');
     const stream = canvas.captureStream(30);
-    const capture = video.captureStream || video.mozCaptureStream;
-    if (capture) capture.call(video).getAudioTracks().forEach(track => stream.addTrack(track));
+    let audioContext = null;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioContext = new AudioContextClass();
+        const source = audioContext.createMediaElementSource(video);
+        const destination = audioContext.createMediaStreamDestination();
+        source.connect(destination);
+        destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+        await audioContext.resume();
+      }
+    } catch (audioError) {
+      if (audioContext) await audioContext.close().catch(() => {});
+      audioContext = null;
+      console.warn('Audio passthrough is unavailable for this browser:', audioError);
+    }
     const mimeType = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error('This browser cannot export a compatible video format.');
     const recorder = new MediaRecorder(stream, { mimeType });
@@ -235,6 +249,7 @@ async function renderAdaptedVideo(file, mode, rotation) {
     if (recorder.state !== 'inactive') recorder.stop();
     const blob = await finished;
     stream.getTracks().forEach(track => track.stop());
+    if (audioContext) await audioContext.close().catch(() => {});
     if (!blob.size) throw new Error('The processed video is empty. Please try another file.');
     return new File([blob], file.name.replace(/\\.[^.]+$/, '') + '-vertical.webm', { type: mimeType, lastModified: Date.now() });
   } finally {
