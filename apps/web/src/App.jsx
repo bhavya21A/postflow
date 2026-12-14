@@ -278,6 +278,12 @@ function CreatePost({ setPage, userId }) {
   const [processedFile, setProcessedFile] = useState(null);
   const [processedPreviewUrl, setProcessedPreviewUrl] = useState('');
   const [processingVideo, setProcessingVideo] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiMessage, setAiMessage] = useState('');
+  const [aiResults, setAiResults] = useState(null);
+  const [voiceDescription, setVoiceDescription] = useState('');
+  const [targetAudience, setTargetAudience] = useState('');
+  const [writingTone, setWritingTone] = useState('natural');
   useEffect(() => {
     let active = true;
     loadDraftVideo(draftKey).then(savedFile => {
@@ -410,6 +416,51 @@ function CreatePost({ setPage, userId }) {
       setPublishMessage(error.message || 'Could not process this video.');
     } finally { setProcessingVideo(false); }
   };
+  const generateWithGemini = async () => {
+    if (!file && !voiceDescription.trim()) {
+      setAiMessage('Choose a video or add a spoken description first.');
+      return;
+    }
+    setAiGenerating(true);
+    setAiMessage('Sending your content to Gemini for analysis…');
+    setAiResults(null);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
+      const form = new FormData();
+      if (file) form.append('video', file, file.name);
+      if (voiceDescription.trim()) form.append('voice_description', voiceDescription.trim());
+      form.append('audience', targetAudience);
+      form.append('tone', writingTone);
+      const response = await fetch(apiBase + '/api/ai/generate', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + data.session.access_token },
+        body: form,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.content) throw new Error(result.message || 'Gemini could not generate the content.');
+      setAiResults(result.content);
+      setTitle(result.content.youtube?.title || '');
+      setCaption(result.content.youtube?.description || '');
+      setAiMessage('Content generated. Review each platform version below and apply the one you need.');
+    } catch (error) {
+      setAiMessage(error.message || 'Could not generate content. Please try again.');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+  const applyAiVersion = (platform) => {
+    const version = aiResults?.[platform];
+    if (!version) return;
+    if (platform === 'youtube') {
+      setTitle(version.title || '');
+      setCaption([version.description || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
+    } else {
+      setTitle('');
+      setCaption([version.caption || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
+    }
+    setAiMessage(platform.charAt(0).toUpperCase() + platform.slice(1) + ' version applied to the composer.');
+  };
   const resetVideoAdaptation = () => {
     setAdaptMode('original'); setRotation(0); setProcessedFile(null);
     setUploadedMediaId(''); setPublishMessage('');
@@ -456,6 +507,35 @@ function CreatePost({ setPage, userId }) {
         <div className="inline-notice"><ShieldCheck size={15}/><span>Account connections are not configured yet. Selected channels are for composing only.</span></div>
       </section>
       <section className="panel composer-section"><div className="section-title"><span className="section-index">03</span><div><h3>Shape your post</h3><p>These fields are a local draft preview, not a live post.</p></div></div>
+        <div className="ai-generator">
+          <div className="video-editor-heading"><b><Sparkles size={15}/> GEMINI CONTENT GENERATOR</b><span>Understand the video, then write for each platform.</span></div>
+          <label className="field-label">What should Gemini know? <span>OPTIONAL</span>
+            <textarea rows="3" value={voiceDescription} onChange={e => setVoiceDescription(e.target.value)} placeholder="Use Wispr Flow to dictate what the video is about, what is happening, or any context Gemini might miss."/>
+          </label>
+          <label className="field-label">Target audience <span>OPTIONAL</span>
+            <input value={targetAudience} onChange={e => setTargetAudience(e.target.value)} placeholder="e.g. beginner creators, food lovers, students"/>
+          </label>
+          <label className="field-label">Writing style
+            <select value={writingTone} onChange={e => setWritingTone(e.target.value)}>
+              <option value="natural">Natural and conversational</option>
+              <option value="energetic">Energetic and engaging</option>
+              <option value="professional">Professional and informative</option>
+              <option value="playful">Playful and witty</option>
+              <option value="educational">Educational and clear</option>
+            </select>
+          </label>
+          <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!file && !voiceDescription.trim())}>
+            {aiGenerating ? 'Analysing and writing…' : 'Generate with Gemini'} <WandSparkles size={15}/>
+          </button>
+          <small className="publish-disclaimer">Privacy: when you generate from a video, the video is sent to Google Gemini for analysis. For this first version, video files must be under 25 MB. You can also generate from your Wispr Flow voice-to-text notes.</small>
+          {aiMessage && <div className="inline-notice publish-feedback" role="status">{aiMessage}</div>}
+          {aiResults && <div className="ai-results">
+            <div className="ai-summary"><b>What Gemini understood</b><p>{aiResults.video_summary || 'Content analysed.'}</p></div>
+            <div className="ai-result-item"><b>YouTube</b><p><strong>{aiResults.youtube?.title}</strong></p><p>{aiResults.youtube?.description}</p><small>{(aiResults.youtube?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('youtube')}>Use YouTube version</button></div>
+            <div className="ai-result-item"><b>Instagram Reel</b><p>{aiResults.instagram?.caption}</p><small>{(aiResults.instagram?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('instagram')}>Use Instagram version</button></div>
+            <div className="ai-result-item"><b>Facebook</b><p>{aiResults.facebook?.caption}</p><small>{(aiResults.facebook?.hashtags || []).join(' ')}</small><button className="text-button" type="button" onClick={() => applyAiVersion('facebook')}>Use Facebook version</button></div>
+          </div>}
+        </div>
         <label className="field-label">Post title <span>OPTIONAL</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your video a title"/></label>
         <label className="field-label">Caption / description<textarea rows="5" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write something worth stopping for..."/></label>
         <div className="composer-footer"><span>{caption.length} characters</span><button className="text-button" onClick={() => setCaption(c => c ? c + '\n\n#yourhashtag' : '#yourhashtag')}><WandSparkles size={14}/> Add hashtag placeholder</button></div>
