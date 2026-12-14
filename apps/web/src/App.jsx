@@ -467,6 +467,7 @@ function CreatePost({ setPage, userId }) {
       setCaption([version.description || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
     } else {
       setTitle('');
+      setYoutubeTags([]);
       setCaption([version.caption || '', ...(version.hashtags || []).map(tag => tag.startsWith('#') ? tag : '#' + tag)].filter(Boolean).join('\n\n'));
     }
     setAiMessage(platform.charAt(0).toUpperCase() + platform.slice(1) + ' version applied to the composer.');
@@ -535,7 +536,7 @@ function CreatePost({ setPage, userId }) {
               <option value="educational">Educational and clear</option>
             </select>
           </label>
-          <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!file && !voiceDescription.trim())}>
+          <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!voiceDescription.trim() && (!file || !analyseVideoWithGemini))}>
             {aiGenerating ? 'Analysing and writing…' : 'Generate with Gemini'} <WandSparkles size={15}/>
           </button>
           <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. On Google's free tier, submitted content may be used to improve Google products. Avoid confidential client videos unless you are comfortable with that. Files must be under 25 MB for this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
