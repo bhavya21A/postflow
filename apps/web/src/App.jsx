@@ -435,15 +435,38 @@ function CreatePost({ setPage, userId }) {
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
-      const form = new FormData();
-      if (file && analyseVideoWithGemini) form.append('video', file, file.name);
-      if (voiceDescription.trim()) form.append('voice_description', voiceDescription.trim());
-      form.append('audience', targetAudience);
-      form.append('tone', writingTone);
+      let mediaId = '';
+      const analysisFile = processedFile || file;
+      if (analysisFile && analyseVideoWithGemini) {
+        mediaId = uploadedMediaId;
+        if (!mediaId) {
+          setAiMessage('Saving your video to your private media library…');
+          const uploadResponse = await fetch(apiBase + '/api/media', {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + data.session.access_token,
+              'Content-Type': analysisFile.type || 'video/mp4',
+              'X-File-Name': encodeURIComponent(analysisFile.name),
+              'X-File-Size': String(analysisFile.size),
+            },
+            body: analysisFile,
+          });
+          const uploadData = await uploadResponse.json().catch(() => ({}));
+          if (!uploadResponse.ok || !uploadData.media?.id) throw new Error('Could not save the video for Gemini analysis. Please try again.');
+          mediaId = uploadData.media.id;
+          setUploadedMediaId(mediaId);
+        }
+      }
+      setAiMessage('Sending your content to Gemini for analysis…');
       const response = await fetch(apiBase + '/api/ai/generate', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + data.session.access_token },
-        body: form,
+        headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          media_id: mediaId,
+          voice_description: voiceDescription.trim(),
+          audience: targetAudience,
+          tone: writingTone,
+        }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.content) throw new Error(result.message || 'Gemini could not generate the content.');
@@ -540,7 +563,7 @@ function CreatePost({ setPage, userId }) {
           <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!voiceDescription.trim() && (!file || !analyseVideoWithGemini))}>
             {aiGenerating ? 'Analysing and writing…' : 'Generate with Gemini'} <WandSparkles size={15}/>
           </button>
-          <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. On Google's free tier, submitted content may be used to improve Google products. Avoid confidential client videos unless you are comfortable with that. Files must be under 25 MB for this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
+          <small className="publish-disclaimer">Privacy: when video analysis is on, the video is sent to Google Gemini. On Google's free tier, submitted content may be used to improve Google products. Avoid confidential client videos unless you are comfortable with that. Video analysis supports files up to 100 MB in this first version. Turn video analysis off to use Wispr Flow notes only; if Gemini is unavailable, PostCircuit can use Cloudflare's text-only AI fallback. That fallback cannot see or hear the video.</small>
           {aiMessage && <div className="inline-notice publish-feedback" role="status">{aiMessage}</div>}
           {aiResults && <div className="ai-results">
             <div className="ai-summary"><b>{aiProvider === 'cloudflare-workers-ai' ? 'What the text fallback understood' : 'What Gemini understood'}</b><p>{aiResults.video_summary || 'Content analysed.'}</p>{aiProvider === 'cloudflare-workers-ai' && <small>Generated from your spoken description only — the video itself was not analysed.</small>}</div>
