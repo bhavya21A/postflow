@@ -849,7 +849,8 @@ export default {
     if (url.pathname === '/health' && request.method === 'GET') {
       return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: 'youtube' }, 200, cors);
     }
-    if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);\n    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);\n    if (url.pathname === '/oauth/instagram/start' && request.method === 'POST') return startInstagramOAuth(request, env, cors);
+    if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
+    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);\n    if (url.pathname === '/oauth/instagram/start' && request.method === 'POST') return startInstagramOAuth(request, env, cors);
     if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
     if (url.pathname === '/api/ai/generate' && request.method === 'POST') return apiGenerateContent(request, env, cors);
