@@ -634,6 +634,7 @@ async function startInstagramOAuth(request, env, cors) {
     config_id: env.META_INSTAGRAM_CONFIG_ID,
     redirect_uri: redirectUri,
     response_type: 'code',
+    override_default_response_type: 'true',
     state,
   }).toString();
   return json({ authorization_url: login.toString() }, 200, {
