@@ -645,7 +645,7 @@ function Accounts({ setPage }) {
     instagram_error: 'Something went wrong while connecting Instagram. Please try again.',
     facebook_connected: 'Your Facebook Page is connected successfully.',
     facebook_denied: 'Facebook authorization was cancelled.',
-    facebook_no_pages: 'Your Facebook login was authorized, but no eligible Pages were returned. You can still use Facebook normally on your personal profile; PostCircuit currently supports automatic publishing to Pages you manage, not personal-profile timelines or Reels.',
+    facebook_no_pages: 'Your Facebook login was authorized, but no eligible Pages were returned. You can still use Facebook normally on your personal profile; PostCircuit currently supports automatic publishing to Pages you manage, not personal profiles.',
     facebook_no_publishable_pages: 'Your Facebook login succeeded, but no Page with content-creation permission was available. Review the Page access settings and reconnect.',
     facebook_state_error: 'The Facebook connection request expired or could not be verified. Please try again.',
     facebook_token_error: 'Meta could not complete Facebook authorization. Please try again.',
