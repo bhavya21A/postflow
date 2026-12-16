@@ -26,6 +26,20 @@ APP_ENV = "preview"
 APP_URL = "http://localhost:5173"
 ALLOWED_ORIGIN = "http://localhost:5173"
 
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
+
+[observability.issue_detection]
+enabled = false
+
 # Preview deployments intentionally do not bind the production R2 bucket.
 # Media upload is tested only on the production Worker.
 
