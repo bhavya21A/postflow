@@ -671,7 +671,7 @@ async function startFacebookOAuth(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
   const state = await signState({ userId: user.id, nonce: base64url(crypto.getRandomValues(new Uint8Array(24))), exp: Math.floor(Date.now() / 1000) + 600, provider: 'facebook' }, env.OAUTH_STATE_SECRET);
-  const redirectUri = new URL('/oauth/facebook/callback', request.url).toString();
+  const redirectUri = new URL('/oauth/meta/callback', request.url).toString();
   const login = new URL('https://www.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0') + '/dialog/oauth');
   login.search = new URLSearchParams({
     client_id: env.META_APP_ID,
@@ -680,7 +680,7 @@ async function startFacebookOAuth(request, env, cors) {
     scope: 'pages_show_list,pages_read_engagement,pages_manage_posts',
     state,
   }).toString();
-  return json({ authorization_url: login.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_fb_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/facebook/callback; Max-Age=600' });
+  return json({ authorization_url: login.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_fb_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600' });
 }
 
 async function facebookCallback(request, env) {
@@ -688,7 +688,7 @@ async function facebookCallback(request, env) {
   const state = url.searchParams.get('state');
   const cookie = request.headers.get('Cookie') || '';
   const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_fb_state='))?.slice('pf_fb_state='.length);
-  const clearCookie = 'pf_fb_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/facebook/callback; Max-Age=0';
+  const clearCookie = 'pf_fb_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/meta/callback; Max-Age=0';
   const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
   const redirect = result => new Response(null, { status: 302, headers: { Location: appUrl + '/?page=accounts&connection=' + encodeURIComponent(result), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' } });
   try {
@@ -699,7 +699,7 @@ async function facebookCallback(request, env) {
     const code = url.searchParams.get('code');
     if (!code) return redirect('facebook_token_error');
     const tokenUrl = new URL(metaGraphBase(env) + '/oauth/access_token');
-    tokenUrl.search = new URLSearchParams({ client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: new URL('/oauth/facebook/callback', request.url).toString(), code }).toString();
+    tokenUrl.search = new URLSearchParams({ client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: new URL('/oauth/meta/callback', request.url).toString(), code }).toString();
     const tokenData = await metaRequest(tokenUrl.toString());
     let userToken = tokenData.access_token;
     const longUrl = new URL(metaGraphBase(env) + '/oauth/access_token');
@@ -888,7 +888,7 @@ async function startYouTubeOAuth(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
   const nonce = base64url(crypto.getRandomValues(new Uint8Array(24)));
-  const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600 }, env.OAUTH_STATE_SECRET);
+  const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600, provider: 'instagram' }, env.OAUTH_STATE_SECRET);
   const redirectUri = new URL('/oauth/google/callback', request.url).toString();
   const google = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   google.search = new URLSearchParams({
@@ -905,6 +905,19 @@ async function startYouTubeOAuth(request, env, cors) {
 }
 
 
+async function metaCallback(request, env) {
+  const state = new URL(request.url).searchParams.get('state');
+  if (!state) return new Response('Invalid OAuth state', { status: 400 });
+  try {
+    const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
+    if (payload?.provider === 'instagram') return instagramCallback(request, env);
+    if (payload?.provider === 'facebook') return facebookCallback(request, env);
+  } catch (error) {
+    console.error('Meta OAuth state validation failed:', String(error?.message || error));
+  }
+  return new Response('Invalid OAuth state', { status: 400 });
+}
+
 async function startInstagramOAuth(request, env, cors) {
   if (!env.META_APP_ID || !env.META_APP_SECRET || !env.META_INSTAGRAM_CONFIG_ID || !env.OAUTH_STATE_SECRET) {
     return json({ error: 'instagram_oauth_not_configured' }, 503, cors);
@@ -913,7 +926,7 @@ async function startInstagramOAuth(request, env, cors) {
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
   const nonce = base64url(crypto.getRandomValues(new Uint8Array(24)));
   const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600 }, env.OAUTH_STATE_SECRET);
-  const redirectUri = new URL('/oauth/instagram/callback', request.url).toString();
+  const redirectUri = new URL('/oauth/meta/callback', request.url).toString();
   const login = new URL('https://www.facebook.com/dialog/oauth');
   login.search = new URLSearchParams({
     client_id: env.META_APP_ID,
@@ -925,7 +938,7 @@ async function startInstagramOAuth(request, env, cors) {
   }).toString();
   return json({ authorization_url: login.toString() }, 200, {
     ...cors,
-    'Set-Cookie': 'pf_ig_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=600',
+    'Set-Cookie': 'pf_ig_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600',
   });
 }
 
@@ -934,7 +947,7 @@ async function instagramCallback(request, env) {
   const state = url.searchParams.get('state');
   const cookie = request.headers.get('Cookie') || '';
   const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_ig_state='))?.slice('pf_ig_state='.length);
-  const clearCookie = 'pf_ig_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/instagram/callback; Max-Age=0';
+  const clearCookie = 'pf_ig_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/meta/callback; Max-Age=0';
   const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
   const redirect = (result) => new Response(null, {
     status: 302,
@@ -952,7 +965,7 @@ async function instagramCallback(request, env) {
       return redirect('instagram_setup_error');
     }
 
-    const redirectUri = new URL('/oauth/instagram/callback', request.url).toString();
+    const redirectUri = new URL('/oauth/meta/callback', request.url).toString();
     const tokenUrl = new URL('https://graph.facebook.com/' + graphVersion + '/oauth/access_token');
     tokenUrl.search = new URLSearchParams({
       client_id: env.META_APP_ID,
@@ -1137,6 +1150,7 @@ export default {
       return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: ['youtube', 'instagram_reels', 'facebook_page_video'] }, 200, cors);
     }
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
+    if (url.pathname === '/oauth/meta/callback' && request.method === 'GET') return metaCallback(request, env);
     if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);
     if (url.pathname === '/oauth/facebook/callback' && request.method === 'GET') return facebookCallback(request, env);
     if (url.pathname === '/oauth/facebook/start' && request.method === 'POST') return startFacebookOAuth(request, env, cors);
