@@ -486,7 +486,7 @@ async function createPublishRecords({ env, user, media, account, platform, title
   await insert('platform_posts', { id: platformPostId, post_id: postId, platform, title: title || null, caption, tags: tags || [] });
   await insert('publishing_batches', { id: batchId, user_id: user.id, post_id: postId, status: 'processing', idempotency_key: crypto.randomUUID() });
   await insert('publishing_jobs', { id: jobId, batch_id: batchId, user_id: user.id, platform_post_id: platformPostId, post_id: postId, connected_account_id: account.id, status: 'uploading' });
-  return { postId, batchId, jobId };
+  return { env, postId, batchId, jobId };
 }
 
 async function finishMetaPublish(context, providerId, providerUrl, platform) {
