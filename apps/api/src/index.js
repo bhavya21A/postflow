@@ -452,6 +452,292 @@ async function apiUploadMedia(request, env, cors) {
   }
 }
 
+
+function metaGraphBase(env) {
+  return 'https://graph.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0');
+}
+
+async function metaRequest(url, options = {}) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.error) {
+    const error = new Error(data.error?.message || 'meta_api_request_failed');
+    error.metaCode = data.error?.code;
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+async function createPublishRecords({ env, user, media, account, platform, title, caption, tags }) {
+  const postId = crypto.randomUUID();
+  const batchId = crypto.randomUUID();
+  const platformPostId = crypto.randomUUID();
+  const jobId = crypto.randomUUID();
+  const insert = async (table, row) => {
+    const response = await fetch(env.SUPABASE_URL + '/rest/v1/' + table, {
+      method: 'POST',
+      headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+      body: JSON.stringify(row),
+    });
+    if (!response.ok) throw new Error('publish_record_create_failed:' + table);
+  };
+  await insert('posts', { id: postId, user_id: user.id, media_id: media.id, status: 'publishing' });
+  await insert('platform_posts', { id: platformPostId, post_id: postId, platform, title: title || null, caption, tags: tags || [] });
+  await insert('publishing_batches', { id: batchId, user_id: user.id, post_id: postId, status: 'processing', idempotency_key: crypto.randomUUID() });
+  await insert('publishing_jobs', { id: jobId, batch_id: batchId, user_id: user.id, platform_post_id: platformPostId, post_id: postId, connected_account_id: account.id, status: 'uploading' });
+  return { postId, batchId, jobId };
+}
+
+async function finishMetaPublish(context, providerId, providerUrl, platform) {
+  const { env, postId, batchId, jobId } = context;
+  const patch = async (table, id, body) => {
+    const response = await fetch(env.SUPABASE_URL + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error('publish_record_update_failed:' + table);
+  };
+  await Promise.all([
+    patch('publishing_jobs', jobId, { status: 'published', provider_post_id: providerId, provider_post_url: providerUrl || null, error_code: null, error_message: null }),
+    patch('publishing_batches', batchId, { status: 'completed', completed_at: new Date().toISOString() }),
+    patch('posts', postId, { status: 'published', published_at: new Date().toISOString() }),
+  ]);
+  return { ok: true, platform, post_id: providerId, url: providerUrl || null, status: 'published' };
+}
+
+async function failMetaPublish(context, platform, error) {
+  if (!context) return;
+  const { env, postId, batchId, jobId } = context;
+  const message = String(error?.message || platform + '_publishing_failed').slice(0, 500);
+  await Promise.all([
+    fetch(env.SUPABASE_URL + '/rest/v1/publishing_jobs?id=eq.' + encodeURIComponent(jobId), {
+      method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+      body: JSON.stringify({ status: 'failed', error_code: platform + '_publish_failed', error_message: message }),
+    }).catch(() => {}),
+    fetch(env.SUPABASE_URL + '/rest/v1/posts?id=eq.' + encodeURIComponent(postId), {
+      method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify({ status: 'failed' }),
+    }).catch(() => {}),
+    fetch(env.SUPABASE_URL + '/rest/v1/publishing_batches?id=eq.' + encodeURIComponent(batchId), {
+      method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify({ status: 'failed', completed_at: new Date().toISOString() }),
+    }).catch(() => {}),
+  ]);
+}
+
+async function getOwnedPublishInputs(request, env, input, platform) {
+  const user = await getUser(request, env);
+  if (!user) return { response: json({ error: 'unauthorized' }, 401) };
+  const mediaId = String(input?.media_id || '');
+  const accountId = String(input?.connected_account_id || '');
+  if (!mediaId || !accountId) return { response: json({ error: 'invalid_publish_details' }, 400) };
+  const [mediaResponse, accountResponse] = await Promise.all([
+    fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,filename,mime_type,size_bytes,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,display_name,status,token_expires_at&id=eq.' + encodeURIComponent(accountId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&platform=eq.' + encodeURIComponent(platform), { headers: supabaseHeaders(env) }),
+  ]);
+  if (!mediaResponse.ok || !accountResponse.ok) return { response: json({ error: 'publish_preflight_failed' }, 502) };
+  const media = (await mediaResponse.json())[0];
+  const account = (await accountResponse.json())[0];
+  if (!media || media.status !== 'ready') return { response: json({ error: 'media_not_ready' }, 404) };
+  if (!account || account.status !== 'connected') return { response: json({ error: platform + '_account_not_connected' }, 404) };
+  if (!env.MEDIA_BUCKET) return { response: json({ error: 'storage_not_configured' }, 503) };
+  return { user, media, account };
+}
+
+async function signedMediaUrl(mediaId, size, env, request) {
+  const expires = Math.floor(Date.now() / 1000) + 1800;
+  const payload = mediaId + '.' + expires;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.OAUTH_STATE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = base64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload))));
+  const url = new URL('/media/public/' + encodeURIComponent(mediaId), request.url);
+  url.searchParams.set('expires', String(expires));
+  url.searchParams.set('size', String(size));
+  url.searchParams.set('sig', signature);
+  return url.toString();
+}
+
+async function publicMediaDelivery(request, env, mediaId) {
+  if (!env.OAUTH_STATE_SECRET || !env.MEDIA_BUCKET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return new Response('Unavailable', { status: 503 });
+  const url = new URL(request.url);
+  const expires = Number(url.searchParams.get('expires'));
+  const size = Number(url.searchParams.get('size'));
+  const signature = url.searchParams.get('sig') || '';
+  if (!Number.isSafeInteger(expires) || expires < Math.floor(Date.now() / 1000) || expires > Math.floor(Date.now() / 1000) + 1900 || !Number.isSafeInteger(size) || size <= 0) return new Response('Expired', { status: 403 });
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.OAUTH_STATE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const valid = await crypto.subtle.verify('HMAC', key, fromBase64url(signature), new TextEncoder().encode(mediaId + '.' + expires));
+  if (!valid) return new Response('Forbidden', { status: 403 });
+  const lookup = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=object_key,mime_type,size_bytes,status&id=eq.' + encodeURIComponent(mediaId), { headers: supabaseHeaders(env) });
+  if (!lookup.ok) return new Response('Unavailable', { status: 502 });
+  const media = (await lookup.json())[0];
+  if (!media || media.status !== 'ready' || Number(media.size_bytes) !== size) return new Response('Not found', { status: 404 });
+  const object = await env.MEDIA_BUCKET.get(media.object_key);
+  if (!object) return new Response('Not found', { status: 404 });
+  return new Response(request.method === 'HEAD' ? null : object.body, {
+    status: 200,
+    headers: {
+      'content-type': media.mime_type || 'application/octet-stream',
+      'content-length': String(media.size_bytes),
+      'cache-control': 'private, max-age=300',
+      'accept-ranges': 'none',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+
+async function apiPublishInstagramReel(request, env, cors) {
+  if (!env.TOKEN_ENCRYPTION_KEY || !env.OAUTH_STATE_SECRET || !env.META_APP_ID || !env.META_APP_SECRET) return json({ error: 'instagram_publishing_not_configured' }, 503, cors);
+  let input;
+  try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
+  const owned = await getOwnedPublishInputs(request, env, input, 'instagram');
+  if (owned.response) return json(await owned.response.json(), owned.response.status, cors);
+  const { user, media, account } = owned;
+  if (!/^video\/(mp4|quicktime)$/i.test(media.mime_type || '') || Number(media.size_bytes) > 1024 * 1024 * 1024) return json({ error: 'instagram_video_format_not_supported', message: 'Instagram Reels requires an MP4 or MOV video no larger than 1 GB.' }, 415, cors);
+  const caption = String(input.caption || '').trim().slice(0, 2200);
+  if (!caption) return json({ error: 'caption_required' }, 400, cors);
+  let context;
+  try {
+    const credentials = await getStoredCredentials(account.id, env);
+    const accessToken = await decryptToken(credentials.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);
+    const videoUrl = await signedMediaUrl(media.id, media.size_bytes, env, request);
+    const base = metaGraphBase(env);
+    const createUrl = new URL(base + '/' + encodeURIComponent(account.provider_account_id) + '/media');
+    createUrl.search = new URLSearchParams({ media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: input.share_to_feed === false ? 'false' : 'true', access_token: accessToken }).toString();
+    const container = await metaRequest(createUrl.toString(), { method: 'POST' });
+    if (!container.id) throw new Error('instagram_container_create_failed');
+    let ready = false;
+    let lastStatus = '';
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      const statusUrl = new URL(base + '/' + encodeURIComponent(container.id));
+      statusUrl.search = new URLSearchParams({ fields: 'status_code,status', access_token: accessToken }).toString();
+      const status = await metaRequest(statusUrl.toString());
+      lastStatus = status.status || status.status_code || '';
+      if (status.status_code === 'FINISHED') { ready = true; break; }
+      if (status.status_code === 'ERROR' || status.status_code === 'EXPIRED') throw new Error('instagram_video_processing_failed');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    if (!ready) throw new Error('instagram_video_processing_timeout:' + lastStatus);
+    context = await createPublishRecords({ env, user, media, account, platform: 'instagram', title: media.filename, caption, tags: Array.isArray(input.hashtags) ? input.hashtags : [] });
+    const publishUrl = new URL(base + '/' + encodeURIComponent(account.provider_account_id) + '/media_publish');
+    publishUrl.search = new URLSearchParams({ creation_id: container.id, access_token: accessToken }).toString();
+    const published = await metaRequest(publishUrl.toString(), { method: 'POST' });
+    if (!published.id) throw new Error('instagram_publish_response_missing_id');
+    const permalinkUrl = new URL(base + '/' + encodeURIComponent(published.id));
+    permalinkUrl.search = new URLSearchParams({ fields: 'permalink', access_token: accessToken }).toString();
+    const details = await metaRequest(permalinkUrl.toString()).catch(() => ({}));
+    const result = await finishMetaPublish(context, published.id, details.permalink || null, 'instagram');
+    return json(result, 200, cors);
+  } catch (error) {
+    console.error('Instagram Reel publishing failed:', String(error?.message || error), error?.metaCode || '');
+    await failMetaPublish(context, 'instagram', error);
+    const authError = error?.metaCode === 190;
+    return json({ error: authError ? 'instagram_reauthorization_required' : 'instagram_publish_failed', message: authError ? 'Reconnect your Instagram account and try again.' : 'Instagram could not publish this Reel. Check the account permissions and video format, then try again.' }, authError ? 401 : 502, cors);
+  }
+}
+
+async function apiPublishFacebookPageVideo(request, env, cors) {
+  if (!env.TOKEN_ENCRYPTION_KEY || !env.OAUTH_STATE_SECRET) return json({ error: 'facebook_publishing_not_configured' }, 503, cors);
+  let input;
+  try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
+  const owned = await getOwnedPublishInputs(request, env, input, 'facebook');
+  if (owned.response) return json(await owned.response.json(), owned.response.status, cors);
+  const { user, media, account } = owned;
+  const caption = String(input.caption || '').trim().slice(0, 5000);
+  const title = String(input.title || media.filename || 'Video').trim().slice(0, 255);
+  if (!/^video\/(mp4|quicktime)$/i.test(media.mime_type || '')) return json({ error: 'facebook_video_format_not_supported', message: 'Facebook Page video publishing requires an MP4 or MOV video.' }, 415, cors);
+  let context;
+  try {
+    const credentials = await getStoredCredentials(account.id, env);
+    const pageToken = await decryptToken(credentials.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);
+    const videoUrl = await signedMediaUrl(media.id, media.size_bytes, env, request);
+    const endpoint = new URL(metaGraphBase(env) + '/' + encodeURIComponent(account.provider_account_id) + '/videos');
+    endpoint.search = new URLSearchParams({ file_url: videoUrl, description: caption, title, access_token: pageToken }).toString();
+    context = await createPublishRecords({ env, user, media, account, platform: 'facebook', title, caption, tags: Array.isArray(input.hashtags) ? input.hashtags : [] });
+    const result = await metaRequest(endpoint.toString(), { method: 'POST' });
+    if (!result.id) throw new Error('facebook_video_publish_response_missing_id');
+    const detailsUrl = new URL(metaGraphBase(env) + '/' + encodeURIComponent(result.id));
+    detailsUrl.search = new URLSearchParams({ fields: 'permalink_url', access_token: pageToken }).toString();
+    const details = await metaRequest(detailsUrl.toString()).catch(() => ({}));
+    return json(await finishMetaPublish(context, result.id, details.permalink_url || null, 'facebook'), 200, cors);
+  } catch (error) {
+    console.error('Facebook Page video publishing failed:', String(error?.message || error), error?.metaCode || '');
+    await failMetaPublish(context, 'facebook', error);
+    const authError = error?.metaCode === 190;
+    return json({ error: authError ? 'facebook_reauthorization_required' : 'facebook_publish_failed', message: authError ? 'Reconnect your Facebook Page and try again.' : 'Facebook could not publish this video. Check the Page permissions and video format, then try again.' }, authError ? 401 : 502, cors);
+  }
+}
+
+async function startFacebookOAuth(request, env, cors) {
+  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.OAUTH_STATE_SECRET) return json({ error: 'facebook_oauth_not_configured' }, 503, cors);
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  const state = await signState({ userId: user.id, nonce: base64url(crypto.getRandomValues(new Uint8Array(24))), exp: Math.floor(Date.now() / 1000) + 600, provider: 'facebook' }, env.OAUTH_STATE_SECRET);
+  const redirectUri = new URL('/oauth/facebook/callback', request.url).toString();
+  const login = new URL('https://www.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0') + '/dialog/oauth');
+  login.search = new URLSearchParams({
+    client_id: env.META_APP_ID,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'pages_show_list,pages_read_engagement,pages_manage_posts',
+    state,
+  }).toString();
+  return json({ authorization_url: login.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_fb_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/facebook/callback; Max-Age=600' });
+}
+
+async function facebookCallback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get('state');
+  const cookie = request.headers.get('Cookie') || '';
+  const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_fb_state='))?.slice('pf_fb_state='.length);
+  const clearCookie = 'pf_fb_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/facebook/callback; Max-Age=0';
+  const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
+  const redirect = result => new Response(null, { status: 302, headers: { Location: appUrl + '/?page=accounts&connection=' + encodeURIComponent(result), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' } });
+  try {
+    if (!state || !cookieState || state !== cookieState) return redirect('facebook_state_error');
+    const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
+    if (!payload || payload.provider !== 'facebook') return redirect('facebook_state_error');
+    if (url.searchParams.get('error')) return redirect('facebook_denied');
+    const code = url.searchParams.get('code');
+    if (!code) return redirect('facebook_token_error');
+    const tokenUrl = new URL(metaGraphBase(env) + '/oauth/access_token');
+    tokenUrl.search = new URLSearchParams({ client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: new URL('/oauth/facebook/callback', request.url).toString(), code }).toString();
+    const tokenData = await metaRequest(tokenUrl.toString());
+    let userToken = tokenData.access_token;
+    const longUrl = new URL(metaGraphBase(env) + '/oauth/access_token');
+    longUrl.search = new URLSearchParams({ grant_type: 'fb_exchange_token', client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, fb_exchange_token: userToken }).toString();
+    const longData = await metaRequest(longUrl.toString()).catch(() => null);
+    if (longData?.access_token) userToken = longData.access_token;
+    const pagesUrl = new URL(metaGraphBase(env) + '/me/accounts');
+    pagesUrl.search = new URLSearchParams({ fields: 'id,name,access_token,tasks', limit: '100', access_token: userToken }).toString();
+    const pagesData = await metaRequest(pagesUrl.toString());
+    const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
+    if (!pages.length) return redirect('facebook_no_pages');
+    let saved = 0;
+    for (const page of pages) {
+      if (!page.id || !page.access_token || (Array.isArray(page.tasks) && !page.tasks.includes('CREATE_CONTENT'))) continue;
+      const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?on_conflict=user_id,platform,provider_account_id', {
+        method: 'POST',
+        headers: supabaseHeaders(env, { Prefer: 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify({ user_id: payload.userId, platform: 'facebook', provider_account_id: String(page.id), username: null, display_name: page.name || 'Facebook Page', status: 'connected', scopes: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'], token_expires_at: null }),
+      });
+      if (!response.ok) throw new Error('facebook_page_save_failed');
+      const rows = await response.json();
+      const account = rows[0];
+      if (!account?.id) throw new Error('facebook_page_save_failed');
+      const savedToken = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
+        method: 'POST',
+        headers: supabaseHeaders(env),
+        body: JSON.stringify({ p_connected_account_id: account.id, p_access_token_ciphertext: await encryptToken(page.access_token, env.TOKEN_ENCRYPTION_KEY), p_refresh_token_ciphertext: null, p_encryption_key_version: 'v1' }),
+      });
+      if (!savedToken.ok) throw new Error('facebook_page_credentials_save_failed');
+      saved += 1;
+    }
+    return redirect(saved ? 'facebook_connected' : 'facebook_no_publishable_pages');
+  } catch (error) {
+    console.error('Facebook OAuth callback failed:', String(error?.message || error));
+    return redirect('facebook_error');
+  }
+}
+
 async function apiPublishYouTube(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -848,10 +1134,13 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: 'youtube' }, 200, cors);
+      return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: ['youtube', 'instagram_reels', 'facebook_page_video'] }, 200, cors);
     }
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);
+    if (url.pathname === '/oauth/facebook/callback' && request.method === 'GET') return facebookCallback(request, env);
+    if (url.pathname === '/oauth/facebook/start' && request.method === 'POST') return startFacebookOAuth(request, env, cors);
+    if (url.pathname.startsWith('/media/public/') && (request.method === 'GET' || request.method === 'HEAD')) return publicMediaDelivery(request, env, url.pathname.split('/').pop());
     if (url.pathname === '/oauth/instagram/start' && request.method === 'POST') return startInstagramOAuth(request, env, cors);
     if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);
@@ -861,6 +1150,8 @@ export default {
     if (url.pathname.startsWith('/api/media/') && request.method === 'DELETE') return apiDeleteMedia(request, env, cors, url.pathname.split('/').pop());
     if (url.pathname === '/api/history' && request.method === 'GET') return apiPublishingHistory(request, env, cors);
     if (url.pathname === '/api/youtube/publish' && request.method === 'POST') return apiPublishYouTube(request, env, cors);
+    if (url.pathname === '/api/instagram/reels/publish' && request.method === 'POST') return apiPublishInstagramReel(request, env, cors);
+    if (url.pathname === '/api/facebook/page-video/publish' && request.method === 'POST') return apiPublishFacebookPageVideo(request, env, cors);
 
     if (url.pathname.startsWith('/api/')) {
       return json({ error: 'not_implemented', message: 'This API route is not available yet.' }, 501, cors);
