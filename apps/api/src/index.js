@@ -634,7 +634,7 @@ async function apiPublishInstagramReel(request, env, cors) {
   }
 }
 
-async function apiPublishFacebookPageVideo(request, env, cors) {
+async function apiPublishFacebookPageReel(request, env, cors) {
   if (!env.TOKEN_ENCRYPTION_KEY || !env.OAUTH_STATE_SECRET) return json({ error: 'facebook_publishing_not_configured' }, 503, cors);
   let input;
   try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
@@ -643,26 +643,61 @@ async function apiPublishFacebookPageVideo(request, env, cors) {
   const { user, media, account } = owned;
   const caption = String(input.caption || '').trim().slice(0, 5000);
   const title = String(input.title || media.filename || 'Video').trim().slice(0, 255);
-  if (!/^video\/(mp4|quicktime)$/i.test(media.mime_type || '')) return json({ error: 'facebook_video_format_not_supported', message: 'Facebook Page video publishing requires an MP4 or MOV video.' }, 415, cors);
+  if (!/^video\/(mp4|quicktime)$/i.test(media.mime_type || '')) {
+    return json({ error: 'facebook_reel_format_not_supported', message: 'Facebook Page Reels publishing currently requires an MP4 or MOV video.' }, 415, cors);
+  }
+
   let context;
   try {
     const credentials = await getStoredCredentials(account.id, env);
     const pageToken = await decryptToken(credentials.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);
+    const pageId = encodeURIComponent(account.provider_account_id);
     const videoUrl = await signedMediaUrl(media.id, media.size_bytes, env, request);
-    const endpoint = new URL(metaGraphBase(env) + '/' + encodeURIComponent(account.provider_account_id) + '/videos');
-    endpoint.search = new URLSearchParams({ file_url: videoUrl, description: caption, title, access_token: pageToken }).toString();
+    const graphBase = metaGraphBase(env);
+    const version = env.META_GRAPH_API_VERSION || 'v27.0';
+
     context = await createPublishRecords({ env, user, media, account, platform: 'facebook', title, caption, tags: Array.isArray(input.hashtags) ? input.hashtags : [] });
-    const result = await metaRequest(endpoint.toString(), { method: 'POST' });
-    if (!result.id) throw new Error('facebook_video_publish_response_missing_id');
-    const detailsUrl = new URL(metaGraphBase(env) + '/' + encodeURIComponent(result.id));
+
+    // Phase 1: create a Reel upload session for this Facebook Page.
+    const startUrl = new URL(graphBase + '/' + pageId + '/video_reels');
+    startUrl.search = new URLSearchParams({ upload_phase: 'START', access_token: pageToken }).toString();
+    const started = await metaRequest(startUrl.toString(), { method: 'POST' });
+    if (!started.video_id) throw new Error('facebook_reel_upload_session_missing_video_id');
+
+    // Phase 2: Meta fetches the private media object through its short-lived signed URL.
+    const uploadUrl = 'https://rupload.facebook.com/video-upload/' + encodeURIComponent(version) + '/' + encodeURIComponent(started.video_id);
+    const uploaded = await metaRequest(uploadUrl, {
+      method: 'POST',
+      headers: { Authorization: 'OAuth ' + pageToken, file_url: videoUrl },
+    });
+    if (uploaded.success === false) throw new Error(uploaded.message || 'facebook_reel_upload_failed');
+
+    // Phase 3: finish the upload and publish the Reel.
+    const finishUrl = new URL(graphBase + '/' + pageId + '/video_reels');
+    finishUrl.search = new URLSearchParams({
+      upload_phase: 'FINISH',
+      video_id: String(started.video_id),
+      video_state: 'PUBLISHED',
+      description: caption,
+      title,
+      access_token: pageToken,
+    }).toString();
+    const published = await metaRequest(finishUrl.toString(), { method: 'POST' });
+    if (published.success === false) throw new Error(published.message || 'facebook_reel_publish_failed');
+
+    const providerId = String(published.post_id || published.video_id || started.video_id);
+    const detailsUrl = new URL(graphBase + '/' + encodeURIComponent(started.video_id));
     detailsUrl.search = new URLSearchParams({ fields: 'permalink_url', access_token: pageToken }).toString();
     const details = await metaRequest(detailsUrl.toString()).catch(() => ({}));
-    return json(await finishMetaPublish(context, result.id, details.permalink_url || null, 'facebook'), 200, cors);
+    return json(await finishMetaPublish(context, providerId, details.permalink_url || null, 'facebook'), 200, cors);
   } catch (error) {
-    console.error('Facebook Page video publishing failed:', String(error?.message || error), error?.metaCode || '');
+    console.error('Facebook Page Reel publishing failed:', String(error?.message || error), error?.metaCode || '');
     await failMetaPublish(context, 'facebook', error);
     const authError = error?.metaCode === 190;
-    return json({ error: authError ? 'facebook_reauthorization_required' : 'facebook_publish_failed', message: authError ? 'Reconnect your Facebook Page and try again.' : 'Facebook could not publish this video. Check the Page permissions and video format, then try again.' }, authError ? 401 : 502, cors);
+    return json({
+      error: authError ? 'facebook_reauthorization_required' : 'facebook_reel_publish_failed',
+      message: authError ? 'Reconnect your Facebook Page and try again.' : 'Facebook could not publish this Reel. Check the Page permissions, Reel format and video requirements, then try again.',
+    }, authError ? 401 : 502, cors);
   }
 }
 
@@ -1147,7 +1182,7 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: ['youtube', 'instagram_reels', 'facebook_page_video'] }, 200, cors);
+      return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: ['youtube', 'instagram_reels', 'facebook_page_reels'] }, 200, cors);
     }
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/meta/callback' && request.method === 'GET') return metaCallback(request, env);
@@ -1165,7 +1200,7 @@ export default {
     if (url.pathname === '/api/history' && request.method === 'GET') return apiPublishingHistory(request, env, cors);
     if (url.pathname === '/api/youtube/publish' && request.method === 'POST') return apiPublishYouTube(request, env, cors);
     if (url.pathname === '/api/instagram/reels/publish' && request.method === 'POST') return apiPublishInstagramReel(request, env, cors);
-    if (url.pathname === '/api/facebook/page-video/publish' && request.method === 'POST') return apiPublishFacebookPageVideo(request, env, cors);
+    if (url.pathname === '/api/facebook/page-reels/publish' && request.method === 'POST') return apiPublishFacebookPageReel(request, env, cors);
 
     if (url.pathname.startsWith('/api/')) {
       return json({ error: 'not_implemented', message: 'This API route is not available yet.' }, 501, cors);
