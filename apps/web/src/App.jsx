@@ -412,13 +412,11 @@ function CreatePost({ setPage, userId }) {
     }
   }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, uploadedMediaId, file]);
 
-  const publishToYouTube = async () => {
+  const publishSelectedChannels = async () => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
-    if (!selected.includes('youtube')) { setPublishMessage('Select YouTube as a destination first.'); return; }
+    if (!selected.length) { setPublishMessage('Select at least one destination.'); return; }
     const publishFile = processedFile || file;
-    setPublishing(true);
-    setPublishMessage('Preparing your video…');
-    setPublishedUrl('');
+    setPublishing(true); setPublishMessage('Preparing your video…'); setPublishedUrl('');
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
@@ -426,53 +424,31 @@ function CreatePost({ setPage, userId }) {
       const accountsResponse = await fetch(apiBase + '/api/accounts', { headers: authHeaders });
       const accountsData = await accountsResponse.json().catch(() => ({}));
       if (!accountsResponse.ok) throw new Error('Could not load your connected channels.');
-      const youtubeAccount = (accountsData.accounts || []).find(account => account.platform === 'youtube' && account.status === 'connected');
-      if (!youtubeAccount) throw new Error('Connect your YouTube channel before publishing.');
+      const availableAccounts = accountsData.accounts || [];
       let mediaId = uploadedMediaId;
       if (!mediaId) {
         setPublishMessage('Uploading video to your private media library…');
-        const uploadResponse = await fetch(apiBase + '/api/media', {
-          method: 'POST',
-          headers: { ...authHeaders, 'Content-Type': publishFile.type || 'video/mp4', 'X-File-Name': encodeURIComponent(publishFile.name), 'X-File-Size': String(publishFile.size) },
-          body: publishFile,
-        });
+        const uploadResponse = await fetch(apiBase + '/api/media', { method: 'POST', headers: { ...authHeaders, 'Content-Type': publishFile.type || 'video/mp4', 'X-File-Name': encodeURIComponent(publishFile.name), 'X-File-Size': String(publishFile.size) }, body: publishFile });
         const uploadData = await uploadResponse.json().catch(() => ({}));
-        if (!uploadResponse.ok || !uploadData.media?.id) {
-          const message = uploadData.error === 'storage_not_configured' ? 'Private video storage is not configured on the server.' : uploadData.error === 'invalid_content_length' ? 'The browser did not provide the video size. Please try another browser or refresh.' : 'Could not upload the video. Please try again.';
-          throw new Error(message);
-        }
-        mediaId = uploadData.media.id;
-        setUploadedMediaId(mediaId);
+        if (!uploadResponse.ok || !uploadData.media?.id) throw new Error(uploadData.message || 'Could not upload the video. Please try again.');
+        mediaId = uploadData.media.id; setUploadedMediaId(mediaId);
       }
-      setPublishMessage('Sending your video to YouTube…');
-      const cleanTitle = title.trim() || publishFile.name.replace(/\.[^.]+$/, '').slice(0, 100);
-      const publishResponse = await fetch(apiBase + '/api/youtube/publish', {
-        method: 'POST',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          media_id: mediaId,
-          connected_account_id: youtubeAccount.id,
-          title: cleanTitle,
-          description: caption,
-          tags: youtubeTags,
-          privacy_status: privacyStatus,
-        }),
-      });
-      const publishData = await publishResponse.json().catch(() => ({}));
-      if (!publishResponse.ok) {
-        if (publishData.error === 'youtube_reauthorization_required') throw new Error('Your YouTube connection needs refreshing. Reconnect YouTube in Channels, then try again.');
-        throw new Error(publishData.message || 'YouTube could not publish this video.');
+      const cleanTitle = title.trim() || publishFile.name.split('.').slice(0, -1).join('.').slice(0, 100) || 'Video';
+      const outcomes = []; let firstUrl = '';
+      for (const platform of selected) {
+        const account = availableAccounts.find(item => item.platform === platform && item.status === 'connected');
+        if (!account) { outcomes.push(platform + ': skipped (connect an account first)'); continue; }
+        const route = platform === 'youtube' ? '/api/youtube/publish' : platform === 'instagram' ? '/api/instagram/reels/publish' : '/api/facebook/page-video/publish';
+        const body = platform === 'youtube' ? { media_id: mediaId, connected_account_id: account.id, title: cleanTitle, description: caption, tags: youtubeTags, privacy_status: privacyStatus } : platform === 'instagram' ? { media_id: mediaId, connected_account_id: account.id, caption: instagramCaption, share_to_feed: true } : { media_id: mediaId, connected_account_id: account.id, title: cleanTitle, caption: facebookCaption };
+        setPublishMessage('Publishing to ' + (platform === 'instagram' ? 'Instagram Reels' : platform === 'facebook' ? 'Facebook Page' : 'YouTube') + '…');
+        const response = await fetch(apiBase + route, { method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) outcomes.push(platform + ': failed — ' + (result.message || result.error || 'publishing failed'));
+        else { outcomes.push(platform + ': published'); if (result.url && !firstUrl) firstUrl = result.url; }
       }
-      setPublishedUrl(publishData.url);
-      const pendingPlatforms = selected.filter(platform => platform !== 'youtube');
-      setPublishMessage(pendingPlatforms.length
-        ? 'YouTube was published successfully. ' + pendingPlatforms.map(platform => platform === 'instagram' ? 'Instagram publishing is not available yet.' : 'Facebook publishing is not available yet.').join(' ')
-        : 'Your video was published successfully.');
-    } catch (error) {
-      setPublishMessage(error.message || 'Publishing failed. Please try again.');
-    } finally {
-      setPublishing(false);
-    }
+      setPublishedUrl(firstUrl); setPublishMessage(outcomes.join(' · '));
+    } catch (error) { setPublishMessage(error.message || 'Publishing failed. Please try again.'); }
+    finally { setPublishing(false); }
   };
   const toggle = id => setSelected(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const onFile = e => {
