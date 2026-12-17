@@ -648,3 +648,50 @@
   .upload-zone.has-file .file-details { flex: 1 1 calc(100% - 65px); }
   .upload-zone.has-file .replace-file { margin-left: 53px; }
 }
+
+
+/* Sidebar navigation refresh: collapsible desktop rail and mobile drawer */
+.sidebar { position: relative; transition: width .22s ease, flex-basis .22s ease, padding .22s ease; }
+.sidebar-collapse-button { position:absolute; top:22px; right:12px; width:28px; height:28px; display:grid; place-items:center; border:1px solid #40334f; border-radius:7px; background:#1a1523; color:#b9a9d0; cursor:pointer; z-index:2; }
+.sidebar-collapse-button:hover,.topbar-menu-button:hover { color:#fff; border-color:#8c74c0; background:#2b2140; }
+.topbar-heading { display:flex; align-items:center; gap:12px; min-width:0; }
+.topbar-menu-button { width:34px; height:34px; display:grid; place-items:center; border:1px solid #342b45; border-radius:8px; background:#171321; color:#c7badb; cursor:pointer; flex:0 0 auto; }
+.channel-nav { width:100%; border:0; background:transparent; text-align:left; cursor:pointer; border-radius:8px; font:inherit; }
+.channel-nav:hover,.channel-nav.active { background:#211a30; color:#eee9f7; }
+.channel-nav.active .platform-icon { outline:1px solid #9c87cb; }
+.sidebar-backdrop { display:none; }
+.sidebar.collapsed { width:76px; flex-basis:76px; padding-left:10px; padding-right:10px; }
+.sidebar.collapsed .sidebar-brand { justify-content:center; padding:0 0 25px; }
+.sidebar.collapsed .sidebar-brand .brand { overflow:hidden; width:42px; }
+.sidebar.collapsed .workspace-switch { justify-content:center; padding:8px 0; }
+.sidebar.collapsed .workspace-switch > div:nth-child(2),.sidebar.collapsed .workspace-switch > svg,
+.sidebar.collapsed .workspace-tag,.sidebar.collapsed .nav-caption,.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .nav-item kbd,.sidebar.collapsed .channel-nav > span:not(.platform-icon),
+.sidebar.collapsed .channel-nav .connection-off,.sidebar.collapsed .help-card,
+.sidebar.collapsed .user-identity,.sidebar.collapsed .signout-button { display:none; }
+.sidebar.collapsed .nav-item,.sidebar.collapsed .channel-nav { justify-content:center; padding:0; gap:0; }
+.sidebar.collapsed .nav-item svg { flex:0 0 auto; }
+.sidebar.collapsed .sidebar-bottom .nav-item { font-size:0; }
+.sidebar.collapsed .user-row { justify-content:center; padding-left:0; padding-right:0; }
+.sidebar.collapsed .sidebar-collapse-button { right:23px; top:63px; }
+@media(max-width:780px) {
+  .app-shell { display:flex; }
+  .sidebar { position:fixed; z-index:100; left:0; top:0; bottom:0; width:270px; flex-basis:270px; min-height:100dvh; overflow-y:auto; transform:translateX(0); transition:transform .22s ease; box-shadow:18px 0 45px #0008; }
+  .sidebar.collapsed { width:270px; flex-basis:270px; transform:translateX(-105%); padding:25px 16px 15px; }
+  .sidebar.collapsed .sidebar-brand { justify-content:space-between; padding:0 8px 25px; }
+  .sidebar.collapsed .sidebar-brand .brand { width:auto; }
+  .sidebar.collapsed .workspace-switch { justify-content:flex-start; padding:8px; }
+  .sidebar.collapsed .workspace-switch > div:nth-child(2),.sidebar.collapsed .workspace-switch > svg,
+  .sidebar.collapsed .workspace-tag,.sidebar.collapsed .nav-caption,.sidebar.collapsed .nav-item span,
+  .sidebar.collapsed .nav-item kbd,.sidebar.collapsed .channel-nav > span:not(.platform-icon),
+  .sidebar.collapsed .channel-nav .connection-off,.sidebar.collapsed .help-card,
+  .sidebar.collapsed .user-identity,.sidebar.collapsed .signout-button { display:initial; }
+  .sidebar.collapsed .nav-caption { display:flex; }
+  .sidebar.collapsed .nav-item,.sidebar.collapsed .channel-nav { justify-content:flex-start; padding:0 10px; gap:11px; }
+  .sidebar.collapsed .sidebar-bottom .nav-item { font-size:11px; }
+  .sidebar.collapsed .user-row { justify-content:flex-start; }
+  .sidebar-collapse-button { top:18px; right:12px; }
+  .sidebar-backdrop.visible { display:block; position:fixed; z-index:99; inset:0; background:#08060dcc; backdrop-filter:blur(3px); }
+  .topbar-menu-button { display:grid; }
+  .topbar { padding-left:14px; }
+}
