@@ -530,3 +530,31 @@
     font-weight: 700;
   }
 }
+
+
+/* Step 2: compact destination picker */
+.destination-section { padding: 16px; }
+.destination-heading { align-items: center; margin-bottom: 13px; }
+.destination-heading .section-title > div { min-width: 0; }
+.destination-heading .section-title p { margin-top: 2px; }
+.destination-count { margin-left: auto; color: #a99abf; font-size: 9px; white-space: nowrap; }
+.destination-picker { display: flex; align-items: center; gap: 10px; }
+.destination-icon-button { position: relative; width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border: 1px solid #40334f; border-radius: 12px; background: #1a1722; color: #aaa2b3; transition: .18s ease; }
+.destination-icon-button.instagram { color: #f0a1b3; }
+.destination-icon-button.youtube { color: #ff8e86; }
+.destination-icon-button.facebook { color: #91bafa; }
+.destination-icon-button:hover { transform: translateY(-1px); border-color: #8873ad; background: #241d31; }
+.destination-icon-button.selected { color: #eee6ff; border-color: #a88ce0; background: #33264a; box-shadow: 0 0 0 1px #a88ce033, 0 5px 18px #0003; }
+.destination-selected-mark { position: absolute; right: -5px; top: -5px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #171321; background: #b69cff; color: #1a1226; }
+.destination-tooltip { position: absolute; left: 50%; top: calc(100% + 7px); z-index: 5; transform: translate(-50%, -3px); opacity: 0; pointer-events: none; padding: 4px 7px; border: 1px solid #40334f; border-radius: 5px; background: #100d18; color: #e8e0f4; font-size: 9px; white-space: nowrap; transition: .15s ease; }
+.destination-icon-button:hover .destination-tooltip, .destination-icon-button:focus-visible .destination-tooltip { opacity: 1; transform: translate(-50%, 0); }
+.destination-connection-row { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 12px; margin-top: 12px; border-top: 1px solid #30283e; }
+.connection-summary { display: inline-flex; align-items: center; gap: 5px; color: #827b8b; font-size: 9px; }
+.connection-summary i { width: 6px; height: 6px; border-radius: 50%; background: #766d7d; }
+.connection-summary.is-connected { color: #bcb1cc; }
+.connection-summary.is-connected i { background: #a8d6a0; box-shadow: 0 0 7px #a8d6a055; }
+@media (max-width: 780px) {
+  .destination-section { padding: 14px; }
+  .destination-picker { gap: 9px; }
+  .destination-icon-button { width: 45px; height: 45px; flex-basis: 45px; }
+}
