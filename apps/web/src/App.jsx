@@ -20,6 +20,16 @@ const platforms = [
   { id: 'facebook', name: 'Facebook', detail: 'Page Reels', icon: Facebook, tone: 'facebook' },
 ];
 
+const DEFAULT_PUBLISHING_SETTINGS = {
+  youtube_visibility: 'public',
+  youtube_made_for_kids: false,
+  youtube_contains_synthetic_media: false,
+  youtube_paid_promotion: false,
+  instagram_reel_type: 'normal',
+  instagram_share_to_feed: true,
+  instagram_graduation_strategy: 'manual',
+};
+
 function Brand({ light = false }) {
   return <div className={`brand ${light ? 'brand-light' : ''}`}><img className="brand-mark-image" src="/postcircuit-mark.svg" alt="" /><span>postcircuit</span></div>;
 }
@@ -152,10 +162,16 @@ function readComposerDraft(key) {
       facebookCaption: value.facebookCaption || '',
       selected: Array.isArray(value.selected) ? value.selected : ['instagram', 'youtube'],
       privacyStatus: value.privacyStatus || 'public',
+      youtubeMadeForKids: typeof value.youtubeMadeForKids === 'boolean' ? value.youtubeMadeForKids : false,
+      youtubeContainsSyntheticMedia: typeof value.youtubeContainsSyntheticMedia === 'boolean' ? value.youtubeContainsSyntheticMedia : false,
+      youtubePaidPromotion: typeof value.youtubePaidPromotion === 'boolean' ? value.youtubePaidPromotion : false,
+      instagramReelType: value.instagramReelType || 'normal',
+      instagramShareToFeed: typeof value.instagramShareToFeed === 'boolean' ? value.instagramShareToFeed : true,
+      instagramGraduationStrategy: value.instagramGraduationStrategy || 'manual',
       uploadedMediaId: value.uploadedMediaId || '',
     };
   } catch {
-    return { title: '', caption: '', instagramCaption: '', facebookCaption: '', selected: ['instagram', 'youtube'], privacyStatus: 'public', uploadedMediaId: '' };
+    return { title: '', caption: '', instagramCaption: '', facebookCaption: '', selected: ['instagram', 'youtube'], privacyStatus: 'public', youtubeMadeForKids: false, youtubeContainsSyntheticMedia: false, youtubePaidPromotion: false, instagramReelType: 'normal', instagramShareToFeed: true, instagramGraduationStrategy: 'manual', uploadedMediaId: '' };
   }
 }
 
@@ -320,6 +336,13 @@ function CreatePost({ setPage, userId }) {
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [uploadedMediaId, setUploadedMediaId] = useState(initialDraft.uploadedMediaId);
   const [privacyStatus, setPrivacyStatus] = useState(initialDraft.privacyStatus);
+  const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(initialDraft.youtubeMadeForKids);
+  const [youtubeContainsSyntheticMedia, setYoutubeContainsSyntheticMedia] = useState(initialDraft.youtubeContainsSyntheticMedia);
+  const [youtubePaidPromotion, setYoutubePaidPromotion] = useState(initialDraft.youtubePaidPromotion);
+  const [instagramReelType, setInstagramReelType] = useState(initialDraft.instagramReelType);
+  const [instagramShareToFeed, setInstagramShareToFeed] = useState(initialDraft.instagramShareToFeed);
+  const [instagramGraduationStrategy, setInstagramGraduationStrategy] = useState(initialDraft.instagramGraduationStrategy);
+  const [defaultsLoaded, setDefaultsLoaded] = useState(false);
   const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
   const [selected, setSelected] = useState(initialDraft.selected);
   const [caption, setCaption] = useState(initialDraft.caption);
@@ -343,6 +366,30 @@ function CreatePost({ setPage, userId }) {
   const [writingTone, setWritingTone] = useState('natural');
   const [analyseVideoWithGemini, setAnalyseVideoWithGemini] = useState(true);
   const [aiProvider, setAiProvider] = useState('');
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('publishing_preferences').select('defaults').eq('user_id', userId).maybeSingle();
+        if (error) throw error;
+        if (!active) return;
+        const saved = { ...DEFAULT_PUBLISHING_SETTINGS, ...(data?.defaults || {}) };
+        const hasExistingDraft = Boolean(initialDraft.uploadedMediaId || initialDraft.title || initialDraft.caption || initialDraft.instagramCaption || initialDraft.facebookCaption);
+        if (!hasExistingDraft) {
+          setPrivacyStatus(saved.youtube_visibility);
+          setYoutubeMadeForKids(saved.youtube_made_for_kids);
+          setYoutubeContainsSyntheticMedia(saved.youtube_contains_synthetic_media);
+          setYoutubePaidPromotion(saved.youtube_paid_promotion);
+          setInstagramReelType(saved.instagram_reel_type);
+          setInstagramShareToFeed(saved.instagram_share_to_feed);
+          setInstagramGraduationStrategy(saved.instagram_graduation_strategy);
+        }
+      } catch (error) {
+        console.warn('Publishing defaults could not be loaded. Using the built-in defaults until the preferences table is available.', error);
+      } finally { if (active) setDefaultsLoaded(true); }
+    })();
+    return () => { active = false; };
+  }, [userId]);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -405,13 +452,13 @@ function CreatePost({ setPage, userId }) {
     if (!draftReady) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        title, caption, instagramCaption, facebookCaption, selected, privacyStatus, uploadedMediaId,
+        title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeContainsSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId,
         fileName: file?.name || '', fileSize: file?.size || 0, fileType: file?.type || '',
       }));
     } catch (error) {
       console.error('Could not save the composer draft:', error);
     }
-  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, uploadedMediaId, file]);
+  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeContainsSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file]);
 
   const publishSelectedChannels = async () => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
@@ -627,7 +674,7 @@ function CreatePost({ setPage, userId }) {
       </section>
     </div>
     <aside className="composer-aside"><section className="panel preview-panel"><div className="panel-heading"><div><span className="eyebrow">LIVE COMPOSER</span><h3>Post preview</h3></div><span className="preview-tag">PREVIEW</span></div><div className="phone-frame"><div className="phone-top"><span/><span/></div><div className="phone-media">{previewUrl ? <video src={previewUrl} muted/> : <div className="phone-placeholder"><Film size={27}/><span>Your video<br/>will appear here</span></div>}</div><div className="phone-copy"><b>{title || 'Your post title'}</b><p>{caption || 'Your caption will appear here as you write it.'}</p><small>{selected.length} destination{selected.length === 1 ? '' : 's'} selected</small></div></div><div className="preview-platforms">{selected.length ? selected.map(id => { const p = platforms.find(x => x.id === id); return <span key={id}><p.icon size={14}/>{p.name}</span>; }) : <small>No destinations selected</small>}</div></section>
-      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> MULTI-CHANNEL WORKFLOW</div><b>One video. Separate channel results.</b><p>Publish videos to your connected YouTube channel, Instagram Professional account as Reels, and Facebook Page Reels. Each destination reports its own result. YouTube uploads are public by default.</p><label className="field-label">YouTube visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><button className="button button-primary full-button" onClick={publishSelectedChannels} disabled={publishing || processingVideo || !file || !selected.length}>{publishing ? 'Publishing…' : 'Publish selected channels'} <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('accounts')}>Manage channels</button>{publishMessage && <div className="inline-notice publish-feedback" role="status">{publishMessage}</div>}{publishedUrl && <a className="text-button published-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}<small className="publish-disclaimer">Only selected channels with connected accounts are attempted. Instagram publishes as a Reel; Facebook publishes as a Page Reel. Review each platform's result above.</small></section></aside></div>
+      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> MULTI-CHANNEL WORKFLOW</div><b>One video. Separate channel results.</b><p>Publish videos to your connected YouTube channel, Instagram Professional account as Reels, and Facebook Page Reels. Each destination reports its own result. YouTube uploads are public by default.</p><div className="publishing-settings-group"><div className="publishing-settings-heading"><b>Publishing settings</b><span>Changes apply to this post only.</span></div>{selected.includes('youtube') && <div className="publishing-platform-settings"><div className="platform-panel-heading"><b><Youtube size={14}/> YouTube</b><span>Post-specific options</span></div><label className="field-label">Visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label><label className="settings-toggle"><input type="checkbox" checked={youtubeMadeForKids} onChange={e => setYoutubeMadeForKids(e.target.checked)}/> Made for kids</label><label className="settings-toggle"><input type="checkbox" checked={youtubeContainsSyntheticMedia} onChange={e => setYoutubeContainsSyntheticMedia(e.target.checked)}/> Contains realistic altered or synthetic content</label><label className="settings-toggle"><input type="checkbox" checked={youtubePaidPromotion} onChange={e => setYoutubePaidPromotion(e.target.checked)}/> Includes paid promotion</label></div>}{selected.includes('instagram') && <div className="publishing-platform-settings"><div className="platform-panel-heading"><b><Instagram size={14}/> Instagram</b><span>Reel options</span></div><label className="field-label">Reel type<select value={instagramReelType} onChange={e => setInstagramReelType(e.target.value)}><option value="normal">Normal Reel</option><option value="trial">Trial Reel</option></select></label><label className="settings-toggle"><input type="checkbox" checked={instagramShareToFeed} onChange={e => setInstagramShareToFeed(e.target.checked)}/> Also share to feed</label>{instagramReelType === 'trial' && <label className="field-label">Trial Reel graduation<select value={instagramGraduationStrategy} onChange={e => setInstagramGraduationStrategy(e.target.value)}><option value="manual">I'll decide manually</option><option value="automatic">Automatically graduate if it performs well</option></select></label>}</div>}{selected.includes('facebook') && <div className="publishing-platform-settings"><div className="platform-panel-heading"><b><Facebook size={14}/> Facebook</b><span>Destination</span></div><p className="settings-help-copy">Choose from your connected Facebook Pages when reviewing destinations. Page selection remains tied to your connected channel.</p></div>}</div><button className="button button-primary full-button" onClick={publishSelectedChannels} disabled={publishing || processingVideo || !file || !selected.length}>{publishing ? 'Publishing…' : 'Publish selected channels'} <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('accounts')}>Manage channels</button>{publishMessage && <div className="inline-notice publish-feedback" role="status">{publishMessage}</div>}{publishedUrl && <a className="text-button published-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}<small className="publish-disclaimer">Only selected channels with connected accounts are attempted. Instagram publishes as a Reel; Facebook publishes as a Page Reel. Review each platform's result above.</small></section></aside></div>
   </div>;
 }
 
@@ -903,11 +950,60 @@ function TermsAndStorage() {
 function Settings({ user }) {
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.user_name || (user?.email ? user.email.split('@')[0] : 'PostCircuit user');
   const avatarText = displayName.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+  const [defaults, setDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
+  const [loadingDefaults, setLoadingDefaults] = useState(true);
+  const [savingDefaults, setSavingDefaults] = useState(false);
+  const [defaultsMessage, setDefaultsMessage] = useState('');
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('publishing_preferences').select('defaults').eq('user_id', user.id).maybeSingle();
+        if (error) throw error;
+        if (active && data?.defaults) setDefaults({ ...DEFAULT_PUBLISHING_SETTINGS, ...data.defaults });
+      } catch (error) {
+        if (active) setDefaultsMessage('Publishing preferences storage is not configured yet. Ask the workspace administrator to create the publishing_preferences table and user-scoped RLS policies.');
+      } finally { if (active) setLoadingDefaults(false); }
+    })();
+    return () => { active = false; };
+  }, [user?.id]);
+  const updateDefault = (key, value) => setDefaults(current => ({ ...current, [key]: value }));
+  const saveDefaults = async () => {
+    setSavingDefaults(true); setDefaultsMessage('');
+    try {
+      const { error } = await supabase.from('publishing_preferences').upsert({ user_id: user.id, defaults }, { onConflict: 'user_id' });
+      if (error) throw error;
+      setDefaultsMessage('Your publishing defaults have been saved. New posts will start with these settings.');
+    } catch (error) {
+      setDefaultsMessage(error.message || 'Could not save publishing defaults.');
+    } finally { setSavingDefaults(false); }
+  };
   return <div className="page-content settings-page">
     <div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="accent-dot">.</span></h1><p>Your profile and account controls.</p></div><span className="draft-pill"><span/> SIGNED IN</span></div>
     <section className="panel profile-settings-card">
       <div className="profile-settings-head"><div className="profile-large-avatar">{avatarText || 'U'}</div><div><span className="eyebrow">WORKSPACE PROFILE</span><h2>{displayName}</h2><p>{user?.email || 'No email available'}</p></div><span className="connected-label"><i/> ACCOUNT ACTIVE</span></div>
       <div className="profile-detail-grid"><div><span>WORKSPACE</span><b>Personal workspace</b></div><div><span>ACCOUNT EMAIL</span><b>{user?.email || 'Not available'}</b></div><div><span>AUTHENTICATION</span><b>{user?.app_metadata?.provider === 'google' ? 'Google sign-in' : 'Secure sign-in active'}</b></div><div><span>PROFILE STATUS</span><b>{user?.id ? 'Connected' : 'Not available'}</b></div></div>
+    </section>
+    <section className="panel publishing-defaults-card">
+      <div className="panel-heading"><div><span className="eyebrow">NEW POST DEFAULTS</span><h2>Publishing defaults</h2><p>Applied to new posts. You can still change any setting in the composer.</p></div><span className="settings-muted-label">PER ACCOUNT</span></div>
+      {loadingDefaults ? <p className="settings-help-copy">Loading your saved preferences…</p> : <>
+        <div className="publishing-defaults-grid">
+          <div className="publishing-default-platform"><div className="platform-panel-heading"><b><Youtube size={15}/> YouTube</b></div>
+            <label className="field-label">Default visibility<select value={defaults.youtube_visibility} onChange={e => updateDefault('youtube_visibility', e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>
+            <label className="settings-toggle"><input type="checkbox" checked={defaults.youtube_made_for_kids} onChange={e => updateDefault('youtube_made_for_kids', e.target.checked)}/> Made for kids</label>
+            <label className="settings-toggle"><input type="checkbox" checked={defaults.youtube_contains_synthetic_media} onChange={e => updateDefault('youtube_contains_synthetic_media', e.target.checked)}/> Contains realistic altered or synthetic content</label>
+            <label className="settings-toggle"><input type="checkbox" checked={defaults.youtube_paid_promotion} onChange={e => updateDefault('youtube_paid_promotion', e.target.checked)}/> Includes paid promotion</label>
+          </div>
+          <div className="publishing-default-platform"><div className="platform-panel-heading"><b><Instagram size={15}/> Instagram</b></div>
+            <label className="field-label">Default Reel type<select value={defaults.instagram_reel_type} onChange={e => updateDefault('instagram_reel_type', e.target.value)}><option value="normal">Normal Reel</option><option value="trial">Trial Reel</option></select></label>
+            <label className="settings-toggle"><input type="checkbox" checked={defaults.instagram_share_to_feed} onChange={e => updateDefault('instagram_share_to_feed', e.target.checked)}/> Share to feed</label>
+            <label className="field-label">Trial graduation preference<select value={defaults.instagram_graduation_strategy} onChange={e => updateDefault('instagram_graduation_strategy', e.target.value)}><option value="manual">Manual decision</option><option value="automatic">Automatic if performance is strong</option></select></label>
+          </div>
+          <div className="publishing-default-platform"><div className="platform-panel-heading"><b><Facebook size={15}/> Facebook</b></div><p className="settings-help-copy">Facebook destinations are chosen from the Pages connected to your account for each post.</p></div>
+        </div>
+        <div className="publishing-defaults-actions"><span className="settings-help-copy">These preferences are saved to your account, not just this browser.</span><button className="button button-primary" onClick={saveDefaults} disabled={savingDefaults || !user?.id}>{savingDefaults ? 'Saving…' : 'Save publishing defaults'}</button></div>
+      </>}
+      {defaultsMessage && <div className="inline-notice publish-feedback" role="status">{defaultsMessage}</div>}
     </section>
     <div className="settings-lower-grid">
       <section className="panel settings-info-card"><div className="settings-card-icon"><ShieldCheck size={18}/></div><h3>Security & privacy</h3><p>Your PostCircuit session is authenticated. Connected platform permissions are managed separately under Channels.</p><span className="connected-label"><i/> SESSION ACTIVE</span></section>
