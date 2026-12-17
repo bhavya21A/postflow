@@ -456,6 +456,7 @@ function CreatePost({ setPage, userId }) {
     if (!next) return;
     if (!next.type.startsWith('video/')) { alert('Please choose a video file.'); return; }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+    e.target.value = '';
     setFile(next); setProcessedFile(null); setAdaptMode('original'); setRotation(0);
     setUploadedMediaId(''); setPreviewUrl(URL.createObjectURL(next));
     saveDraftVideo(draftKey, next).catch(error => console.error('Could not save the selected video:', error));
@@ -555,7 +556,10 @@ function CreatePost({ setPage, userId }) {
     <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="accent-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> AUTO-SAVED DRAFT</span></div>
     <div className="composer-layout"><div className="composer-main">
       <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
-        <label className={`upload-zone ${file ? 'has-file' : ''}`}>{file ? <><div className="file-symbol"><FileVideo2 size={24}/></div><div className="file-details"><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Saved on this device</small></div><span className="replace-file">Replace</span></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Drop your video here</b><span>or <u>browse files</u> from your device</span><small>Video files only · Upload limits will be checked when storage is configured</small></>}<input type="file" accept="video/*" onChange={onFile}/></label>
+        <div className={`upload-zone ${file ? 'has-file' : 'empty-upload-zone'}`}>
+          <input id="post-video-input" className="video-file-input" type="file" accept="video/*" onChange={onFile}/>
+          {file ? <><div className="file-symbol"><FileVideo2 size={23}/></div><div className="file-details"><b title={file.name}>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Ready to publish</small></div><label className="replace-file" htmlFor="post-video-input"><FileUp size={13}/> Replace video</label></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Choose a video to get started</b><span>MP4, MOV and other supported video files</span><label className="choose-video-button" htmlFor="post-video-input"><FolderOpen size={14}/> Browse files</label><small>Choose a video from your device. You can replace it anytime.</small></>}
+        </div>
         {previewUrl && <video className="local-video" src={previewUrl} controls/>}
         {processedPreviewUrl && <div className="processed-preview"><div><b>ADAPTED PREVIEW</b><span>Separate publishing copy</span></div><video className="local-video" src={processedPreviewUrl} controls/></div>}
         {videoInfo && <div className="video-editor">
