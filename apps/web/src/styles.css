@@ -695,3 +695,11 @@
   .topbar-menu-button { display:grid; }
   .topbar { padding-left:14px; }
 }
+
+
+/* Sidebar interaction fix: one desktop control, mobile drawer remains renderable */
+.topbar-menu-button { display:none; }
+@media (max-width:780px) {
+  .sidebar { display:flex; }
+  .topbar-menu-button { display:grid; }
+}
