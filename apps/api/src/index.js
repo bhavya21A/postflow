@@ -601,7 +601,17 @@ async function apiPublishInstagramReel(request, env, cors) {
     const videoUrl = await signedMediaUrl(media.id, media.size_bytes, env, request);
     const base = metaGraphBase(env);
     const createUrl = new URL(base + '/' + encodeURIComponent(account.provider_account_id) + '/media');
-    createUrl.search = new URLSearchParams({ media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: input.share_to_feed === false ? 'false' : 'true', access_token: accessToken }).toString();
+    const isTrialReel = input.reel_type === 'trial';
+    const containerParams = {
+      media_type: 'REELS',
+      video_url: videoUrl,
+      caption,
+      access_token: accessToken,
+      ...(isTrialReel
+        ? { trial_params: JSON.stringify({ graduation_strategy: 'MANUAL' }) }
+        : { share_to_feed: input.share_to_feed === false ? 'false' : 'true' }),
+    };
+    createUrl.search = new URLSearchParams(containerParams).toString();
     const container = await metaRequest(createUrl.toString(), { method: 'POST' });
     if (!container.id) throw new Error('instagram_container_create_failed');
     let ready = false;
