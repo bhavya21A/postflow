@@ -1006,13 +1006,15 @@ export default function App() {
       // Restore that destination when the existing Supabase session is present.
       // This is a deliberate callback route, not a normal visit that bypasses welcome.
       const returnParams = new URLSearchParams(window.location.search);
-      const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+      const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms', 'channel-instagram', 'channel-youtube', 'channel-facebook'];
       const requestedPage = returnParams.get('page');
       if (data.session?.user && validPages.includes(requestedPage)) {
         setPage(requestedPage);
+        if (requestedPage.startsWith('channel-')) setFocusChannel(requestedPage.replace('channel-', ''));
       } else if (data.session?.user) {
         const savedPage = window.localStorage.getItem('postcircuit:last-page:' + data.session.user.id);
         setPage(validPages.includes(savedPage) ? savedPage : 'overview');
+        if (savedPage?.startsWith('channel-')) setFocusChannel(savedPage.replace('channel-', ''));
       }
       setAuthLoading(false);
     });
@@ -1023,11 +1025,12 @@ export default function App() {
       // Restore Channels for any valid session event, including INITIAL_SESSION
       // after a full-page return from Google's consent screen.
       const returnParams = new URLSearchParams(window.location.search);
-      const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+      const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms', 'channel-instagram', 'channel-youtube', 'channel-facebook'];
       const requestedPage = returnParams.get('page');
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
         if (validPages.includes(requestedPage)) {
           setPage(requestedPage);
+          if (requestedPage.startsWith('channel-')) setFocusChannel(requestedPage.replace('channel-', ''));
         } else {
           const savedPage = window.localStorage.getItem('postcircuit:last-page:' + session.user.id);
           setPage(validPages.includes(savedPage) ? savedPage : 'overview');
