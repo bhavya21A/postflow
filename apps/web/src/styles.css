@@ -766,3 +766,83 @@
   .publishing-defaults-actions .button { width: 100%; }
   .publishing-settings-heading { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Per-publish Instagram Reel type choice */
+.publish-choice-backdrop {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 4, 9, .78);
+  backdrop-filter: blur(8px);
+}
+.publish-choice-modal {
+  position: relative;
+  width: min(100%, 430px);
+  padding: 27px;
+  border: 1px solid #443650;
+  border-radius: 17px;
+  background: #17121f;
+  box-shadow: 0 24px 90px #0009;
+}
+.publish-choice-modal > .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c7a5e7;
+}
+.publish-choice-modal h3 {
+  margin: 13px 28px 8px 0;
+  color: #f5effa;
+  font-size: 21px;
+  line-height: 1.2;
+}
+.publish-choice-modal > p {
+  margin: 0 0 19px;
+  color: #a99eb2;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.publish-choice-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid #40354a;
+  border-radius: 9px;
+  background: #211a2b;
+  color: #cfc4d8;
+  cursor: pointer;
+}
+.publish-choice-options { display: grid; gap: 9px; }
+.publish-choice-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #40354b;
+  border-radius: 11px;
+  background: #211a2a;
+  color: #eee6f4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, transform .18s;
+}
+.publish-choice-option:hover { border-color: #a98acb; background: #2a2035; transform: translateY(-1px); }
+.publish-choice-option.trial-choice { border-color: #6e4b83; background: #281d32; }
+.publish-choice-option span { display: grid; gap: 4px; }
+.publish-choice-option b { font-size: 12px; }
+.publish-choice-option small { color: #a99eb2; font-size: 10px; line-height: 1.4; }
+.publish-choice-option > svg { flex: 0 0 auto; color: #c9a5e5; }
+.publish-choice-cancel { margin-top: 14px; }
+@media(max-width:480px) {
+  .publish-choice-modal { padding: 22px 18px; }
+}
