@@ -348,3 +348,106 @@
     position: static;
   }
 }
+
+
+/* Composer layout correction: put the media stage across the top, then edit below. */
+@media (min-width: 1100px) {
+  .composer-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+    align-items: start;
+    gap: 16px;
+  }
+  .composer-main {
+    grid-template-columns: minmax(230px, .78fr) minmax(0, 1.22fr);
+    align-items: start;
+    gap: 14px;
+  }
+  .composer-main > .composer-section:first-child {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(230px, .72fr) minmax(260px, 1.28fr);
+    align-items: start;
+    column-gap: 16px;
+  }
+  .composer-main > .composer-section:first-child > .section-title,
+  .composer-main > .composer-section:first-child > .processed-preview,
+  .composer-main > .composer-section:first-child > .video-editor,
+  .composer-main > .composer-section:first-child > .video-analysis {
+    grid-column: 1 / -1;
+  }
+  .composer-main > .composer-section:first-child > .upload-zone {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 112px;
+  }
+  .composer-main > .composer-section:first-child > .local-video {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    height: 190px;
+    max-height: 190px;
+    margin-top: 0;
+    object-fit: contain;
+  }
+  .composer-main > .composer-section:first-child > .video-analysis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 12px;
+  }
+  .composer-main > .composer-section:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .composer-main > .composer-section:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .composer-aside {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+    display: grid;
+    gap: 12px;
+  }
+  .composer-section {
+    min-width: 0;
+    padding: 16px;
+  }
+  .composer-section .section-title {
+    margin-bottom: 12px;
+  }
+  .composer-main > .composer-section:first-child .video-editor {
+    margin-top: 12px;
+  }
+  .composer-main > .composer-section:first-child .video-editor-actions {
+    margin-top: 10px;
+  }
+  .composer-main > .composer-section:first-child .video-analysis > div {
+    min-width: 0;
+    padding: 10px;
+  }
+  .publish-panel {
+    padding: 15px;
+  }
+}
+@media (max-width: 1099px) {
+  .composer-layout,
+  .composer-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composer-main > .composer-section:first-child {
+    display: block;
+  }
+  .composer-aside {
+    position: static;
+  }
+}
+@media (max-width: 780px) {
+  .preview-panel {
+    display: block;
+  }
+  .preview-panel .phone-frame {
+    width: min(210px, 100%);
+  }
+}
