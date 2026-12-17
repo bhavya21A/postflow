@@ -704,12 +704,42 @@ function CreatePost({ setPage, userId }) {
   </div>;
 }
 
-function Accounts({ setPage, focusPlatform }) {
+function Accounts({ setPage, focusPlatform, user }) {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState('');
   const [message, setMessage] = useState('');
+  const [channelDefaults, setChannelDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
+  const [loadingChannelDefaults, setLoadingChannelDefaults] = useState(true);
+  const [savingChannelDefaults, setSavingChannelDefaults] = useState(false);
+  const [channelSettingsMessage, setChannelSettingsMessage] = useState('');
   const apiBase = import.meta.env.VITE_API_URL || 'https://postflow-api.bhavya-studio.workers.dev';
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('publishing_preferences').select('defaults').eq('user_id', user.id).maybeSingle();
+        if (error) throw error;
+        if (active && data?.defaults) setChannelDefaults({ ...DEFAULT_PUBLISHING_SETTINGS, ...data.defaults });
+      } catch (error) {
+        if (active) setChannelSettingsMessage('Could not load saved channel settings. Please try again.');
+      } finally { if (active) setLoadingChannelDefaults(false); }
+    })();
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const updateChannelDefault = (key, value) => setChannelDefaults(current => ({ ...current, [key]: value }));
+  const saveChannelDefaults = async () => {
+    setSavingChannelDefaults(true); setChannelSettingsMessage('');
+    try {
+      const { error } = await supabase.from('publishing_preferences').upsert({ user_id: user.id, defaults: channelDefaults }, { onConflict: 'user_id' });
+      if (error) throw error;
+      setChannelSettingsMessage('Channel settings saved. They will be used for new posts.');
+    } catch (error) {
+      setChannelSettingsMessage(error.message || 'Could not save channel settings.');
+    } finally { setSavingChannelDefaults(false); }
+  };
   const connectionMessages = {
     instagram_connected: 'Your Instagram Professional account is connected.',
     instagram_denied: 'Instagram authorization was cancelled.',
@@ -845,6 +875,26 @@ function Accounts({ setPage, focusPlatform }) {
       </section>;
     })}</div>
     {loading && <div className="inline-notice wide-notice">Checking your connected channels…</div>}
+    {focusPlatform && <section className="panel publishing-defaults-card channel-settings-card">
+      <div className="panel-heading"><div><span className="eyebrow">CHANNEL PREFERENCES</span><h2>{focusPlatform === 'youtube' ? 'YouTube settings' : focusPlatform === 'instagram' ? 'Instagram settings' : 'Facebook settings'}</h2><p>Saved defaults for this channel. You can override applicable options when preparing an individual post.</p></div><span className="settings-muted-label">PER ACCOUNT</span></div>
+      {loadingChannelDefaults ? <p className="settings-help-copy">Loading your saved preferences…</p> : <>
+        {focusPlatform === 'youtube' && <div className="publishing-default-platform channel-settings-fields">
+          <label className="field-label">Default visibility<select value={channelDefaults.youtube_visibility} onChange={e => updateChannelDefault('youtube_visibility', e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>
+          <label className="settings-toggle"><input type="checkbox" checked={channelDefaults.youtube_made_for_kids} onChange={e => updateChannelDefault('youtube_made_for_kids', e.target.checked)}/> Made for kids</label>
+          <label className="field-label">Realistic altered or synthetic content<select value={channelDefaults.youtube_synthetic_media_mode} onChange={e => updateChannelDefault('youtube_synthetic_media_mode', e.target.value)}><option value="ask">Ask me when relevant</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+          <label className="settings-toggle"><input type="checkbox" checked={channelDefaults.youtube_paid_promotion} onChange={e => updateChannelDefault('youtube_paid_promotion', e.target.checked)}/> Includes paid promotion</label>
+        </div>}
+        {focusPlatform === 'instagram' && <div className="publishing-default-platform channel-settings-fields">
+          <label className="settings-toggle"><input type="checkbox" checked={channelDefaults.instagram_share_to_feed} onChange={e => updateChannelDefault('instagram_share_to_feed', e.target.checked)}/> Share Reels to feed by default</label>
+          <p className="settings-help-copy">You'll choose Normal Reel or Trial Reel each time you publish to Instagram.</p>
+        </div>}
+        {focusPlatform === 'facebook' && <div className="publishing-default-platform channel-settings-fields">
+          <p className="settings-help-copy">Choose the connected Facebook Page for each post in the composer. Page destinations are not saved as a single default.</p>
+        </div>}
+        {focusPlatform !== 'facebook' && <div className="publishing-defaults-actions"><span className="settings-help-copy">These preferences are saved to your account.</span><button className="button button-primary" onClick={saveChannelDefaults} disabled={savingChannelDefaults || !user?.id}>{savingChannelDefaults ? 'Saving…' : 'Save channel settings'}</button></div>}
+      </>}
+      {channelSettingsMessage && <div className="inline-notice publish-feedback" role="status">{channelSettingsMessage}</div>}
+    </section>}
     <section className="panel account-help"><div><span className="eyebrow">BEFORE YOU CONNECT</span><h2>Keep your accounts in your control.</h2><p>PostCircuit requests the permissions needed to publish and read basic channel details. You authorize directly with Google and can revoke access later.</p></div><div className="security-points"><span><Check size={15}/> Separate account connections</span><span><Check size={15}/> Encrypted tokens on the server</span><span><Check size={15}/> Your platform passwords are never shared with PostCircuit</span></div></section>
   </div>;
 }
@@ -976,59 +1026,11 @@ function TermsAndStorage() {
 function Settings({ user }) {
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.user_name || (user?.email ? user.email.split('@')[0] : 'PostCircuit user');
   const avatarText = displayName.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
-  const [defaults, setDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
-  const [loadingDefaults, setLoadingDefaults] = useState(true);
-  const [savingDefaults, setSavingDefaults] = useState(false);
-  const [defaultsMessage, setDefaultsMessage] = useState('');
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const { data, error } = await supabase.from('publishing_preferences').select('defaults').eq('user_id', user.id).maybeSingle();
-        if (error) throw error;
-        if (active && data?.defaults) setDefaults({ ...DEFAULT_PUBLISHING_SETTINGS, ...data.defaults });
-      } catch (error) {
-        if (active) setDefaultsMessage('Publishing preferences storage is not configured yet. Ask the workspace administrator to create the publishing_preferences table and user-scoped RLS policies.');
-      } finally { if (active) setLoadingDefaults(false); }
-    })();
-    return () => { active = false; };
-  }, [user?.id]);
-  const updateDefault = (key, value) => setDefaults(current => ({ ...current, [key]: value }));
-  const saveDefaults = async () => {
-    setSavingDefaults(true); setDefaultsMessage('');
-    try {
-      const { error } = await supabase.from('publishing_preferences').upsert({ user_id: user.id, defaults }, { onConflict: 'user_id' });
-      if (error) throw error;
-      setDefaultsMessage('Your publishing defaults have been saved. New posts will start with these settings.');
-    } catch (error) {
-      setDefaultsMessage(error.message || 'Could not save publishing defaults.');
-    } finally { setSavingDefaults(false); }
-  };
   return <div className="page-content settings-page">
     <div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Workspace settings<span className="accent-dot">.</span></h1><p>Your profile and account controls.</p></div><span className="draft-pill"><span/> SIGNED IN</span></div>
     <section className="panel profile-settings-card">
       <div className="profile-settings-head"><div className="profile-large-avatar">{avatarText || 'U'}</div><div><span className="eyebrow">WORKSPACE PROFILE</span><h2>{displayName}</h2><p>{user?.email || 'No email available'}</p></div><span className="connected-label"><i/> ACCOUNT ACTIVE</span></div>
       <div className="profile-detail-grid"><div><span>WORKSPACE</span><b>Personal workspace</b></div><div><span>ACCOUNT EMAIL</span><b>{user?.email || 'Not available'}</b></div><div><span>AUTHENTICATION</span><b>{user?.app_metadata?.provider === 'google' ? 'Google sign-in' : 'Secure sign-in active'}</b></div><div><span>PROFILE STATUS</span><b>{user?.id ? 'Connected' : 'Not available'}</b></div></div>
-    </section>
-    <section className="panel publishing-defaults-card">
-      <div className="panel-heading"><div><span className="eyebrow">NEW POST DEFAULTS</span><h2>Publishing defaults</h2><p>Applied to new posts. You can still change any setting in the composer.</p></div><span className="settings-muted-label">PER ACCOUNT</span></div>
-      {loadingDefaults ? <p className="settings-help-copy">Loading your saved preferences…</p> : <>
-        <div className="publishing-defaults-grid">
-          <div className="publishing-default-platform"><div className="platform-panel-heading"><b><Youtube size={15}/> YouTube</b></div>
-            <label className="field-label">Default visibility<select value={defaults.youtube_visibility} onChange={e => updateDefault('youtube_visibility', e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>
-            <label className="settings-toggle"><input type="checkbox" checked={defaults.youtube_made_for_kids} onChange={e => updateDefault('youtube_made_for_kids', e.target.checked)}/> Made for kids</label>
-            <label className="field-label">Realistic altered or synthetic content<select value={defaults.youtube_synthetic_media_mode} onChange={e => updateDefault('youtube_synthetic_media_mode', e.target.value)}><option value="ask">Ask me when relevant</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-            <label className="settings-toggle"><input type="checkbox" checked={defaults.youtube_paid_promotion} onChange={e => updateDefault('youtube_paid_promotion', e.target.checked)}/> Includes paid promotion</label>
-          </div>
-          <div className="publishing-default-platform"><div className="platform-panel-heading"><b><Instagram size={15}/> Instagram</b></div>
-            <label className="field-label">Default Reel type<select value={defaults.instagram_reel_type} onChange={e => updateDefault('instagram_reel_type', e.target.value)}><option value="normal">Normal Reel</option><option value="trial">Trial Reel</option></select></label>
-            <label className="settings-toggle"><input type="checkbox" checked={defaults.instagram_share_to_feed} onChange={e => updateDefault('instagram_share_to_feed', e.target.checked)}/> Share to feed</label>
-            <label className="field-label">Trial graduation preference<select value={defaults.instagram_graduation_strategy} onChange={e => updateDefault('instagram_graduation_strategy', e.target.value)}><option value="manual">Manual decision</option><option value="automatic">Automatic if performance is strong</option></select></label>
-          </div>
-        </div>
-        <div className="publishing-defaults-actions"><span className="settings-help-copy">These preferences are saved to your account, not just this browser.</span><button className="button button-primary" onClick={saveDefaults} disabled={savingDefaults || !user?.id}>{savingDefaults ? 'Saving…' : 'Save publishing defaults'}</button></div>
-      </>}
-      {defaultsMessage && <div className="inline-notice publish-feedback" role="status">{defaultsMessage}</div>}
     </section>
     <div className="settings-lower-grid">
       <section className="panel settings-info-card"><div className="settings-card-icon"><ShieldCheck size={18}/></div><h3>Security & privacy</h3><p>Your PostCircuit session is authenticated. Connected platform permissions are managed separately under Channels.</p><span className="connected-label"><i/> SESSION ACTIVE</span></section>
@@ -1231,5 +1233,5 @@ export default function App() {
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
