@@ -462,7 +462,7 @@ function CreatePost({ setPage, userId }) {
   }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file]);
 
   const requestPublish = () => {
-    if (selected.includes('instagram')) {
+    if (selected.length === 1 && selected[0] === 'instagram') {
       setShowInstagramReelPrompt(true);
       return;
     }
