@@ -458,7 +458,7 @@ function CreatePost({ setPage, userId }) {
     } catch (error) {
       console.error('Could not save the composer draft:', error);
     }
-  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeContainsSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file]);
+  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file]);
 
   const publishSelectedChannels = async () => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
