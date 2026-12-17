@@ -736,3 +736,33 @@
   .sidebar-collapse-button { display:none; }
   .app-shell { display:block; }
 }
+
+
+/* Publishing defaults and per-post platform controls */
+.publishing-defaults-card { padding: 22px; margin-top: 18px; }
+.publishing-defaults-card .panel-heading { align-items: flex-start; }
+.publishing-defaults-card .panel-heading h2 { margin: 5px 0 4px; }
+.publishing-defaults-card .panel-heading p { color: #9c93a8; font-size: 11px; margin: 0; }
+.publishing-defaults-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+.publishing-default-platform { min-width: 0; padding: 15px; border: 1px solid #342b45; border-radius: 11px; background: #120f1b; }
+.publishing-default-platform .platform-panel-heading { margin-bottom: 12px; }
+.publishing-defaults-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 15px; border-top: 1px solid #30283e; }
+.settings-help-copy { color: #948b9f; font-size: 10px; line-height: 1.55; }
+.settings-toggle { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; color: #c7bfce; font-size: 10px; line-height: 1.45; cursor: pointer; }
+.settings-toggle input { accent-color: #a88ce0; margin: 1px 0 0; flex: 0 0 auto; }
+.publishing-settings-group { display: grid; gap: 11px; margin: 14px 0; padding: 13px; border: 1px solid #342b45; border-radius: 10px; background: #120f1b; }
+.publishing-settings-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; }
+.publishing-settings-heading b { color: #eee7f7; font-size: 11px; }
+.publishing-settings-heading span { color: #91889c; font-size: 9px; }
+.publishing-platform-settings { min-width: 0; padding-top: 10px; border-top: 1px solid #30283e; }
+.publishing-platform-settings .platform-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.publishing-platform-settings .platform-panel-heading b { display: inline-flex; align-items: center; gap: 6px; color: #e5ddef; font-size: 10px; }
+.publishing-platform-settings .platform-panel-heading span { color: #8f869b; font-size: 9px; }
+.publishing-platform-settings .field-label { margin: 9px 0; }
+@media(max-width:780px) {
+  .publishing-defaults-grid { grid-template-columns: 1fr; }
+  .publishing-defaults-card { padding: 15px; }
+  .publishing-defaults-actions { align-items: stretch; }
+  .publishing-defaults-actions .button { width: 100%; }
+  .publishing-settings-heading { align-items: flex-start; flex-direction: column; }
+}
