@@ -1025,7 +1025,6 @@ function Settings({ user }) {
             <label className="settings-toggle"><input type="checkbox" checked={defaults.instagram_share_to_feed} onChange={e => updateDefault('instagram_share_to_feed', e.target.checked)}/> Share to feed</label>
             <label className="field-label">Trial graduation preference<select value={defaults.instagram_graduation_strategy} onChange={e => updateDefault('instagram_graduation_strategy', e.target.value)}><option value="manual">Manual decision</option><option value="automatic">Automatic if performance is strong</option></select></label>
           </div>
-          <div className="publishing-default-platform"><div className="platform-panel-heading"><b><Facebook size={15}/> Facebook</b></div><p className="settings-help-copy">Facebook destinations are chosen from the Pages connected to your account for each post.</p></div>
         </div>
         <div className="publishing-defaults-actions"><span className="settings-help-copy">These preferences are saved to your account, not just this browser.</span><button className="button button-primary" onClick={saveDefaults} disabled={savingDefaults || !user?.id}>{savingDefaults ? 'Saving…' : 'Save publishing defaults'}</button></div>
       </>}
