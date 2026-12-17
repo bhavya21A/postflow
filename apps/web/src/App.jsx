@@ -58,20 +58,21 @@ function Landing({ onEnter, busy, configError }) {
   </main>;
 }
 
-function Sidebar({ page, setPage, user, onSignOut }) {
-  return <aside className="sidebar">
+function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose }) {
+  return <><div className={`sidebar-backdrop ${collapsed ? "" : "visible"}`} onClick={onClose}/><aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+    <button className="sidebar-collapse-button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Menu size={17}/></button>
     <div className="sidebar-brand"><Brand/><span className="workspace-tag">WORKSPACE</span></div>
     <div className="workspace-switch"><div className="workspace-avatar">B</div><div><b>My workspace</b><small>Personal space</small></div><ChevronDown size={15}/></div>
     <div className="nav-caption">WORKSPACE</div>
     <div className="nav-list">{navItems.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id === 'create' && <kbd>⌘ K</kbd>}</button>)}</div>
-    <div className="nav-caption channels-caption">CONNECTED CHANNELS <span className="tiny-plus">+</span></div>
-    {platforms.map(p => <div className="channel-nav" key={p.id}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></div>)}
+    <div className="nav-caption channels-caption">CHANNEL SETTINGS <span className="tiny-plus">+</span></div>
+    {platforms.map(p => <button className={`channel-nav ${page === "channel-" + p.id ? "active" : ""}`} key={p.id} onClick={() => { setPage("channel-" + p.id); onClose(); }} title={p.name + " settings"}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></button>)}
     <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{((user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "U").split(/\s+/).map(part => part[0]).slice(0,2).join('')).toUpperCase()}</div><div className="user-identity"><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || "Your account"}</b><small>{user?.email || "Signed-in account"}</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><LogOut size={15}/></button></div></div>
-  </aside>;
+  </aside></>;
 }
 
-function Topbar({ title, subtitle, onCreate }) {
-  return <header className="topbar"><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button><button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button></div></header>;
+function Topbar({ title, subtitle, onCreate, onMenuToggle }) {
+  return <header className="topbar"><div className="topbar-heading"><button className="topbar-menu-button" onClick={onMenuToggle} aria-label="Toggle sidebar"><Menu size={18}/></button><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button><button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button></div></header>;
 }
 
 function StatCard({ label, value, note, icon: Icon, accent }) {
@@ -630,7 +631,7 @@ function CreatePost({ setPage, userId }) {
   </div>;
 }
 
-function Accounts({ setPage }) {
+function Accounts({ setPage, focusPlatform }) {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState('');
@@ -763,7 +764,7 @@ function Accounts({ setPage }) {
 
   return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="accent-dot">.</span></h1><p>Connect each platform with your own account. Nothing is shared between workspaces.</p></div></div>
     {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
-    <div className="account-grid">{platforms.map(p => {
+    <div className="account-grid">{platforms.filter(p => !focusPlatform || p.id === focusPlatform).map(p => {
       const connected = accounts.find(account => account.platform === p.id && account.status === 'connected');
       return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Sign in with your personal Facebook account. Automatic publishing is available for Pages you manage; personal-profile publishing is not supported by Meta’s current API.'}</p>
         {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Personal login allowed · Page required to publish'}</div>}
@@ -816,7 +817,7 @@ function MediaLibrary({ setPage }) {
   };
   useEffect(() => { load(); }, []);
   const remove = async item => {
-    if (!window.confirm('Delete "' + item.filename + '" from R2 storage? This cannot be undone.')) return;
+    if (!window.confirm('Remove "' + item.filename + '" from your PostCircuit media library? This action cannot be undone.')) return;
     setDeleting(item.id); setError('');
     try {
       const headers = await getHeaders();
@@ -840,7 +841,7 @@ function MediaLibrary({ setPage }) {
     {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
     <div className="media-library-heading"><div><h2>Your videos</h2><p>{media.length} stored video{media.length === 1 ? '' : 's'} in your library</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
     {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading your R2 library…</h3><p>Checking your saved videos and bucket usage.</p></section> :
-      media.length ? <div className="media-library-grid">{media.map(item => <article className="panel media-library-item" key={item.id}><div className="media-file-icon"><FileVideo2 size={23}/></div><div className="media-file-info"><h3 title={item.filename}>{item.filename}</h3><p>{formatBytes(item.size_bytes)} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Upload date unavailable'}</p><span className="media-ready-label"><i/> Stored in R2</span></div><button className="icon-button media-delete" title="Delete video from R2" aria-label={'Delete ' + item.filename} onClick={() => remove(item)} disabled={deleting === item.id}>{deleting === item.id ? '…' : <X size={16}/>}</button></article>)}</div> :
+      media.length ? <div className="media-library-grid">{media.map(item => <article className="panel media-library-item" key={item.id}><div className="media-file-icon"><FileVideo2 size={23}/></div><div className="media-file-info"><h3 title={item.filename}>{item.filename}</h3><p>{formatBytes(item.size_bytes)} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Upload date unavailable'}</p><span className="media-ready-label"><i/> Stored in R2</span></div><button className="icon-button media-delete" title="Remove from media library" aria-label={'Remove ' + item.filename + ' from media library'} onClick={() => remove(item)} disabled={deleting === item.id}>{deleting === item.id ? '…' : <X size={16}/>}</button></article>)}</div> :
       <section className="panel library-empty"><div className="empty-graphic"><Film size={27}/></div><h3>Your media library is empty.</h3><p>Upload a video from Create post. It will appear here once safely stored in R2.</p><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload your first video</button></section>}
   </div>;
 }
@@ -987,6 +988,8 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [signInLoading, setSignInLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [focusChannel, setFocusChannel] = useState('');
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -1071,12 +1074,15 @@ export default function App() {
     if (error) setAuthError(error.message);
     else setPage('landing');
   }
-  const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage' };
-  const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.' };
-  const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms'];
+  const titleMap = { overview: 'Overview', create: 'Create post', library: 'Media library', history: 'Publishing history', accounts: 'Channels', settings: 'Settings', terms: 'Terms & storage', 'channel-instagram': 'Instagram settings', 'channel-youtube': 'YouTube settings', 'channel-facebook': 'Facebook settings' };
+  const subtitles = { overview: 'A clear view of your publishing workspace.', create: 'Prepare one video for all the right places.', library: 'Your private home for video assets.', history: 'Track every platform independently.', accounts: 'Your channels, connected on your terms.', settings: 'Your workspace preferences.', terms: 'Shared storage rules, permissions and deletion.', 'channel-instagram': 'Manage your Instagram connection.', 'channel-youtube': 'Manage your YouTube connection.', 'channel-facebook': 'Manage your Facebook connection.' };
+  const validPages = ['overview', 'create', 'library', 'history', 'accounts', 'settings', 'terms', 'channel-instagram', 'channel-youtube', 'channel-facebook'];
   const go = next => {
     if (!validPages.includes(next)) return;
+    if (next.startsWith("channel-")) setFocusChannel(next.replace("channel-", ""));
+    else if (next === "accounts") setFocusChannel("");
     setPage(next);
+    if (window.innerWidth <= 780) setSidebarCollapsed(false);
     if (user?.id) window.localStorage.setItem('postcircuit:last-page:' + user.id, next);
     // Keep the active workspace page in the URL so a discarded/reloaded tab
     // returns to the same screen instead of silently falling back to Overview.
@@ -1101,5 +1107,5 @@ export default function App() {
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(false)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} onMenuToggle={() => setSidebarCollapsed(v => !v)}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
