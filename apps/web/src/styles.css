@@ -703,3 +703,36 @@
   .sidebar { display:flex; }
   .topbar-menu-button { display:grid; }
 }
+
+
+/* Sidebar brand hierarchy and single navigation control */
+.sidebar-brand {
+  position:relative;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:2px;
+  padding:0 8px 25px;
+}
+.sidebar-brand .brand { min-height:30px; }
+.sidebar-brand .workspace-tag {
+  display:block;
+  margin-left:52px;
+  margin-top:-5px;
+  font-size:8px;
+  line-height:1;
+  letter-spacing:1.35px;
+  color:#91869f;
+}
+.topbar-menu-button { display:none !important; }
+.sidebar-collapse-button { display:grid; }
+@media(max-width:780px) {
+  .sidebar-brand { align-items:flex-start; }
+  .sidebar-brand .workspace-tag { display:block; }
+  /* Keep the sidebar accessible without a second hamburger in the top bar. */
+  .sidebar { position:relative; display:flex; width:100%; flex-basis:100%; min-height:auto; transform:none; box-shadow:none; }
+  .sidebar.collapsed { width:100%; flex-basis:100%; transform:none; }
+  .sidebar-backdrop { display:none !important; }
+  .sidebar-collapse-button { display:none; }
+  .app-shell { display:block; }
+}
