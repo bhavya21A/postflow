@@ -786,7 +786,22 @@ async function apiPublishYouTube(request, env, cors) {
   const title = String(input?.title || '').trim();
   const description = String(input?.description || '').trim();
   const tags = Array.isArray(input?.tags) ? input.tags.map(tag => String(tag).trim()).filter(Boolean).slice(0, 30) : [];
-  const privacyStatus = ['private', 'unlisted', 'public'].includes(input?.privacy_status) ? input.privacy_status : 'private';
+  const privacyStatus = ['private', 'unlisted', 'public'].includes(input?.privacy_status) ? input.privacy_status : 'public';
+  const selfDeclaredMadeForKids = input?.selfDeclaredMadeForKids === true;
+  const syntheticMediaMode = ['ask', 'yes', 'no'].includes(input?.youtubeSyntheticMediaMode)
+    ? input.youtubeSyntheticMediaMode
+    : 'ask';
+  const containsSyntheticMedia = syntheticMediaMode === 'ask' ? null : syntheticMediaMode === 'yes';
+  const hasPaidProductPlacement = input?.paidProductPlacementDetails?.hasPaidProductPlacement === true;
+  const youtubeVideoBody = {
+    snippet: { title, description, tags, categoryId: '22' },
+    status: {
+      privacyStatus,
+      selfDeclaredMadeForKids,
+      ...(containsSyntheticMedia === null ? {} : { containsSyntheticMedia }),
+    },
+    paidProductPlacementDetails: { hasPaidProductPlacement },
+  };
   if (!mediaId || !accountId || !title || title.length > 100 || description.length > 5000) {
     return json({ error: 'invalid_publish_details', message: 'Choose a video and YouTube channel, and provide a title (up to 100 characters) and description (up to 5,000 characters).' }, 400, cors);
   }
@@ -842,7 +857,7 @@ async function apiPublishYouTube(request, env, cors) {
     await insert('publishing_batches', { id: batchId, user_id: user.id, post_id: postId, status: 'processing', idempotency_key: request.headers.get('Idempotency-Key') || crypto.randomUUID() });
     await insert('publishing_jobs', { id: jobId, batch_id: batchId, user_id: user.id, platform_post_id: platformPostId, post_id: postId, connected_account_id: account.id, status: 'uploading' });
 
-    const initResponse = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+    const initResponse = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,paidProductPlacementDetails', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + accessToken,
@@ -850,16 +865,13 @@ async function apiPublishYouTube(request, env, cors) {
         'X-Upload-Content-Type': media.mime_type,
         'X-Upload-Content-Length': String(media.size_bytes),
       },
-      body: JSON.stringify({
-        snippet: { title, description, tags, categoryId: '22' },
-        status: { privacyStatus },
-      }),
+      body: JSON.stringify(youtubeVideoBody),
     });
     if (initResponse.status === 401 && refreshToken) {
       const refreshed = await refreshYouTubeAccessToken(refreshToken, env);
       accessToken = refreshed.access_token;
       await saveCredentials(account.id, accessToken, refreshToken, env);
-      const retryInit = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+      const retryInit = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,paidProductPlacementDetails', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + accessToken,
@@ -867,7 +879,7 @@ async function apiPublishYouTube(request, env, cors) {
           'X-Upload-Content-Type': media.mime_type,
           'X-Upload-Content-Length': String(media.size_bytes),
         },
-        body: JSON.stringify({ snippet: { title, description, tags, categoryId: '22' }, status: { privacyStatus } }),
+        body: JSON.stringify(youtubeVideoBody),
       });
       if (!retryInit.ok) throw new Error('youtube_upload_session_failed');
       const location = retryInit.headers.get('Location');
