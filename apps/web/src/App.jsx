@@ -78,7 +78,7 @@ function Landing({ onEnter, busy, configError }) {
               trigger: '.pc-opening-sequence',
               start: 'top top',
               end: '+=245%',
-              pin: '.pc-opening-stage',
+              pin: true,
               scrub: 1.1,
               anticipatePin: 1,
               invalidateOnRefresh: true,
