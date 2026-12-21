@@ -89,13 +89,13 @@ function Landing({ onEnter, busy, configError }) {
           hero
             .fromTo('.pc-hero-copy', { y: 0, autoAlpha: 1 }, { y: -115, autoAlpha: 0, duration: 0.75 }, 0)
             .fromTo('.pc-opening-center', { scale: 0.78, rotate: -5, y: 70 }, { scale: 1.12, rotate: 0, y: 0, duration: 1.3 }, 0)
-            .fromTo('.pc-orbit-copy', { autoAlpha: 0, y: 35 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.28)
+            .fromTo('.pc-orbit-copy--intro', { autoAlpha: 0, y: 35 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.28)
             .fromTo('.pc-float--left', { x: -260, y: -160, rotate: -22, autoAlpha: 0, scale: 0.68 }, { x: 0, y: 0, rotate: -8, autoAlpha: 1, scale: 1, duration: 1.05 }, 0.32)
             .fromTo('.pc-float--right', { x: 280, y: -125, rotate: 20, autoAlpha: 0, scale: 0.72 }, { x: 0, y: 0, rotate: 7, autoAlpha: 1, scale: 1, duration: 1.05 }, 0.48)
             .fromTo('.pc-float--lower-left', { x: -190, y: 190, rotate: 18, autoAlpha: 0, scale: 0.65 }, { x: 0, y: 0, rotate: 5, autoAlpha: 1, scale: 1, duration: 1.1 }, 0.72)
             .fromTo('.pc-float--lower-right', { x: 220, y: 175, rotate: -16, autoAlpha: 0, scale: 0.7 }, { x: 0, y: 0, rotate: -6, autoAlpha: 1, scale: 1, duration: 1.1 }, 0.9)
             .fromTo('.pc-orbit-stamp', { scale: 0, rotate: -35, autoAlpha: 0 }, { scale: 1, rotate: 0, autoAlpha: 1, duration: 0.5 }, 1.1)
-            .to('.pc-opening-center', { scale: 0.86, x: -230, y: -8, duration: 0.8 }, 1.65)
+            .to('.pc-opening-center', { scale: 0.86, x: () => window.matchMedia('(max-width: 700px)').matches ? -35 : -230, y: -8, duration: 0.8 }, 1.65)
             .to('.pc-float--left', { x: -90, y: 110, rotate: -13, duration: 0.8 }, 1.65)
             .to('.pc-float--right', { x: 90, y: -90, rotate: 12, duration: 0.8 }, 1.65)
             .to('.pc-float--lower-left', { x: -70, y: 90, rotate: 8, duration: 0.8 }, 1.65)
@@ -166,7 +166,10 @@ function Landing({ onEnter, busy, configError }) {
       root.classList.add('pc-motion-ready');
     };
 
-    boot();
+    boot().catch((error) => {
+      console.error('PostCircuit motion runtime could not initialize.', error);
+      root.classList.add('pc-motion-fallback');
+    });
     return () => {
       destroyed = true;
       if (cloudEffect) cloudEffect.destroy();
