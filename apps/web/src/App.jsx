@@ -35,49 +35,68 @@ function Brand({ light = false }) {
 }
 
 function Landing({ onEnter, busy, configError }) {
-  return <main className="landing">
+  return <main className="landing landing-race">
     <nav className="landing-nav wrap">
       <Brand />
-      <div className="landing-links"><a href="#workflow">The workflow</a><a href="#channels">Channels</a><a href="#about">Why PostCircuit</a></div>
+      <div className="landing-links"><a href="#workflow">The workflow</a><a href="#channels">Channels</a><a href="#about">About</a></div>
       <button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button>
     </nav>
-    <section className="hero wrap" id="about">
-      <div className="hero-copy">
-        <div className="eyebrow"><span className="pulse-dot"/> VIDEO PUBLISHING, IN ONE PLACE</div>
-        <h1>Make it once.<br/><em>Move it</em> everywhere<span className="accent-dot">.</span></h1>
-        <p className="hero-sub">A more considered way to publish video across your social channels. Prepare once, tailor each destination, and keep every result in view.</p>
-        <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting…" : "Get started"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
-        <div className="hero-proof"><span className="hero-index">01 — 03</span><span>One upload. Platform-specific publishing.</span></div>
-        {configError && <p role="alert" className="auth-error">{configError}</p>}
-      </div>
-      <div className="hero-visual" aria-label="Preview of the PostCircuit publishing composer">
-        <div className="hero-visual-caption"><span>THE PUBLISHING DESK</span><span>FIG. 01</span></div>
-        <div className="preview-window">
-          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>NEW PUBLISHING SESSION</span><MoreHorizontal size={17}/></div>
-          <div className="composer-preview">
-            <div className="video-art"><div className="art-sun"/><div className="art-hill hill-a"/><div className="art-hill hill-b"/><div className="art-label">A GOOD<br/>STORY<br/>TRAVELS.</div><div className="play-bubble"><Play size={16} fill="currentColor"/></div><span className="duration">00:18</span><div className="video-scanline"/></div>
-            <div className="composer-side"><div className="tiny-label">DESTINATIONS <span>03</span></div><div className="channel-chip"><Instagram size={15}/> Instagram <Check size={13}/></div><div className="channel-chip"><Youtube size={15}/> YouTube <Check size={13}/></div><div className="channel-chip muted"><Facebook size={15}/> Facebook <span>Optional</span></div><div className="side-line"/><div className="tiny-label">PUBLISHING STATUS</div><div className="ready-state"><span/> Ready to review</div></div>
-          </div>
-          <div className="window-footer"><span><span className="footer-live-dot"/> One upload, tailored per channel</span><span className="footer-pill">DRAFT</span></div>
+    <section className="race-hero" id="about">
+      <div className="race-media">
+        <div className="race-fallback" aria-hidden="true">
+          <div className="race-track-grid"/><div className="race-light-trail trail-one"/><div className="race-light-trail trail-two"/>
+          <svg className="race-car-silhouette" viewBox="0 0 1000 420" role="presentation" aria-hidden="true">
+            <defs><linearGradient id="carPaint" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#e9f4b0"/><stop offset=".48" stopColor="#a9c64b"/><stop offset="1" stopColor="#536d27"/></linearGradient><filter id="carGlow"><feGaussianBlur stdDeviation="13"/></filter></defs>
+            <ellipse cx="550" cy="334" rx="360" ry="28" fill="#b9e45a" opacity=".2" filter="url(#carGlow)"/>
+            <g transform="translate(80 22)">
+              <path d="M92 250 L145 198 L282 170 L360 105 Q390 82 447 78 L604 85 Q652 91 704 142 L798 176 L838 224 L820 268 L760 286 L168 286 L105 274Z" fill="url(#carPaint)" stroke="#dff28b" strokeWidth="5"/>
+              <path d="M335 169 L390 106 Q409 94 450 95 L593 101 Q622 105 662 151 L690 173Z" fill="#111812" stroke="#a8bf6a" strokeWidth="5"/>
+              <path d="M400 111 L451 105 L453 166 L350 166Z" fill="#82966a" opacity=".55"/>
+              <path d="M464 105 L588 111 L646 164 L465 166Z" fill="#a2b68b" opacity=".32"/>
+              <path d="M94 240 L19 226 L4 243 L20 261 L108 266Z" fill="#d9f36a"/>
+              <path d="M704 181 L838 208 L862 230 L844 246 L755 239Z" fill="#d9f36a"/>
+              <path d="M115 281 L808 281 L785 300 L171 300Z" fill="#20251b"/>
+              <circle cx="248" cy="281" r="63" fill="#090d0b" stroke="#71814d" strokeWidth="9"/><circle cx="248" cy="281" r="27" fill="#9ba58a"/>
+              <circle cx="690" cy="281" r="63" fill="#090d0b" stroke="#71814d" strokeWidth="9"/><circle cx="690" cy="281" r="27" fill="#9ba58a"/>
+            </g>
+          </svg>
+          <div className="race-fallback-label">MOMENTUM / IN MOTION</div>
         </div>
-        <div className="hero-visual-foot"><span>01 / UPLOAD</span><span>02 / ADAPT</span><span>03 / PUBLISH</span></div>
+        <video className="race-video" autoPlay muted loop playsInline preload="metadata" poster="/media/racing-hero-poster.jpg" onCanPlay={e => e.currentTarget.classList.add("is-playing")}>
+          <source src="/media/racing-hero.mp4" type="video/mp4"/>
+        </video>
+        <div className="race-vignette"/><div className="race-grain"/>
       </div>
-      <div className="hero-background-type" aria-hidden="true">PUBLISH</div>
+      <div className="race-hero-inner wrap">
+        <div className="race-kicker"><span className="race-kicker-line"/> VIDEO PUBLISHING, WITHOUT THE PIT STOPS <span className="race-kicker-index">PC / 001</span></div>
+        <div className="race-copy">
+          <h1>Make it once.<br/><em>Move at speed.</em></h1>
+          <p>One video. Every channel. A single, clear route from upload to published.</p>
+          <div className="race-actions"><button className="button race-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Get started"} <ArrowRight size={17}/></button><span><ShieldCheck size={14}/> Secure Google sign-in</span></div>
+          {configError && <p role="alert" className="auth-error">{configError}</p>}
+        </div>
+        <div className="race-video-meta"><span>01 — 03 / THE PUBLISHING RUN</span><span>UPLOAD <b>↗</b> ADAPT <b>↗</b> PUBLISH</span></div>
+      </div>
+      <a className="race-scroll-cue" href="#workflow"><span>SCROLL TO EXPLORE</span><span className="scroll-cue-line"/></a>
+      <div className="race-frame-number">52° / 04° — POSTCIRCUIT</div>
     </section>
-    <section className="manifesto-band"><div className="wrap"><span>THE POINT ISN'T MORE CONTENT.</span><strong>IT'S LESS FRICTION BETWEEN MAKING IT <i>AND</i> SHARING IT.</strong><span>POSTCIRCUIT / 2026</span></div></section>
-    <section className="landing-bottom wrap" id="workflow">
-      <div className="landing-section-heading"><span className="eyebrow">A SIMPLE, CONNECTED ROUTINE</span><h2>One flow.<br/><em>Three clear steps.</em></h2></div>
-      <div className="workflow-list">
-        <article><span className="workflow-no">01</span><div><h3>Bring your video in.</h3><p>Upload once. Keep your source media together and ready for the channels you choose.</p></div><span className="workflow-arrow">↗</span></article>
-        <article><span className="workflow-no">02</span><div><h3>Make each post fit.</h3><p>Write platform-specific captions and set the publishing details without starting over.</p></div><span className="workflow-arrow">↗</span></article>
-        <article><span className="workflow-no">03</span><div><h3>Publish. Then know.</h3><p>Follow each destination independently and find completed posts in your publishing history.</p></div><span className="workflow-arrow">↗</span></article>
+    <section className="race-manifesto" id="workflow">
+      <div className="race-manifesto-top"><span>THE WORKFLOW / NO. 01</span><span>LESS ADMIN. MORE MOMENTUM.</span></div>
+      <div className="race-flow wrap">
+        <article className="race-step reveal-step"><div className="race-step-visual upload-visual"><div className="visual-crosshair"/><div className="upload-file"><Film size={23}/><span>your-video.mp4</span><small>Original file · Ready</small></div><div className="upload-orbit">01</div></div><div className="race-step-copy"><span>01 / BRING IT IN</span><h2>One upload.<br/><em>Head start.</em></h2><p>Bring your video into one workspace. Keep your source media organised and ready for the channels you choose.</p></div></article>
+        <article className="race-step race-step-reverse reveal-step"><div className="race-step-visual adapt-visual"><div className="adapt-window"><span>CONTENT STUDIO</span><b>Instagram Reel</b><div className="adapt-lines"><i/><i/><i/></div><div className="adapt-tags"><small>#YourStory</small><small>#NewDrop</small><small>#BehindTheScenes</small></div></div><div className="adapt-orbit">02</div></div><div className="race-step-copy"><span>02 / MAKE IT FIT</span><h2>One idea.<br/><em>Every format.</em></h2><p>Shape platform-specific captions and publishing details without rebuilding the post for every destination.</p></div></article>
+        <article className="race-step reveal-step"><div className="race-step-visual publish-visual"><div className="publish-route"><span><Instagram size={18}/> Instagram</span><b>Published <Check size={13}/></b><span><Youtube size={18}/> YouTube</span><b>Published <Check size={13}/></b><span><Facebook size={18}/> Facebook</span><b>Published <Check size={13}/></b></div><div className="publish-orbit">03</div></div><div className="race-step-copy"><span>03 / SEND IT OUT</span><h2>Publish once.<br/><em>Stay in control.</em></h2><p>Publish to the channels you select, then follow each destination's result from one publishing history.</p></div></article>
       </div>
     </section>
-    <section className="channel-strip wrap" id="channels"><div className="channel-strip-heading"><span className="eyebrow">YOUR CHANNELS</span><h3>One desk.<br/>Your whole mix.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
+    <section className="race-channels wrap" id="channels">
+      <div className="race-section-label"><span>THE GRID / 02</span><span>YOUR CHANNELS, CONNECTED</span></div>
+      <div className="race-channels-heading"><h2>Different feeds.<br/><em>One starting line.</em></h2><p>Prepare your video once and choose where it goes. Each channel keeps its own publishing details and result.</p></div>
+      <div className="race-channel-list">{platforms.map((p,i) => <div className="race-channel-row" key={p.id}><span className="race-channel-no">0{i+1}</span><p.icon size={22}/><strong>{p.name}</strong><span>{p.detail}</span><ArrowRight size={17}/></div>)}</div>
+    </section>
+    <section className="race-final-cta"><div className="race-final-mark">PC / FINISH LINE</div><div className="race-final-content"><span>READY WHEN YOU ARE</span><h2>Make the next<br/><em>move count.</em></h2><button className="button race-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Enter your workspace"} <ArrowRight size={17}/></button></div><div className="race-final-streak" aria-hidden="true"/></section>
     <footer className="landing-footer wrap"><Brand/><span className="footer-statement">A clearer route from upload to published.</span><span className="landing-legal"><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 PostCircuit</span></span></footer>
   </main>;
 }
-
 function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose }) {
   return <><div className={`sidebar-backdrop ${collapsed ? "" : "visible"}`} onClick={onClose}/><aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
     <button className="sidebar-collapse-button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Menu size={17}/></button>
