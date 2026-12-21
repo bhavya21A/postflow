@@ -1517,3 +1517,48 @@ html.lenis.lenis-stopped{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .pc-stock-video{display:none}
 }
+
+
+/* The product workflow reads like a release manifest, not a generic feature grid. */
+.pc-process-rail{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0;
+  margin:0 0 55px;
+  border-top:1px solid #17131355;
+  border-bottom:1px solid #17131355;
+}
+.pc-process-rail:before{
+  content:"";
+  position:absolute;
+  left:0;right:0;top:-1px;
+  height:2px;
+  background:linear-gradient(90deg,#b72a30 0 25%,#b72a3055 25% 100%);
+  transform-origin:left;
+}
+.pc-process-step{
+  position:relative;
+  min-height:116px;
+  padding:22px 18px 18px 0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:9px;
+  transition:background .3s ease,padding .3s ease;
+}
+.pc-process-step:not(:first-child){padding-left:20px;border-left:1px solid #17131325}
+.pc-process-step span{color:#b72a30;font:700 8px Manrope;letter-spacing:1.5px}
+.pc-process-step b{color:#171313;font:800 15px Manrope;letter-spacing:-.04em}
+.pc-process-step small{color:#81766d;font-size:10px;line-height:1.4}
+.pc-process-step:hover{background:#d9d0c3;padding-top:26px}
+.pc-process-step:hover b{color:#a7252b}
+@media(max-width:700px){
+  .pc-process-rail{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:38px}
+  .pc-process-step{min-height:100px;padding:16px 12px 14px 0}
+  .pc-process-step:not(:first-child){padding-left:13px}
+  .pc-process-step:nth-child(3){border-left:0;border-top:1px solid #17131325}
+  .pc-process-step:nth-child(4){border-top:1px solid #17131325}
+  .pc-process-step b{font-size:13px}
+  .pc-process-step small{font-size:9px}
+}
