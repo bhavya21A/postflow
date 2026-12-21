@@ -238,18 +238,18 @@ function Landing({ onEnter, busy, configError }) {
         <div className="pc-orbit-stamp">CUT<br/>001</div>
 
         <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" aria-label="Master film footage">
-          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_25fps.mp4" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" autoPlay muted loop playsInline preload="metadata"/>
+          <video className="pc-stock-video" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_25fps.mp4" type="video/mp4"/><source src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_30fps.mp4" type="video/mp4"/></video>
           <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>REPLACE WITH VIDEO</i></div>
           <div className="pc-media-play"><Play size={22} fill="currentColor"/></div>
           <div className="pc-film-edge"><span>PC—001</span><span>24 FPS</span></div>
         </div>
 
         <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" aria-label="Vertical city footage">
-          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_24fps.mp4" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" autoPlay muted loop playsInline preload="metadata"/>
+          <video className="pc-stock-video" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_24fps.mp4" type="video/mp4"/><source src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_30fps.mp4" type="video/mp4"/></video>
           <span className="pc-float-index">A / 9:16</span><b>THE CLOSE-UP</b><small>VERTICAL CUT</small>
         </div>
         <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" aria-label="Behind the scenes production footage">
-          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/34377521/34377521-hd_1080_1920_30fps.mp4" poster="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1200" autoPlay muted loop playsInline preload="metadata"/>
+          <video className="pc-stock-video" poster="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1200" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/34377521/34377521-hd_1080_1920_30fps.mp4" type="video/mp4"/></video>
           <span className="pc-float-index">B / 16:9</span><b>THE WIDE FRAME</b><small>YOUTUBE / LONG-FORM</small>
         </div>
         <div className="pc-float pc-float--lower-left pc-media-placeholder pc-media--detail" data-media-slot="hero-detail-left" aria-label="Film production still">
