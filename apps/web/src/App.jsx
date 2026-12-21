@@ -36,44 +36,45 @@ function Brand({ light = false }) {
 
 function Landing({ onEnter, busy, configError }) {
   return <main className="landing">
-    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#capabilities">Features</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button></nav>
-    <section className="hero wrap hero-motion">
-      <div className="hero-motion-scene" aria-hidden="true"><div className="motion-blob motion-blob-a"/><div className="motion-blob motion-blob-b"/><div className="motion-ring motion-ring-a"/><div className="motion-ring motion-ring-b"/><div className="motion-grain"/><div className="motion-orbit-dot motion-dot-a"/><div className="motion-orbit-dot motion-dot-b"/></div>
+    <nav className="landing-nav wrap">
+      <Brand />
+      <div className="landing-links"><a href="#workflow">The workflow</a><a href="#channels">Channels</a><a href="#about">Why PostCircuit</a></div>
+      <button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button>
+    </nav>
+    <section className="hero wrap" id="about">
       <div className="hero-copy">
-        <div className="eyebrow"><span className="pulse-dot"/> A CREOVIS PRODUCT</div>
-        <div className="eyebrow">YOUR CONTENT, IN MOTION</div>
-        <h1>One video.<br/><em>Everywhere</em><span className="accent-dot">.</span></h1>
-        <p className="hero-sub">The calm, considered way to publish short-form video across your channels. Less tab-hopping. More making.</p>
-        <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting to Google…" : "Continue with Google"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
-        <div className="hero-proof"><div className="proof-avatars"><span>IG</span><span>YT</span><span>f</span></div><span>One workflow, separate platform controls</span></div>{configError && <p role="alert" className="auth-error">{configError}</p>}
+        <div className="eyebrow"><span className="pulse-dot"/> VIDEO PUBLISHING, IN ONE PLACE</div>
+        <h1>Make it once.<br/><em>Move it</em> everywhere<span className="accent-dot">.</span></h1>
+        <p className="hero-sub">A more considered way to publish video across your social channels. Prepare once, tailor each destination, and keep every result in view.</p>
+        <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting…" : "Get started"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
+        <div className="hero-proof"><span className="hero-index">01 — 03</span><span>One upload. Platform-specific publishing.</span></div>
+        {configError && <p role="alert" className="auth-error">{configError}</p>}
       </div>
-      <div className="hero-visual">
-        <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
+      <div className="hero-visual" aria-label="Preview of the PostCircuit publishing composer">
+        <div className="hero-visual-caption"><span>THE PUBLISHING DESK</span><span>FIG. 01</span></div>
         <div className="preview-window">
-          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>POSTCIRCUIT COMPOSER</span><MoreHorizontal size={17}/></div>
+          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>NEW PUBLISHING SESSION</span><MoreHorizontal size={17}/></div>
           <div className="composer-preview">
-            <div className="video-art"><div className="art-sun"/><div className="art-hill hill-a"/><div className="art-hill hill-b"/><div className="art-label">MAKE<br/>ROOM.</div><div className="play-bubble"><Play size={16} fill="currentColor"/></div><span className="duration">00:18</span></div>
-            <div className="composer-side"><div className="tiny-label">PUBLISH TO</div><div className="channel-chip"><Instagram size={15}/> Instagram <Check size={13}/></div><div className="channel-chip"><Youtube size={15}/> YouTube <Check size={13}/></div><div className="channel-chip muted"><Facebook size={15}/> Facebook <span>Optional</span></div><div className="side-line"/><div className="tiny-label">POST STATUS</div><div className="ready-state"><span/> Ready to review</div></div>
+            <div className="video-art"><div className="art-sun"/><div className="art-hill hill-a"/><div className="art-hill hill-b"/><div className="art-label">A GOOD<br/>STORY<br/>TRAVELS.</div><div className="play-bubble"><Play size={16} fill="currentColor"/></div><span className="duration">00:18</span><div className="video-scanline"/></div>
+            <div className="composer-side"><div className="tiny-label">DESTINATIONS <span>03</span></div><div className="channel-chip"><Instagram size={15}/> Instagram <Check size={13}/></div><div className="channel-chip"><Youtube size={15}/> YouTube <Check size={13}/></div><div className="channel-chip muted"><Facebook size={15}/> Facebook <span>Optional</span></div><div className="side-line"/><div className="tiny-label">PUBLISHING STATUS</div><div className="ready-state"><span/> Ready to review</div></div>
           </div>
-          <div className="window-footer"><span><Sparkles size={13}/> One upload, tailored per channel</span><span className="footer-pill">DRAFT</span></div>
+          <div className="window-footer"><span><span className="footer-live-dot"/> One upload, tailored per channel</span><span className="footer-pill">DRAFT</span></div>
         </div>
-        <div className="float-card float-top"><span className="float-icon"><Check size={16}/></span><div><b>One workflow</b><small>Three destinations</small></div></div>
-        <div className="float-card float-bottom"><div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/></div><div><b>Stay in control</b><small>Independent post status</small></div></div>
-        <div className="visual-stamp">PC<br/><span>01 / 03</span></div>
+        <div className="hero-visual-foot"><span>01 / UPLOAD</span><span>02 / ADAPT</span><span>03 / PUBLISH</span></div>
+      </div>
+      <div className="hero-background-type" aria-hidden="true">PUBLISH</div>
+    </section>
+    <section className="manifesto-band"><div className="wrap"><span>THE POINT ISN'T MORE CONTENT.</span><strong>IT'S LESS FRICTION BETWEEN MAKING IT <i>AND</i> SHARING IT.</strong><span>POSTCIRCUIT / 2026</span></div></section>
+    <section className="landing-bottom wrap" id="workflow">
+      <div className="landing-section-heading"><span className="eyebrow">A SIMPLE, CONNECTED ROUTINE</span><h2>One flow.<br/><em>Three clear steps.</em></h2></div>
+      <div className="workflow-list">
+        <article><span className="workflow-no">01</span><div><h3>Bring your video in.</h3><p>Upload once. Keep your source media together and ready for the channels you choose.</p></div><span className="workflow-arrow">↗</span></article>
+        <article><span className="workflow-no">02</span><div><h3>Make each post fit.</h3><p>Write platform-specific captions and set the publishing details without starting over.</p></div><span className="workflow-arrow">↗</span></article>
+        <article><span className="workflow-no">03</span><div><h3>Publish. Then know.</h3><p>Follow each destination independently and find completed posts in your publishing history.</p></div><span className="workflow-arrow">↗</span></article>
       </div>
     </section>
-    <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
-    <section className="pc-capabilities" id="capabilities">
-      <div className="pc-capabilities-head"><div><span className="eyebrow">A WORKFLOW THAT WORKS TOGETHER</span><h2>Less switching.<br/><em>More doing.</em></h2></div><p>Bring the essential parts of video publishing into one considered workspace. Clear steps for creators today, with room for teams to grow.</p></div>
-      <div className="pc-capability-grid">
-        <article className="pc-capability pc-capability-featured"><div className="pc-capability-number">01 / CREATE</div><div className="pc-capability-art pc-art-compose"><div className="pc-compose-card"><div className="pc-compose-preview"><span>YOUR VIDEO</span><i>▶</i></div><div className="pc-compose-lines"><b/><i/><i/></div><div className="pc-compose-dest"><span>IG</span><span>YT</span><span>f</span></div></div></div><h3>One composer. Multiple destinations.</h3><p>Prepare a video once, select your channels and shape each platform's publishing details in one flow.</p></article>
-        <article className="pc-capability"><div className="pc-capability-number">02 / ORGANIZE</div><div className="pc-capability-art pc-art-library"><div className="pc-library-tile tile-a">▶<small>01</small></div><div className="pc-library-tile tile-b">▶<small>02</small></div><div className="pc-library-tile tile-c">▶<small>03</small></div><div className="pc-library-label">YOUR MEDIA, IN ONE PLACE</div></div><h3>A home for your videos.</h3><p>Keep uploaded media together in your library, ready to use in your next publishing session.</p></article>
-        <article className="pc-capability"><div className="pc-capability-number">03 / TRACK</div><div className="pc-capability-art pc-art-status"><div className="pc-status-line"><span>Instagram</span><b>Published</b></div><div className="pc-status-line"><span>YouTube</span><b>Published</b></div><div className="pc-status-line"><span>Facebook</span><b>In progress</b></div></div><h3>Know where every post stands.</h3><p>See publishing results by platform and revisit completed posts in your publishing history.</p></article>
-      </div>
-    </section>
-    <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostCircuit keeps the workflow together without pretending every platform works the same way.</p></section>
-    <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
-    <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span className="landing-legal"><a href="/privacy-policy">Privacy Policy</a><a href="/terms-of-service">Terms of Service</a><span>© 2026 PostCircuit</span></span></footer>
+    <section className="channel-strip wrap" id="channels"><div className="channel-strip-heading"><span className="eyebrow">YOUR CHANNELS</span><h3>One desk.<br/>Your whole mix.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
+    <footer className="landing-footer wrap"><Brand/><span className="footer-statement">A clearer route from upload to published.</span><span className="landing-legal"><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 PostCircuit</span></span></footer>
   </main>;
 }
 
