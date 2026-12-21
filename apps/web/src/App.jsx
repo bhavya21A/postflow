@@ -36,8 +36,9 @@ function Brand({ light = false }) {
 
 function Landing({ onEnter, busy, configError }) {
   return <main className="landing">
-    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button></nav>
-    <section className="hero wrap">
+    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#capabilities">Features</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button></nav>
+    <section className="hero wrap hero-motion">
+      <div className="hero-motion-scene" aria-hidden="true"><div className="motion-blob motion-blob-a"/><div className="motion-blob motion-blob-b"/><div className="motion-ring motion-ring-a"/><div className="motion-ring motion-ring-b"/><div className="motion-grain"/><div className="motion-orbit-dot motion-dot-a"/><div className="motion-orbit-dot motion-dot-b"/></div>
       <div className="hero-copy">
         <div className="eyebrow"><span className="pulse-dot"/> A CREOVIS PRODUCT</div>
         <div className="eyebrow">YOUR CONTENT, IN MOTION</div>
@@ -62,6 +63,14 @@ function Landing({ onEnter, busy, configError }) {
       </div>
     </section>
     <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
+    <section className="pc-capabilities" id="capabilities">
+      <div className="pc-capabilities-head"><div><span className="eyebrow">A WORKFLOW THAT WORKS TOGETHER</span><h2>Less switching.<br/><em>More doing.</em></h2></div><p>Bring the essential parts of video publishing into one considered workspace. Clear steps for creators today, with room for teams to grow.</p></div>
+      <div className="pc-capability-grid">
+        <article className="pc-capability pc-capability-featured"><div className="pc-capability-number">01 / CREATE</div><div className="pc-capability-art pc-art-compose"><div className="pc-compose-card"><div className="pc-compose-preview"><span>YOUR VIDEO</span><i>▶</i></div><div className="pc-compose-lines"><b/><i/><i/></div><div className="pc-compose-dest"><span>IG</span><span>YT</span><span>f</span></div></div></div><h3>One composer. Multiple destinations.</h3><p>Prepare a video once, select your channels and shape each platform's publishing details in one flow.</p></article>
+        <article className="pc-capability"><div className="pc-capability-number">02 / ORGANIZE</div><div className="pc-capability-art pc-art-library"><div className="pc-library-tile tile-a">▶<small>01</small></div><div className="pc-library-tile tile-b">▶<small>02</small></div><div className="pc-library-tile tile-c">▶<small>03</small></div><div className="pc-library-label">YOUR MEDIA, IN ONE PLACE</div></div><h3>A home for your videos.</h3><p>Keep uploaded media together in your library, ready to use in your next publishing session.</p></article>
+        <article className="pc-capability"><div className="pc-capability-number">03 / TRACK</div><div className="pc-capability-art pc-art-status"><div className="pc-status-line"><span>Instagram</span><b>Published</b></div><div className="pc-status-line"><span>YouTube</span><b>Published</b></div><div className="pc-status-line"><span>Facebook</span><b>In progress</b></div></div><h3>Know where every post stands.</h3><p>See publishing results by platform and revisit completed posts in your publishing history.</p></article>
+      </div>
+    </section>
     <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostCircuit keeps the workflow together without pretending every platform works the same way.</p></section>
     <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
     <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span className="landing-legal"><a href="/privacy-policy">Privacy Policy</a><a href="/terms-of-service">Terms of Service</a><span>© 2026 PostCircuit</span></span></footer>
