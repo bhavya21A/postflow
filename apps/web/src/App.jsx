@@ -58,6 +58,7 @@ function Landing({ onEnter, busy, configError }) {
 
       if (!reduceMotion) {
         lenis = new Lenis({
+          autoRaf: false,
           duration: 1.15,
           smoothWheel: true,
           wheelMultiplier: 0.9,
