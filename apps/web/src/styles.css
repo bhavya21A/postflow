@@ -1486,3 +1486,6 @@ html.lenis.lenis-stopped{overflow:hidden}
  .pc-waterfall-gallery{min-height:760px;grid-template-rows:repeat(3,210px);gap:13px}
  .pc-stock-video,.pc-stock-image{object-position:center}
 }
+
+.pc-stock-credit{display:inline-block;margin-left:12px;color:#b33a3d;font-size:7px;letter-spacing:1.1px}
+@media(min-width:701px){.pc-waterfall{padding-top:80px}.pc-waterfall-layout{padding-top:28px}}
