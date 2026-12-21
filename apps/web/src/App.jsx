@@ -104,24 +104,34 @@ function Landing({ onEnter, busy, configError }) {
             .fromTo('.pc-orbit-copy--final', { autoAlpha: 0, x: 80 }, { autoAlpha: 1, x: 0, duration: 0.55 }, 2.0)
             .to('.pc-orbit-copy--intro', { autoAlpha: 0, y: -30, duration: 0.35 }, 2.0);
 
-          const waterfall = gsap.timeline({
-            scrollTrigger: {
-              trigger: '.pc-waterfall',
-              start: 'top top+=76',
-              end: '+=185%',
-              pin: '.pc-waterfall-layout',
-              scrub: 1,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-            },
-          });
-          waterfall
-            .fromTo('.cascade-a', { xPercent: -125, yPercent: -85, rotate: -22, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: -4, scale: 1, autoAlpha: 1, duration: 1 }, 0)
-            .fromTo('.cascade-b', { xPercent: 120, yPercent: -100, rotate: 19, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.28)
-            .fromTo('.cascade-c', { xPercent: -105, yPercent: 115, rotate: 17, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.58)
-            .fromTo('.cascade-d', { xPercent: 115, yPercent: 105, rotate: -18, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.88)
-            .to('.pc-waterfall-gallery', { scale: 0.94, duration: 0.6 }, 1.85);
-
+          if (window.matchMedia('(min-width: 701px)').matches) {
+            const waterfall = gsap.timeline({
+              scrollTrigger: {
+                trigger: '.pc-waterfall',
+                start: 'top top+=76',
+                end: '+=185%',
+                pin: '.pc-waterfall-layout',
+                scrub: 1,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+              },
+            });
+            waterfall
+              .fromTo('.cascade-a', { xPercent: -125, yPercent: -85, rotate: -22, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: -4, scale: 1, autoAlpha: 1, duration: 1 }, 0)
+              .fromTo('.cascade-b', { xPercent: 120, yPercent: -100, rotate: 19, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.28)
+              .fromTo('.cascade-c', { xPercent: -105, yPercent: 115, rotate: 17, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.58)
+              .fromTo('.cascade-d', { xPercent: 115, yPercent: 105, rotate: -18, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.88)
+              .to('.pc-waterfall-gallery', { scale: 0.94, duration: 0.6 }, 1.85);
+  
+  
+          } else {
+            gsap.utils.toArray('.pc-cascade-card').forEach((card, index) => {
+              gsap.fromTo(card, { y: index % 2 ? 100 : -100, autoAlpha: 0, rotate: index % 2 ? 9 : -9 }, {
+                y: 0, autoAlpha: 1, rotate: 0, duration: 0.9, ease: 'power3.out',
+                scrollTrigger: { trigger: card, start: 'top 90%', once: true },
+              });
+            });
+          }
           gsap.fromTo('.pc-release-board', { x: 110, autoAlpha: 0, rotateY: -12 }, {
             x: 0, autoAlpha: 1, rotateY: 0, duration: 1.1, ease: 'power3.out',
             scrollTrigger: { trigger: '.pc-release-editorial', start: 'top 65%', once: true },
