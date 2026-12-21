@@ -117,6 +117,94 @@ async function apiDeleteMedia(request, env, cors, mediaId) {
   return json({ ok: true, deleted_id: media.id }, 200, cors);
 }
 
+async function apiListDrafts(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/composer_drafts?select=id,media_id,content,selected_platforms,platform_status,status,created_at,updated_at&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.draft&order=updated_at.desc', { headers: supabaseHeaders(env) });
+  if (!response.ok) return json({ error: 'drafts_unavailable' }, 502, cors);
+  return json({ drafts: await response.json() }, 200, cors);
+}
+
+async function apiSaveDraft(request, env, cors, draftId = null) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  let input;
+  try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
+  const mediaId = input?.media_id ? String(input.media_id) : null;
+  const content = input?.content && typeof input.content === 'object' && !Array.isArray(input.content) ? input.content : {};
+  const selectedPlatforms = Array.isArray(input?.selected_platforms)
+    ? [...new Set(input.selected_platforms.map(value => String(value).toLowerCase()).filter(value => ['instagram', 'youtube', 'facebook'].includes(value)))]
+    : [];
+  if (JSON.stringify(content).length > 100000) return json({ error: 'draft_too_large' }, 413, cors);
+  if (mediaId) {
+    const mediaResponse = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.ready', { headers: supabaseHeaders(env) });
+    if (!mediaResponse.ok) return json({ error: 'media_lookup_failed' }, 502, cors);
+    if (!(await mediaResponse.json()).length) return json({ error: 'media_not_found' }, 404, cors);
+  }
+  const now = new Date().toISOString();
+  const values = { media_id: mediaId, content, selected_platforms: selectedPlatforms, updated_at: now };
+  let response;
+  if (draftId) {
+    response = await fetch(env.SUPABASE_URL + '/rest/v1/composer_drafts?id=eq.' + encodeURIComponent(draftId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.draft', {
+      method: 'PATCH',
+      headers: supabaseHeaders(env, { Prefer: 'return=representation' }),
+      body: JSON.stringify(values),
+    });
+  } else {
+    response = await fetch(env.SUPABASE_URL + '/rest/v1/composer_drafts', {
+      method: 'POST',
+      headers: supabaseHeaders(env, { Prefer: 'return=representation' }),
+      body: JSON.stringify({ ...values, user_id: user.id }),
+    });
+  }
+  if (!response.ok) return json({ error: 'draft_save_failed' }, 502, cors);
+  const rows = await response.json();
+  if (!rows.length) return json({ error: 'draft_not_found_or_already_published' }, 404, cors);
+  return json({ draft: rows[0] }, draftId ? 200 : 201, cors);
+}
+
+async function apiDeleteDraft(request, env, cors, draftId) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/composer_drafts?id=eq.' + encodeURIComponent(draftId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.draft', {
+    method: 'DELETE',
+    headers: supabaseHeaders(env, { Prefer: 'return=representation' }),
+  });
+  if (!response.ok) return json({ error: 'draft_delete_failed' }, 502, cors);
+  const rows = await response.json();
+  if (!rows.length) return json({ error: 'draft_not_found_or_already_published' }, 404, cors);
+  return json({ ok: true, deleted_id: draftId }, 200, cors);
+}
+
+async function recordDraftPlatformResult(env, userId, draftId, platform, resultStatus) {
+  if (!draftId) return;
+  try {
+    const base = env.SUPABASE_URL + '/rest/v1/composer_drafts?id=eq.' + encodeURIComponent(draftId) + '&user_id=eq.' + encodeURIComponent(userId) + '&status=eq.draft';
+    const lookup = await fetch(base + '&select=id,selected_platforms,platform_status', { headers: supabaseHeaders(env) });
+    if (!lookup.ok) throw new Error('draft_status_lookup_failed');
+    const draft = (await lookup.json())[0];
+    if (!draft) return;
+    const platformStatus = { ...(draft.platform_status || {}), [platform]: resultStatus };
+    const targets = Array.isArray(draft.selected_platforms) && draft.selected_platforms.length
+      ? draft.selected_platforms
+      : [platform];
+    const allPublished = targets.every(target => platformStatus[target] === 'published');
+    const response = await fetch(base, {
+      method: 'PATCH',
+      headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
+      body: JSON.stringify({
+        platform_status: platformStatus,
+        status: allPublished ? 'published' : 'draft',
+        ...(allPublished ? { published_at: new Date().toISOString() } : {}),
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!response.ok) throw new Error('draft_status_update_failed');
+  } catch (error) {
+    console.error('Server-side draft status update failed:', String(error?.message || error));
+  }
+}
+
 async function apiPublishingHistory(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -469,7 +557,7 @@ async function metaRequest(url, options = {}) {
   return data;
 }
 
-async function createPublishRecords({ env, user, media, account, platform, title, caption, tags }) {
+async function createPublishRecords({ env, user, media, account, platform, title, caption, tags, draftId = null }) {
   const postId = crypto.randomUUID();
   const batchId = crypto.randomUUID();
   const platformPostId = crypto.randomUUID();
@@ -486,11 +574,11 @@ async function createPublishRecords({ env, user, media, account, platform, title
   await insert('platform_posts', { id: platformPostId, post_id: postId, platform, title: title || null, caption, tags: tags || [] });
   await insert('publishing_batches', { id: batchId, user_id: user.id, post_id: postId, status: 'processing', idempotency_key: crypto.randomUUID() });
   await insert('publishing_jobs', { id: jobId, batch_id: batchId, user_id: user.id, platform_post_id: platformPostId, post_id: postId, connected_account_id: account.id, status: 'uploading' });
-  return { env, postId, batchId, jobId };
+  return { env, postId, batchId, jobId, draftId, userId: user.id };
 }
 
 async function finishMetaPublish(context, providerId, providerUrl, platform) {
-  const { env, postId, batchId, jobId } = context;
+  const { env, postId, batchId, jobId, draftId, userId } = context;
   const patch = async (table, id, body) => {
     const response = await fetch(env.SUPABASE_URL + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id), {
       method: 'PATCH',
@@ -504,12 +592,13 @@ async function finishMetaPublish(context, providerId, providerUrl, platform) {
     patch('publishing_batches', batchId, { status: 'completed', completed_at: new Date().toISOString() }),
     patch('posts', postId, { status: 'published', published_at: new Date().toISOString() }),
   ]);
+  await recordDraftPlatformResult(env, userId, draftId, platform, 'published');
   return { ok: true, platform, post_id: providerId, url: providerUrl || null, status: 'published' };
 }
 
 async function failMetaPublish(context, platform, error) {
   if (!context) return;
-  const { env, postId, batchId, jobId } = context;
+  const { env, postId, batchId, jobId, draftId, userId } = context;
   const message = String(error?.message || platform + '_publishing_failed').slice(0, 500);
   await Promise.all([
     fetch(env.SUPABASE_URL + '/rest/v1/publishing_jobs?id=eq.' + encodeURIComponent(jobId), {
@@ -523,6 +612,7 @@ async function failMetaPublish(context, platform, error) {
       method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify({ status: 'failed', completed_at: new Date().toISOString() }),
     }).catch(() => {}),
   ]);
+  await recordDraftPlatformResult(env, userId, draftId, platform, 'failed');
 }
 
 async function getOwnedPublishInputs(request, env, input, platform) {
@@ -626,7 +716,7 @@ async function apiPublishInstagramReel(request, env, cors) {
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
     if (!ready) throw new Error('instagram_video_processing_timeout:' + lastStatus);
-    context = await createPublishRecords({ env, user, media, account, platform: 'instagram', title: media.filename, caption, tags: Array.isArray(input.hashtags) ? input.hashtags : [] });
+    context = await createPublishRecords({ env, user, media, account, platform: 'instagram', title: media.filename, caption, tags: Array.isArray(input.hashtags) ? input.hashtags : [], draftId: input.draft_id || null });
     const publishUrl = new URL(base + '/' + encodeURIComponent(account.provider_account_id) + '/media_publish');
     publishUrl.search = new URLSearchParams({ creation_id: container.id, access_token: accessToken }).toString();
     const published = await metaRequest(publishUrl.toString(), { method: 'POST' });
@@ -897,7 +987,7 @@ async function apiPublishYouTube(request, env, cors) {
       const uploaded = await fetch(location, { method: 'PUT', headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': media.mime_type, 'Content-Length': String(media.size_bytes) }, body: object.body });
       const video = await uploaded.json().catch(() => ({}));
       if (!uploaded.ok || !video.id) throw new Error('youtube_video_upload_failed');
-      return await finishYouTubePublish(video, { env, cors, user, postId, batchId, jobId });
+      return await finishYouTubePublish(video, { env, cors, user, postId, batchId, jobId, draftId: input.draft_id || null });
     }
     if (!initResponse.ok) throw new Error('youtube_upload_session_failed');
     const uploadUrl = initResponse.headers.get('Location');
@@ -909,8 +999,9 @@ async function apiPublishYouTube(request, env, cors) {
     });
     const video = await uploadResponse.json().catch(() => ({}));
     if (!uploadResponse.ok || !video.id) throw new Error('youtube_video_upload_failed');
-    return await finishYouTubePublish(video, { env, cors, user, postId, batchId, jobId });
+    return await finishYouTubePublish(video, { env, cors, user, postId, batchId, jobId, draftId: input.draft_id || null });
   } catch (error) {
+    if (input?.draft_id) await recordDraftPlatformResult(env, user.id, input.draft_id, 'youtube', 'failed');
     if (jobId) await fetch(env.SUPABASE_URL + '/rest/v1/publishing_jobs?id=eq.' + encodeURIComponent(jobId), {
       method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
       body: JSON.stringify({ status: 'failed', error_code: 'youtube_publish_failed', error_message: String(error.message || 'YouTube publishing failed').slice(0, 500) }),
@@ -927,7 +1018,7 @@ async function apiPublishYouTube(request, env, cors) {
 }
 
 async function finishYouTubePublish(video, context) {
-  const { env, cors, user, postId, batchId, jobId } = context;
+  const { env, cors, user, postId, batchId, jobId, draftId } = context;
   const videoUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id);
   const patch = async (table, id, body) => fetch(env.SUPABASE_URL + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id), {
     method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify(body),
@@ -937,6 +1028,7 @@ async function finishYouTubePublish(video, context) {
     patch('publishing_batches', batchId, { status: 'completed', completed_at: new Date().toISOString() }),
     patch('posts', postId, { status: 'published', published_at: new Date().toISOString() }),
   ]);
+  await recordDraftPlatformResult(env, user.id, draftId, 'youtube', 'published');
   return json({ ok: true, platform: 'youtube', video_id: video.id, url: videoUrl, status: 'published' }, 200, cors);
 }
 
@@ -1219,6 +1311,10 @@ export default {
     if (url.pathname === '/api/media' && request.method === 'POST') return apiUploadMedia(request, env, cors);
     if (url.pathname === '/api/media' && request.method === 'GET') return apiMediaLibrary(request, env, cors);
     if (url.pathname.startsWith('/api/media/') && request.method === 'DELETE') return apiDeleteMedia(request, env, cors, url.pathname.split('/').pop());
+    if (url.pathname === '/api/drafts' && request.method === 'GET') return apiListDrafts(request, env, cors);
+    if (url.pathname === '/api/drafts' && request.method === 'POST') return apiSaveDraft(request, env, cors);
+    if (url.pathname.startsWith('/api/drafts/') && request.method === 'PUT') return apiSaveDraft(request, env, cors, url.pathname.split('/').pop());
+    if (url.pathname.startsWith('/api/drafts/') && request.method === 'DELETE') return apiDeleteDraft(request, env, cors, url.pathname.split('/').pop());
     if (url.pathname === '/api/history' && request.method === 'GET') return apiPublishingHistory(request, env, cors);
     if (url.pathname === '/api/youtube/publish' && request.method === 'POST') return apiPublishYouTube(request, env, cors);
     if (url.pathname === '/api/instagram/reels/publish' && request.method === 'POST') return apiPublishInstagramReel(request, env, cors);
