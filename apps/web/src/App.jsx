@@ -239,7 +239,7 @@ function Landing({ onEnter, busy, configError }) {
 
         <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" aria-label="Master film footage">
           <video className="pc-stock-video" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_25fps.mp4" type="video/mp4"/><source src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_30fps.mp4" type="video/mp4"/></video>
-          <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>REPLACE WITH VIDEO</i></div>
+          <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>SAMPLE MASTER / STOCK FOOTAGE</i></div>
           <div className="pc-media-play"><Play size={22} fill="currentColor"/></div>
           <div className="pc-film-edge"><span>PC—001</span><span>24 FPS</span></div>
         </div>
@@ -314,7 +314,7 @@ function Landing({ onEnter, busy, configError }) {
       <p>One source. Every destination. One less thing between the cut and the world.</p>
       <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button>
     </section>
-    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT.</span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
+    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT. <small className="pc-stock-credit">SAMPLE FOOTAGE: PEXELS</small></span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
     {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
