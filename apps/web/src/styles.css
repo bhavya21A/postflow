@@ -1302,7 +1302,7 @@ body{background:#171914}
 .pc-nav-cta:hover,.pc-end-cta:hover{background:var(--pc-red);border-color:var(--pc-red)}.pc-nav-cta:disabled,.pc-end-cta:disabled{opacity:.5;cursor:wait}
 .pc-arrow-icon{transform:rotate(-45deg)}
 /* The opening is one long scroll chapter. ScrollTrigger pins only the inner stage. */
-.pc-opening-sequence{height:345vh;position:relative;z-index:1}
+.pc-opening-sequence{height:100svh;position:relative;z-index:1}
 .pc-opening-stage{height:100svh;min-height:690px;max-height:1100px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 62% 50%,#24111499 0,transparent 46%),linear-gradient(115deg,#080708 0%,#100b0d 55%,#090809 100%)}
 .pc-opening-stage:before{content:"";position:absolute;inset:0;opacity:.22;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:90px 90px;mask-image:radial-gradient(ellipse at 58% 50%,#000,transparent 75%);pointer-events:none}
 .pc-opening-stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#080708 0%,transparent 35%,transparent 78%,#080708 100%),linear-gradient(0deg,#080708 0%,transparent 18%,transparent 84%,#08070866 100%)}
