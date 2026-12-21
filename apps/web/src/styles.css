@@ -1303,7 +1303,7 @@ body{background:#171914}
 .pc-arrow-icon{transform:rotate(-45deg)}
 /* The opening is one long scroll chapter. ScrollTrigger pins only the inner stage. */
 .pc-opening-sequence{height:100svh;position:relative;z-index:1}
-.pc-opening-stage{height:100svh;min-height:690px;max-height:1100px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 62% 50%,#24111499 0,transparent 46%),linear-gradient(115deg,#080708 0%,#100b0d 55%,#090809 100%)}
+.pc-opening-stage{height:100svh;min-height:690px;max-height:1100px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 62% 50%,#24111499 0,transparent 46%),linear-gradient(115deg,#080708d9 0%,#100b0dd9 55%,#090809d9 100%)}
 .pc-opening-stage:before{content:"";position:absolute;inset:0;opacity:.22;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:90px 90px;mask-image:radial-gradient(ellipse at 58% 50%,#000,transparent 75%);pointer-events:none}
 .pc-opening-stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#080708 0%,transparent 35%,transparent 78%,#080708 100%),linear-gradient(0deg,#080708 0%,transparent 18%,transparent 84%,#08070866 100%)}
 .pc-opening-topline,.pc-opening-footer{position:absolute;left:5.5%;right:5.5%;display:flex;justify-content:space-between;color:#8d827b;font:700 8px Manrope;letter-spacing:1.6px;z-index:8}
@@ -1454,3 +1454,6 @@ html.lenis,html.lenis body{height:auto}
 html.lenis.lenis-smooth{scroll-behavior:auto!important}
 html.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
 html.lenis.lenis-stopped{overflow:hidden}
+
+.pc-motion-fallback .pc-float,.pc-motion-fallback .pc-orbit-copy,.pc-motion-fallback .pc-orbit-stamp{opacity:1;transform:none}
+.pc-motion-fallback .pc-opening-center{translate:-50% -50%}
