@@ -35,39 +35,70 @@ function Brand({ light = false }) {
 }
 
 function Landing({ onEnter, busy, configError }) {
-  return <main className="landing">
-    <nav className="landing-nav wrap"><Brand /><div className="landing-links"><a href="#workflow">How it works</a><a href="#channels">Channels</a></div><button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button></nav>
-    <section className="hero wrap">
-      <div className="hero-copy">
-        <div className="eyebrow"><span className="pulse-dot"/> A CREOVIS PRODUCT</div>
-        <div className="eyebrow">YOUR CONTENT, IN MOTION</div>
-        <h1>One video.<br/><em>Everywhere</em><span className="accent-dot">.</span></h1>
-        <p className="hero-sub">The calm, considered way to publish short-form video across your channels. Less tab-hopping. More making.</p>
-        <div className="hero-actions"><button className="button button-primary" onClick={onEnter} disabled={busy}>{busy ? "Redirecting to Google…" : "Continue with Google"} <ArrowRight size={17}/></button><span className="micro-note"><ShieldCheck size={14}/> Secure Google sign-in</span></div>
-        <div className="hero-proof"><div className="proof-avatars"><span>IG</span><span>YT</span><span>f</span></div><span>One workflow, separate platform controls</span></div>{configError && <p role="alert" className="auth-error">{configError}</p>}
+  return <main className="lp">
+    <nav className="lp-nav">
+      <a className="lp-brand" href="#" aria-label="PostCircuit home"><img src="/postcircuit-mark.svg" alt="" /><span>postcircuit</span><i>WORKSPACE</i></a>
+      <div className="lp-nav-links"><a href="#how-it-works">How it works</a><a href="#features">What you can do</a><a href="#channels">Channels</a></div>
+      <div className="lp-nav-actions"><button className="lp-login" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={15}/></button><button className="lp-nav-cta" onClick={onEnter} disabled={busy}>Get started <ArrowRight size={15}/></button></div>
+    </nav>
+
+    <section className="lp-hero">
+      <div className="lp-hero-copy">
+        <div className="lp-kicker"><span className="lp-kicker-dot"/> YOUR VIDEO, OUT IN THE WORLD</div>
+        <h1>Make once.<br/><em>Show up</em><br/>everywhere<span className="lp-period">.</span></h1>
+        <p className="lp-hero-description">One video, all your channels. Bring the busywork of publishing into one clear, creative flow — and keep every post feeling right at home.</p>
+        <div className="lp-hero-actions"><button className="lp-primary" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Start creating"} <ArrowRight size={17}/></button><a className="lp-text-link" href="#how-it-works">See how it works <span>↘</span></a></div>
+        <div className="lp-trust-note"><ShieldCheck size={15}/> Your accounts stay yours. You stay in control.</div>
+        {configError && <p role="alert" className="auth-error">{configError}</p>}
       </div>
-      <div className="hero-visual">
-        <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-        <div className="preview-window">
-          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>POSTCIRCUIT COMPOSER</span><MoreHorizontal size={17}/></div>
-          <div className="composer-preview">
-            <div className="video-art"><div className="art-sun"/><div className="art-hill hill-a"/><div className="art-hill hill-b"/><div className="art-label">MAKE<br/>ROOM.</div><div className="play-bubble"><Play size={16} fill="currentColor"/></div><span className="duration">00:18</span></div>
-            <div className="composer-side"><div className="tiny-label">PUBLISH TO</div><div className="channel-chip"><Instagram size={15}/> Instagram <Check size={13}/></div><div className="channel-chip"><Youtube size={15}/> YouTube <Check size={13}/></div><div className="channel-chip muted"><Facebook size={15}/> Facebook <span>Optional</span></div><div className="side-line"/><div className="tiny-label">POST STATUS</div><div className="ready-state"><span/> Ready to review</div></div>
-          </div>
-          <div className="window-footer"><span><Sparkles size={13}/> One upload, tailored per channel</span><span className="footer-pill">DRAFT</span></div>
+
+      <div className="lp-hero-art" aria-label="Illustration of one video being prepared for multiple social channels">
+        <div className="lp-art-orbit lp-orbit-a"/><div className="lp-art-orbit lp-orbit-b"/>
+        <div className="lp-art-label lp-art-label-top">ONE PIECE OF CONTENT <span>↗</span></div>
+        <div className="lp-video-card">
+          <div className="lp-video-top"><span><i/><i/><i/></span><small>YOUR NEXT POST</small><MoreHorizontal size={17}/></div>
+          <div className="lp-video-scene"><div className="lp-scene-sun"/><div className="lp-scene-shape shape-one"/><div className="lp-scene-shape shape-two"/><div className="lp-scene-grain"/><span className="lp-scene-caption">A little<br/>more <b>you.</b></span><span className="lp-play"><Play size={16} fill="currentColor"/></span><span className="lp-video-time">00:18</span></div>
+          <div className="lp-video-bottom"><span><span className="lp-live-dot"/> Ready to shape</span><span>9:16 VIDEO</span></div>
         </div>
-        <div className="float-card float-top"><span className="float-icon"><Check size={16}/></span><div><b>One workflow</b><small>Three destinations</small></div></div>
-        <div className="float-card float-bottom"><div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/></div><div><b>Stay in control</b><small>Independent post status</small></div></div>
-        <div className="visual-stamp">PC<br/><span>01 / 03</span></div>
+        <div className="lp-channel-stack">
+          <div className="lp-channel-pill"><span className="lp-channel-symbol instagram"><Instagram size={15}/></span><span><b>Instagram</b><small>Reel ready</small></span><Check size={15}/></div>
+          <div className="lp-channel-pill"><span className="lp-channel-symbol youtube"><Youtube size={15}/></span><span><b>YouTube</b><small>Shorts ready</small></span><Check size={15}/></div>
+          <div className="lp-channel-pill"><span className="lp-channel-symbol facebook"><Facebook size={15}/></span><span><b>Facebook</b><small>Page Reel</small></span><Check size={15}/></div>
+        </div>
+        <div className="lp-orbit-note"><span>✳</span> One upload.<br/>Three destinations.</div>
+        <div className="lp-art-index">01 <span>/</span> 03</div>
+      </div>
+      <div className="lp-hero-foot"><span>LESS TAB-HOPPING. MORE MAKING.</span><span>SCROLL TO EXPLORE ↓</span></div>
+    </section>
+
+    <div className="lp-marquee" aria-hidden="true"><div className="lp-marquee-track"><span>MAKE SOMETHING GOOD</span><b>✳</b><span>GIVE IT MORE PLACES TO GO</span><b>✳</b><span>KEEP THE CREATIVE FLOW</span><b>✳</b><span>MAKE SOMETHING GOOD</span><b>✳</b><span>GIVE IT MORE PLACES TO GO</span><b>✳</b></div></div>
+
+    <section className="lp-intro" id="features">
+      <div className="lp-section-index">01 / THE IDEA</div>
+      <div className="lp-intro-heading"><h2>Your content has places<br/>to <em>be.</em></h2><p>Publishing shouldn't mean repeating yourself three times. PostCircuit brings the pieces together, while giving each platform the details it needs.</p></div>
+      <div className="lp-feature-grid">
+        <article className="lp-feature lp-feature-large"><div className="lp-feature-top"><span>01</span><span>ONE SOURCE</span></div><div className="lp-feature-visual lp-feature-media"><div className="lp-mini-file"><span><Play size={17} fill="currentColor"/></span><div><b>your-video.mp4</b><small>One upload · Your media library</small></div><Check size={17}/></div><div className="lp-media-glow"/></div><h3>Start with one video.</h3><p>Upload once and keep your original media in one private library, ready whenever inspiration strikes.</p></article>
+        <article className="lp-feature lp-feature-lime"><div className="lp-feature-top"><span>02</span><span>MADE TO FIT</span></div><div className="lp-feature-visual lp-feature-adapt"><div className="lp-adapt-window"><div className="lp-adapt-tabs"><i/><i/><i/></div><div className="lp-adapt-lines"><b/><i/><i/><i/></div><div className="lp-adapt-spark">✳</div></div></div><h3>Make every version feel native.</h3><p>Shape captions and platform-specific details without losing the thread of your original idea.</p></article>
+        <article className="lp-feature lp-feature-dark"><div className="lp-feature-top"><span>03</span><span>STAY IN CONTROL</span></div><div className="lp-feature-visual lp-feature-status"><div className="lp-status-row"><span className="lp-status-icon"><Instagram size={15}/></span><span>Instagram</span><b>Published</b></div><div className="lp-status-row"><span className="lp-status-icon"><Youtube size={15}/></span><span>YouTube</span><b>Published</b></div><div className="lp-status-row"><span className="lp-status-icon"><Facebook size={15}/></span><span>Facebook</span><b>In review</b></div></div><h3>Know what went where.</h3><p>Follow each destination independently. Clear status, fewer surprises, no guesswork.</p></article>
       </div>
     </section>
-    <section className="ticker"><div className="ticker-track"><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span><b>✳</b><span>PUBLISH WITH CLARITY</span><b>✳</b><span>CREATE ONCE</span><b>✳</b><span>ADAPT PER CHANNEL</span></div></section>
-    <section className="landing-bottom wrap" id="workflow"><div><span className="eyebrow">A BETTER ROUTINE</span><h2>All the moving parts.<br/><em>One clear place.</em></h2></div><p>Upload your video once, shape the copy for each destination, and follow every platform's result independently. PostCircuit keeps the workflow together without pretending every platform works the same way.</p></section>
-    <section className="channel-strip wrap" id="channels"><div><span className="eyebrow">MADE FOR YOUR CHANNEL MIX</span><h3>Pick your destinations.</h3></div>{platforms.map(p => <div className="landing-channel" key={p.id}><p.icon size={19}/><span>{p.name}</span><small>{p.detail}</small></div>)}</section>
-    <footer className="landing-footer wrap"><Brand/><span><strong>A CREOVIS tool.</strong> Thoughtful publishing starts here.</span><span className="landing-legal"><a href="/privacy-policy">Privacy Policy</a><a href="/terms-of-service">Terms of Service</a><span>© 2026 PostCircuit</span></span></footer>
+
+    <section className="lp-workflow" id="how-it-works">
+      <div className="lp-workflow-head"><div className="lp-section-index">02 / THE FLOW</div><h2>From camera roll<br/>to <em>out in the world.</em></h2><p>A simple rhythm for getting your video where it needs to go.</p></div>
+      <div className="lp-steps">
+        <article><span className="lp-step-number">01</span><div className="lp-step-icon"><CloudUpload size={23}/></div><h3>Bring your video</h3><p>Choose a video from your device or pick one from your media library.</p><span className="lp-step-line"/></article>
+        <article><span className="lp-step-number">02</span><div className="lp-step-icon"><Sparkles size={23}/></div><h3>Shape the post</h3><p>Choose your channels, tailor the details and review each version.</p><span className="lp-step-line"/></article>
+        <article><span className="lp-step-number">03</span><div className="lp-step-icon"><ArrowDownRight size={23}/></div><h3>Send it out</h3><p>Publish to your selected accounts and track every result in one place.</p><span className="lp-step-line"/></article>
+      </div>
+    </section>
+
+    <section className="lp-channels" id="channels"><div><div className="lp-section-index">03 / YOUR CHANNELS</div><h2>Different channels.<br/><em>One creative flow.</em></h2></div><div className="lp-channel-list"><div><span className="lp-channel-big instagram"><Instagram size={20}/></span><span><b>Instagram</b><small>Reels</small></span><ArrowRight size={17}/></div><div><span className="lp-channel-big youtube"><Youtube size={20}/></span><span><b>YouTube</b><small>Videos & Shorts</small></span><ArrowRight size={17}/></div><div><span className="lp-channel-big facebook"><Facebook size={20}/></span><span><b>Facebook</b><small>Page Reels</small></span><ArrowRight size={17}/></div></div></section>
+
+    <section className="lp-final-cta"><div className="lp-cta-orb"/><div className="lp-section-index">YOUR NEXT POST STARTS HERE</div><h2>Good things deserve<br/>to <em>get out there.</em></h2><p>Bring your video. We'll help with the rest.</p><button className="lp-primary lp-primary-light" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Get started"} <ArrowRight size={17}/></button><span className="lp-cta-note"><ShieldCheck size={14}/> Secure Google sign-in</span></section>
+
+    <footer className="lp-footer"><a className="lp-brand" href="#" aria-label="PostCircuit home"><img src="/postcircuit-mark.svg" alt=""/><span>postcircuit</span><i>WORKSPACE</i></a><span className="lp-footer-note">A clearer way to get your video out there.</span><div className="lp-footer-links"><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 PostCircuit</span></div></footer>
   </main>;
 }
-
 function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose }) {
   return <><div className={`sidebar-backdrop ${collapsed ? "" : "visible"}`} onClick={onClose}/><aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
     <button className="sidebar-collapse-button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Menu size={17}/></button>
