@@ -245,7 +245,7 @@ function Landing({ onEnter, busy, configError }) {
         </div>
 
         <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" aria-label="Vertical city footage">
-          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_30fps.mp4" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" autoPlay muted loop playsInline preload="metadata"/>
+          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_24fps.mp4" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" autoPlay muted loop playsInline preload="metadata"/>
           <span className="pc-float-index">A / 9:16</span><b>THE CLOSE-UP</b><small>VERTICAL CUT</small>
         </div>
         <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" aria-label="Behind the scenes production footage">
