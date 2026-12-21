@@ -50,22 +50,24 @@ function Landing({ onEnter, busy, configError }) {
       <button className="button cinema-nav-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button>
     </nav>
     <section className="cinema-hero" id="studio">
-      <div className="cinema-backdrop" aria-hidden="true">
-        <div className="cinema-curtain curtain-left"/><div className="cinema-curtain curtain-right"/>
-        <div className="cinema-spotlight"/><div className="cinema-halo"/>
-        <div className="cinema-stage-grid"/>
-        <div className="cinema-product-stage">
-          <div className="stage-window">
-            <div className="stage-window-top"><span>POSTCIRCUIT / STUDIO 01</span><span>LIVE SESSION <i/></span></div>
-            <div className="stage-window-body">
-              <div className="stage-film-frame"><div className="film-sun"/><div className="film-silhouette"/><span>ORIGINAL FOOTAGE</span><b>00:18</b></div>
-              <div className="stage-edit-panel"><span>CONTENT / MASTER</span><strong>Campaign<br/>cut_04.mp4</strong><div className="stage-wave"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><small>01 SOURCE FILE · READY</small></div>
-            </div>
-            <div className="stage-window-bottom"><span>ASSET INGESTION</span><span>100% <b/></span></div>
-          </div>
-          <div className="stage-float stage-float-one"><span className="stage-float-icon"><Film size={15}/></span><span><b>Master asset</b><small>One source. All channels.</small></span></div>
-          <div className="stage-float stage-float-two"><span className="stage-check"><Check size={14}/></span><span><b>Ready to distribute</b><small>3 destinations selected</small></span></div>
-        </div>
+      <div className="cinema-backdrop cinema-race-backdrop" aria-hidden="true">
+        <video
+          className="cinema-race-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster="https://images.pexels.com/videos/13866489/free-video-13866489.jpg?auto=compress&cs=tinysrgb&w=1920"
+          onCanPlay={event => event.currentTarget.classList.add('is-ready')}
+          onError={event => event.currentTarget.classList.add('has-error')}
+        >
+          <source src="https://videos.pexels.com/video-files/13866489/13866489-hd_1920_1080_30fps.mp4" type="video/mp4"/>
+        </video>
+        <div className="cinema-race-shade"/>
+        <div className="cinema-race-vignette"/>
+        <div className="cinema-race-streak streak-one"/>
+        <div className="cinema-race-streak streak-two"/>
         <div className="cinema-grain"/>
       </div>
       <div className="cinema-hero-content wrap">
