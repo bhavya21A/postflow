@@ -34,6 +34,15 @@ function Brand({ light = false }) {
   return <div className={`brand ${light ? 'brand-light' : ''}`}><img className="brand-mark-image" src="/postcircuit-mark.svg" alt="" /><span>postcircuit</span></div>;
 }
 
+function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
+  return <>
+    <img className="pc-stock-image pc-video-poster" src={poster} alt={alt} loading="eager" />
+    <video className={className} src={src} poster={poster} autoPlay muted loop playsInline preload="none"
+      aria-label={alt}
+      onError={(event) => event.currentTarget.classList.add('pc-video-unavailable')} />
+  </>;
+}
+
 function Landing({ onEnter, busy, configError }) {
   useEffect(() => {
     const root = document.querySelector('.pc-home');
@@ -225,11 +234,11 @@ function Landing({ onEnter, busy, configError }) {
 
     <section className="pc-opening-sequence" id="top">
       <div className="pc-opening-stage">
-        <div className="pc-opening-topline"><span>POSTCIRCUIT / DISTRIBUTION SYSTEM</span><span>ISSUE 001 — 2026</span></div>
+        <div className="pc-opening-topline"><span>POSTCIRCUIT / INDEPENDENT RELEASE SYSTEM</span><span>BUILT FOR THE PEOPLE BEHIND THE CUT</span></div>
         <div className="pc-hero-copy">
-          <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT</span>
+          <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT <small className="pc-origin-tag">A CREOVIS PRODUCT</small></span>
           <h1>Make once.<br/><em>Move everywhere.</em></h1>
-          <p>One finished film. Every channel it needs to reach. The last mile, finally in rhythm.</p>
+          <p>Your edit is done. PostCircuit takes it from master file to platform-ready release — without sending your team back to square one.</p>
           <a href="#method" className="pc-scroll-prompt"><span>SCROLL TO UNFOLD THE STORY</span><b>↓</b></a>
         </div>
 
@@ -238,18 +247,18 @@ function Landing({ onEnter, busy, configError }) {
         <div className="pc-orbit-stamp">CUT<br/>001</div>
 
         <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" aria-label="Master film footage">
-          <video className="pc-stock-video" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_25fps.mp4" type="video/mp4"/><source src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_30fps.mp4" type="video/mp4"/></video>
+          <StockVideo src="https://www.pexels.com/download/video/9808525/" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Filmmakers in a red studio" />
           <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>SAMPLE MASTER / STOCK FOOTAGE</i></div>
           <div className="pc-media-play"><Play size={22} fill="currentColor"/></div>
           <div className="pc-film-edge"><span>PC—001</span><span>24 FPS</span></div>
         </div>
 
         <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" aria-label="Vertical city footage">
-          <video className="pc-stock-video" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_24fps.mp4" type="video/mp4"/><source src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_30fps.mp4" type="video/mp4"/></video>
+          <StockVideo src="https://www.pexels.com/download/video/7114939/" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Woman walking through neon-lit Chinatown" />
           <span className="pc-float-index">A / 9:16</span><b>THE CLOSE-UP</b><small>VERTICAL CUT</small>
         </div>
         <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" aria-label="Behind the scenes production footage">
-          <video className="pc-stock-video" poster="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1200" autoPlay muted loop playsInline preload="metadata"><source src="https://videos.pexels.com/video-files/34377521/34377521-hd_1080_1920_30fps.mp4" type="video/mp4"/></video>
+          <StockVideo src="https://www.pexels.com/download/video/34377521/" poster="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Crew setting up a film production" />
           <span className="pc-float-index">B / 16:9</span><b>THE WIDE FRAME</b><small>YOUTUBE / LONG-FORM</small>
         </div>
         <div className="pc-float pc-float--lower-left pc-media-placeholder pc-media--detail" data-media-slot="hero-detail-left" aria-label="Film production still">
@@ -314,7 +323,7 @@ function Landing({ onEnter, busy, configError }) {
       <p>One source. Every destination. One less thing between the cut and the world.</p>
       <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button>
     </section>
-    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT. <small className="pc-stock-credit">SAMPLE FOOTAGE: PEXELS</small></span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
+    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT. <small className="pc-stock-credit">AN INDEPENDENT PRODUCT BY CREOVIS · SAMPLE FOOTAGE: PEXELS</small></span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
     {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
