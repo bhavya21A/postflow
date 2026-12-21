@@ -102,7 +102,7 @@ function Landing({ onEnter, busy, configError }) {
     </section>
     <section className="cinema-destinations wrap" id="destinations">
       <div className="cinema-destinations-head"><div><span className="cinema-overline">THE DISTRIBUTION NETWORK / 02</span><h2>Different channels.<br/><em>One control room.</em></h2></div><p>Prepare each destination with its own publishing details, then keep an eye on every result from the same place.</p></div>
-      <div className="cinema-channel-list">{platforms.map((p,i)=><div className="cinema-channel" key={p.id}><span className="cinema-channel-index">0{i+1}</span><p.icon size={21}/><strong>{p.name}</strong><span>{p.detail}</span><ArrowUpRight size={17}/></div>)}</div>
+      <div className="cinema-channel-list">{platforms.map((p,i)=><div className="cinema-channel" key={p.id}><span className="cinema-channel-index">0{i+1}</span><p.icon size={21}/><strong>{p.name}</strong><span>{p.detail}</span><ArrowRight size={17}/></div>)}</div>
     </section>
     <section className="cinema-close">
       <div className="cinema-close-light"/><div className="cinema-close-content"><span className="cinema-overline">YOUR NEXT RELEASE STARTS HERE</span><h2>Make something.<br/><em>Make it matter.</em></h2><button className="button cinema-primary" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Open your studio"} <ArrowRight size={17}/></button></div><span className="cinema-close-index">POSTCIRCUIT / END FRAME</span>
