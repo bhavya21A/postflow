@@ -42,6 +42,7 @@ function Landing({ onEnter, busy, configError }) {
     let lenis;
     let cloudEffect;
     let rafId;
+    let gsapRuntime;
     let destroyed = false;
 
     const boot = async () => {
@@ -52,6 +53,7 @@ function Landing({ onEnter, busy, configError }) {
       ]);
       if (destroyed) return;
       gsap.registerPlugin(ScrollTrigger);
+      gsapRuntime = gsap;
 
       if (!reduceMotion) {
         lenis = new Lenis({
@@ -128,6 +130,7 @@ function Landing({ onEnter, busy, configError }) {
           gsap.set('.pc-float, .pc-orbit-copy, .pc-orbit-stamp, .pc-method-title, .pc-editorial-line, .pc-cascade-card', { clearProps: 'all' });
         }
       }, root);
+      root._pcGsapContext = ctx;
 
       if (!reduceMotion) {
         const cloudHost = root.querySelector('.pc-cloud-field');
@@ -160,17 +163,13 @@ function Landing({ onEnter, busy, configError }) {
       }
       requestAnimationFrame(() => ScrollTrigger.refresh());
       root.classList.add('pc-motion-ready');
-      root._pcGsapContext = ctx;
     };
 
     boot();
     return () => {
       destroyed = true;
       if (cloudEffect) cloudEffect.destroy();
-      if (lenis && rafId) {
-        const { gsap } = window.__pcGsap || {};
-        if (gsap) gsap.ticker.remove(rafId);
-      }
+      if (gsapRuntime && rafId) gsapRuntime.ticker.remove(rafId);
       if (lenis) lenis.destroy();
       root._pcGsapContext?.revert();
       delete root._pcGsapContext;
