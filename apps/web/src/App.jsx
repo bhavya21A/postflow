@@ -52,6 +52,7 @@ function Landing({ onEnter, busy, configError }) {
         import('gsap/ScrollTrigger'),
       ]);
       if (destroyed) return;
+      await import('lenis/dist/lenis.css');
       gsap.registerPlugin(ScrollTrigger);
       gsapRuntime = gsap;
 
