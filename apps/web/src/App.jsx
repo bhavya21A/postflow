@@ -35,66 +35,79 @@ function Brand({ light = false }) {
 }
 
 function Landing({ onEnter, busy, configError }) {
-  return <main className="landing landing-race">
-    <nav className="landing-nav wrap">
+  useEffect(() => {
+    const nodes = document.querySelectorAll('.cinema-reveal');
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('in-view'); observer.unobserve(entry.target); }
+    }), { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
+    nodes.forEach(node => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+  return <main className="landing landing-cinema">
+    <nav className="landing-nav wrap cinema-nav">
       <Brand />
-      <div className="landing-links"><a href="#workflow">The workflow</a><a href="#channels">Channels</a><a href="#about">About</a></div>
-      <button className="button button-quiet" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button>
+      <div className="landing-links"><a href="#studio">The studio</a><a href="#process">How it works</a><a href="#destinations">Destinations</a></div>
+      <button className="button cinema-nav-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button>
     </nav>
-    <section className="race-hero" id="about">
-      <div className="race-media">
-        <div className="race-fallback" aria-hidden="true">
-          <div className="race-track-grid"/><div className="race-light-trail trail-one"/><div className="race-light-trail trail-two"/>
-          <svg className="race-car-silhouette" viewBox="0 0 1000 420" role="presentation" aria-hidden="true">
-            <defs><linearGradient id="carPaint" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#e9f4b0"/><stop offset=".48" stopColor="#a9c64b"/><stop offset="1" stopColor="#536d27"/></linearGradient><filter id="carGlow"><feGaussianBlur stdDeviation="13"/></filter></defs>
-            <ellipse cx="550" cy="334" rx="360" ry="28" fill="#b9e45a" opacity=".2" filter="url(#carGlow)"/>
-            <g transform="translate(80 22)">
-              <path d="M92 250 L145 198 L282 170 L360 105 Q390 82 447 78 L604 85 Q652 91 704 142 L798 176 L838 224 L820 268 L760 286 L168 286 L105 274Z" fill="url(#carPaint)" stroke="#dff28b" strokeWidth="5"/>
-              <path d="M335 169 L390 106 Q409 94 450 95 L593 101 Q622 105 662 151 L690 173Z" fill="#111812" stroke="#a8bf6a" strokeWidth="5"/>
-              <path d="M400 111 L451 105 L453 166 L350 166Z" fill="#82966a" opacity=".55"/>
-              <path d="M464 105 L588 111 L646 164 L465 166Z" fill="#a2b68b" opacity=".32"/>
-              <path d="M94 240 L19 226 L4 243 L20 261 L108 266Z" fill="#d9f36a"/>
-              <path d="M704 181 L838 208 L862 230 L844 246 L755 239Z" fill="#d9f36a"/>
-              <path d="M115 281 L808 281 L785 300 L171 300Z" fill="#20251b"/>
-              <circle cx="248" cy="281" r="63" fill="#090d0b" stroke="#71814d" strokeWidth="9"/><circle cx="248" cy="281" r="27" fill="#9ba58a"/>
-              <circle cx="690" cy="281" r="63" fill="#090d0b" stroke="#71814d" strokeWidth="9"/><circle cx="690" cy="281" r="27" fill="#9ba58a"/>
-            </g>
-          </svg>
-          <div className="race-fallback-label">MOMENTUM / IN MOTION</div>
+    <section className="cinema-hero" id="studio">
+      <div className="cinema-backdrop" aria-hidden="true">
+        <div className="cinema-curtain curtain-left"/><div className="cinema-curtain curtain-right"/>
+        <div className="cinema-spotlight"/><div className="cinema-halo"/>
+        <div className="cinema-stage-grid"/>
+        <div className="cinema-product-stage">
+          <div className="stage-window">
+            <div className="stage-window-top"><span>POSTCIRCUIT / STUDIO 01</span><span>LIVE SESSION <i/></span></div>
+            <div className="stage-window-body">
+              <div className="stage-film-frame"><div className="film-sun"/><div className="film-silhouette"/><span>ORIGINAL FOOTAGE</span><b>00:18</b></div>
+              <div className="stage-edit-panel"><span>CONTENT / MASTER</span><strong>Campaign<br/>cut_04.mp4</strong><div className="stage-wave"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><small>01 SOURCE FILE · READY</small></div>
+            </div>
+            <div className="stage-window-bottom"><span>ASSET INGESTION</span><span>100% <b/></span></div>
+          </div>
+          <div className="stage-float stage-float-one"><span className="stage-float-icon"><Film size={15}/></span><span><b>Master asset</b><small>One source. All channels.</small></span></div>
+          <div className="stage-float stage-float-two"><span className="stage-check"><Check size={14}/></span><span><b>Ready to distribute</b><small>3 destinations selected</small></span></div>
         </div>
-        <video className="race-video" autoPlay muted loop playsInline preload="metadata" poster="/media/racing-hero-poster.jpg" onCanPlay={e => e.currentTarget.classList.add("is-playing")}>
-          <source src="https://cdn.pixabay.com/video/2018/06/27/16931-277302853_large.mp4" type="video/mp4"/>
-        </video>
-        <div className="race-vignette"/><div className="race-grain"/>
+        <div className="cinema-grain"/>
       </div>
-      <div className="race-hero-inner wrap">
-        <div className="race-kicker"><span className="race-kicker-line"/> VIDEO PUBLISHING, WITHOUT THE PIT STOPS <span className="race-kicker-index">PC / 001</span></div>
-        <div className="race-copy">
-          <h1>Make it once.<br/><em>Move at speed.</em></h1>
-          <p>One video. Every channel. A single, clear route from upload to published.</p>
-          <div className="race-actions"><button className="button race-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Get started"} <ArrowRight size={17}/></button><span><ShieldCheck size={14}/> Secure Google sign-in</span></div>
-          {configError && <p role="alert" className="auth-error">{configError}</p>}
-        </div>
-        <div className="race-video-meta"><span>01 — 03 / THE PUBLISHING RUN</span><span>UPLOAD <b>↗</b> ADAPT <b>↗</b> PUBLISH</span></div>
+      <div className="cinema-hero-content wrap">
+        <div className="cinema-eyebrow"><span/> THE CONTENT PRODUCTION STUDIO <span className="cinema-edition">VOL. 01 — BUILT TO MOVE</span></div>
+        <h1>From raw footage<br/>to <em>everywhere.</em></h1>
+        <p className="cinema-intro">The production-to-publishing workspace for teams who make video. Shape one piece of content, prepare every channel, and send it out without the busywork.</p>
+        <div className="cinema-hero-actions"><button className="button cinema-primary" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Enter the studio"} <ArrowRight size={17}/></button><a href="#process" className="cinema-text-link">Explore the workflow <ArrowDownRight size={16}/></a></div>
+        {configError && <p role="alert" className="auth-error">{configError}</p>}
       </div>
-      <a className="race-scroll-cue" href="#workflow"><span>SCROLL TO EXPLORE</span><span className="scroll-cue-line"/></a>
-      <div className="race-frame-number">52° / 04° — POSTCIRCUIT</div>
+      <div className="cinema-hero-foot wrap"><span>01 / THE PRODUCTION LINE</span><span>CREATE <b>✳</b> ADAPT <b>✳</b> DISTRIBUTE</span><span>SCROLL TO ENTER <i/></span></div>
     </section>
-    <section className="race-manifesto" id="workflow">
-      <div className="race-manifesto-top"><span>THE WORKFLOW / NO. 01</span><span>LESS ADMIN. MORE MOMENTUM.</span></div>
-      <div className="race-flow wrap">
-        <article className="race-step reveal-step"><div className="race-step-visual upload-visual"><div className="visual-crosshair"/><div className="upload-file"><Film size={23}/><span>your-video.mp4</span><small>Original file · Ready</small></div><div className="upload-orbit">01</div></div><div className="race-step-copy"><span>01 / BRING IT IN</span><h2>One upload.<br/><em>Head start.</em></h2><p>Bring your video into one workspace. Keep your source media organised and ready for the channels you choose.</p></div></article>
-        <article className="race-step race-step-reverse reveal-step"><div className="race-step-visual adapt-visual"><div className="adapt-window"><span>CONTENT STUDIO</span><b>Instagram Reel</b><div className="adapt-lines"><i/><i/><i/></div><div className="adapt-tags"><small>#YourStory</small><small>#NewDrop</small><small>#BehindTheScenes</small></div></div><div className="adapt-orbit">02</div></div><div className="race-step-copy"><span>02 / MAKE IT FIT</span><h2>One idea.<br/><em>Every format.</em></h2><p>Shape platform-specific captions and publishing details without rebuilding the post for every destination.</p></div></article>
-        <article className="race-step reveal-step"><div className="race-step-visual publish-visual"><div className="publish-route"><span><Instagram size={18}/> Instagram</span><b>Published <Check size={13}/></b><span><Youtube size={18}/> YouTube</span><b>Published <Check size={13}/></b><span><Facebook size={18}/> Facebook</span><b>Published <Check size={13}/></b></div><div className="publish-orbit">03</div></div><div className="race-step-copy"><span>03 / SEND IT OUT</span><h2>Publish once.<br/><em>Stay in control.</em></h2><p>Publish to the channels you select, then follow each destination's result from one publishing history.</p></div></article>
+    <section className="cinema-intro-band">
+      <div className="wrap cinema-intro-grid"><span className="cinema-overline">A BETTER KIND OF WORKFLOW</span><h2>Less switching tabs.<br/><em>More making things.</em></h2><p>Your video is the starting point. PostCircuit keeps the production handoff, platform details, and publishing flow in one focused workspace.</p></div>
+    </section>
+    <section className="cinema-process" id="process">
+      <div className="cinema-process-head wrap"><span className="cinema-overline">THE PROCESS / 01—03</span><span className="cinema-process-note">ONE WORKSPACE. THREE MOVES.</span></div>
+      <div className="cinema-process-track">
+        <article className="cinema-process-row cinema-reveal">
+          <div className="cinema-process-number">01 <span>INGEST</span></div>
+          <div className="cinema-process-copy"><span className="cinema-overline">THE SOURCE ROOM</span><h3>Bring the<br/><em>raw material.</em></h3><p>Drop in the finished edit or working cut. Keep your original video in a shared media library, ready for the next step.</p><div className="cinema-process-meta"><span><Film size={14}/> VIDEO LIBRARY</span><span>ONE SOURCE OF TRUTH</span></div></div>
+          <div className="cinema-process-visual source-visual"><div className="source-film"><div className="source-image"><span>FRAME 001</span><i/></div><div className="source-file"><Film size={17}/><span><b>campaign_master.mp4</b><small>MP4 · 1080p · Original</small></span><Check size={15}/></div></div><div className="source-orbit orbit-a"/><div className="source-orbit orbit-b"/></div>
+        </article>
+        <article className="cinema-process-row reverse cinema-reveal">
+          <div className="cinema-process-number">02 <span>PREPARE</span></div>
+          <div className="cinema-process-copy"><span className="cinema-overline">THE EDIT SUITE</span><h3>One story.<br/><em>Every format.</em></h3><p>Adapt captions, titles, and publishing settings for each destination. Keep the platform-specific details together before anything goes live.</p><div className="cinema-process-meta"><span><SlidersHorizontal size={14}/> PLATFORM SETTINGS</span><span>TAILORED PER CHANNEL</span></div></div>
+          <div className="cinema-process-visual prepare-visual"><div className="format-stack"><div className="format-card format-back"><span>YOUTUBE SHORTS</span><b>9:16</b><i/></div><div className="format-card format-mid"><span>FACEBOOK REEL</span><b>9:16</b><i/></div><div className="format-card format-front"><span>INSTAGRAM REEL</span><b>9:16</b><i/></div></div><div className="format-caption"><span>CONTENT ADAPTATION</span><b>3 CHANNEL VERSIONS</b></div></div>
+        </article>
+        <article className="cinema-process-row cinema-reveal">
+          <div className="cinema-process-number">03 <span>DISTRIBUTE</span></div>
+          <div className="cinema-process-copy"><span className="cinema-overline">THE RELEASE ROOM</span><h3>Send it out.<br/><em>Stay in control.</em></h3><p>Choose your connected channels, publish, and follow the outcome in one publishing history. No guessing where a post went.</p><div className="cinema-process-meta"><span><Activity size={14}/> PUBLISHING HISTORY</span><span>STATUS AT A GLANCE</span></div></div>
+          <div className="cinema-process-visual release-visual"><div className="release-console"><div className="release-console-head"><span>RELEASE MANAGER</span><span>03 / 03 READY</span></div>{platforms.map((p,i)=><div className="release-destination" key={p.id}><p.icon size={17}/><span><b>{p.name}</b><small>{p.detail}</small></span><strong><Check size={12}/> READY</strong></div>)}<div className="release-progress"><i/></div><small className="release-console-foot">ALL DESTINATIONS IN ONE VIEW</small></div><div className="release-glow"/></div>
+        </article>
       </div>
     </section>
-    <section className="race-channels wrap" id="channels">
-      <div className="race-section-label"><span>THE GRID / 02</span><span>YOUR CHANNELS, CONNECTED</span></div>
-      <div className="race-channels-heading"><h2>Different feeds.<br/><em>One starting line.</em></h2><p>Prepare your video once and choose where it goes. Each channel keeps its own publishing details and result.</p></div>
-      <div className="race-channel-list">{platforms.map((p,i) => <div className="race-channel-row" key={p.id}><span className="race-channel-no">0{i+1}</span><p.icon size={22}/><strong>{p.name}</strong><span>{p.detail}</span><ArrowRight size={17}/></div>)}</div>
+    <section className="cinema-destinations wrap" id="destinations">
+      <div className="cinema-destinations-head"><div><span className="cinema-overline">THE DISTRIBUTION NETWORK / 02</span><h2>Different channels.<br/><em>One control room.</em></h2></div><p>Prepare each destination with its own publishing details, then keep an eye on every result from the same place.</p></div>
+      <div className="cinema-channel-list">{platforms.map((p,i)=><div className="cinema-channel" key={p.id}><span className="cinema-channel-index">0{i+1}</span><p.icon size={21}/><strong>{p.name}</strong><span>{p.detail}</span><ArrowUpRight size={17}/></div>)}</div>
     </section>
-    <section className="race-final-cta"><div className="race-final-mark">PC / FINISH LINE</div><div className="race-final-content"><span>READY WHEN YOU ARE</span><h2>Make the next<br/><em>move count.</em></h2><button className="button race-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Enter your workspace"} <ArrowRight size={17}/></button></div><div className="race-final-streak" aria-hidden="true"/></section>
-    <footer className="landing-footer wrap"><Brand/><span className="footer-statement">A clearer route from upload to published.</span><span className="landing-legal"><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 PostCircuit</span></span></footer>
+    <section className="cinema-close">
+      <div className="cinema-close-light"/><div className="cinema-close-content"><span className="cinema-overline">YOUR NEXT RELEASE STARTS HERE</span><h2>Make something.<br/><em>Make it matter.</em></h2><button className="button cinema-primary" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Open your studio"} <ArrowRight size={17}/></button></div><span className="cinema-close-index">POSTCIRCUIT / END FRAME</span>
+    </section>
+    <footer className="landing-footer wrap cinema-footer"><Brand/><span className="footer-statement">A clearer route from production to published.</span><span className="landing-legal"><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 PostCircuit</span></span></footer>
   </main>;
 }
 function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose }) {
