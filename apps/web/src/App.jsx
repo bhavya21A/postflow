@@ -236,7 +236,7 @@ function Landing({ onEnter, busy, configError }) {
       <div className="pc-opening-stage">
         <div className="pc-opening-topline"><span>POSTCIRCUIT / INDEPENDENT RELEASE SYSTEM</span><span>BUILT FOR THE PEOPLE BEHIND THE CUT</span></div>
         <div className="pc-hero-copy">
-          <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT <small className="pc-origin-tag">A CREOVIS PRODUCT</small></span>
+          <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT <small className="pc-origin-tag">FROM THE CREOVIS STUDIO</small></span>
           <h1>Make once.<br/><em>Move everywhere.</em></h1>
           <p>Your edit is done. PostCircuit takes it from master file to platform-ready release — without sending your team back to square one.</p>
           <a href="#method" className="pc-scroll-prompt"><span>SCROLL TO UNFOLD THE STORY</span><b>↓</b></a>
@@ -279,6 +279,12 @@ function Landing({ onEnter, busy, configError }) {
       <div className="pc-method-heading">
         <h2 className="pc-method-title">The edit is<br/>finished. <em>The work<br/>isn't.</em></h2>
         <p>Publishing shouldn't mean rebuilding the same release three times. PostCircuit takes the finished source and carries it through preparation, platform details and release tracking.</p>
+      </div>
+      <div className="pc-process-rail" aria-label="PostCircuit release workflow">
+        <div className="pc-process-step"><span>01</span><b>INGEST</b><small>One finished master</small></div>
+        <div className="pc-process-step"><span>02</span><b>ADAPT</b><small>Formats & platform copy</small></div>
+        <div className="pc-process-step"><span>03</span><b>RELEASE</b><small>Connected destinations</small></div>
+        <div className="pc-process-step"><span>04</span><b>VERIFY</b><small>Know what went live</small></div>
       </div>
       <div className="pc-editorial-rule"><span>THE LAST MILE, RE-ENGINEERED</span><span>SCROLL TO EXPLORE ↓</span></div>
     </section>
@@ -323,7 +329,7 @@ function Landing({ onEnter, busy, configError }) {
       <p>One source. Every destination. One less thing between the cut and the world.</p>
       <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button>
     </section>
-    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT. <small className="pc-stock-credit">AN INDEPENDENT PRODUCT BY CREOVIS · SAMPLE FOOTAGE: PEXELS</small></span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
+    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT. <small className="pc-stock-credit">AN INDEPENDENT PRODUCT · BUILT AT CREOVIS · SAMPLE FOOTAGE: PEXELS</small></span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
     {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
