@@ -205,6 +205,17 @@ async function loadDraftVideo(key) {
   });
 }
 
+async function deleteDraftVideo(key) {
+  const db = await openDraftDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('videos', 'readwrite');
+    transaction.objectStore('videos').delete(key);
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => { db.close(); reject(transaction.error || new Error('Could not clear the saved draft video.')); };
+  });
+}
+
 function inspectVideoFile(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -502,7 +513,34 @@ function CreatePost({ setPage, userId }) {
         if (!response.ok) outcomes.push(platform + ': failed — ' + (result.message || result.error || 'publishing failed'));
         else { outcomes.push(platform + ': published'); if (result.url && !firstUrl) firstUrl = result.url; }
       }
-      setPublishedUrl(firstUrl); setPublishMessage(outcomes.join(' · '));
+      setPublishedUrl(firstUrl);
+      setPublishMessage(outcomes.join(' · '));
+
+      // Keep the draft available unless every selected destination confirms success.
+      // A video upload alone is not a completed post.
+      const allDestinationsPublished = outcomes.length === selected.length
+        && outcomes.every(outcome => outcome.endsWith(': published'));
+      if (allDestinationsPublished) {
+        localStorage.removeItem(draftKey);
+        try {
+          await deleteDraftVideo(draftKey);
+        } catch (cleanupError) {
+          console.warn('The published draft video could not be removed from local storage:', cleanupError);
+        }
+
+        // Reset the composer so the next post starts as a fresh draft.
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setFile(null);
+        setProcessedFile(null);
+        setPreviewUrl('');
+        setUploadedMediaId('');
+        setTitle('');
+        setCaption('');
+        setInstagramCaption('');
+        setFacebookCaption('');
+        setSelected(['instagram', 'youtube']);
+        setDraftReady(true);
+      }
     } catch (error) { setPublishMessage(error.message || 'Publishing failed. Please try again.'); }
     finally { setPublishing(false); }
   };
