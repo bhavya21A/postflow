@@ -104,6 +104,29 @@ function Landing({ onEnter, busy, configError }) {
             .fromTo('.pc-orbit-copy--final', { autoAlpha: 0, x: 80 }, { autoAlpha: 1, x: 0, duration: 0.55 }, 2.0)
             .to('.pc-orbit-copy--intro', { autoAlpha: 0, y: -30, duration: 0.35 }, 2.0);
 
+          const waterfall = gsap.timeline({
+            scrollTrigger: {
+              trigger: '.pc-waterfall',
+              start: 'top top+=76',
+              end: '+=185%',
+              pin: '.pc-waterfall-layout',
+              scrub: 1,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+            },
+          });
+          waterfall
+            .fromTo('.cascade-a', { xPercent: -125, yPercent: -85, rotate: -22, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: -4, scale: 1, autoAlpha: 1, duration: 1 }, 0)
+            .fromTo('.cascade-b', { xPercent: 120, yPercent: -100, rotate: 19, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.28)
+            .fromTo('.cascade-c', { xPercent: -105, yPercent: 115, rotate: 17, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.58)
+            .fromTo('.cascade-d', { xPercent: 115, yPercent: 105, rotate: -18, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.88)
+            .to('.pc-waterfall-gallery', { scale: 0.94, duration: 0.6 }, 1.85);
+
+          gsap.fromTo('.pc-release-board', { x: 110, autoAlpha: 0, rotateY: -12 }, {
+            x: 0, autoAlpha: 1, rotateY: 0, duration: 1.1, ease: 'power3.out',
+            scrollTrigger: { trigger: '.pc-release-editorial', start: 'top 65%', once: true },
+          });
+
           gsap.fromTo('.pc-method-title', { y: 90, autoAlpha: 0 }, {
             y: 0, autoAlpha: 1, duration: 1, ease: 'power3.out',
             scrollTrigger: { trigger: '.pc-method-editorial', start: 'top 78%', once: true },
@@ -204,22 +227,27 @@ function Landing({ onEnter, busy, configError }) {
         <div className="pc-orbit-copy pc-orbit-copy--final"><span>02 / THE MULTIPLIER</span><strong>One story.<br/><em>Many lives.</em></strong><small>Prepared for the shape of every destination.</small></div>
         <div className="pc-orbit-stamp">CUT<br/>001</div>
 
-        <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" role="img" aria-label="Replaceable hero video placeholder">
+        <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" aria-label="Master film footage">
+          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/9808525/9808525-hd_1920_1080_25fps.mp4" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" autoPlay muted loop playsInline preload="metadata"/>
           <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>REPLACE WITH VIDEO</i></div>
           <div className="pc-media-play"><Play size={22} fill="currentColor"/></div>
           <div className="pc-film-edge"><span>PC—001</span><span>24 FPS</span></div>
         </div>
 
-        <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" role="img" aria-label="Replaceable vertical video placeholder">
+        <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" aria-label="Vertical city footage">
+          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/7114939/7114939-hd_1080_1920_30fps.mp4" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" autoPlay muted loop playsInline preload="metadata"/>
           <span className="pc-float-index">A / 9:16</span><b>THE CLOSE-UP</b><small>VERTICAL CUT</small>
         </div>
-        <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" role="img" aria-label="Replaceable wide video placeholder">
+        <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" aria-label="Behind the scenes production footage">
+          <video className="pc-stock-video" src="https://videos.pexels.com/video-files/34377521/34377521-hd_1080_1920_30fps.mp4" poster="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1200" autoPlay muted loop playsInline preload="metadata"/>
           <span className="pc-float-index">B / 16:9</span><b>THE WIDE FRAME</b><small>YOUTUBE / LONG-FORM</small>
         </div>
-        <div className="pc-float pc-float--lower-left pc-media-placeholder pc-media--detail" data-media-slot="hero-detail-left" role="img" aria-label="Replaceable detail image placeholder">
+        <div className="pc-float pc-float--lower-left pc-media-placeholder pc-media--detail" data-media-slot="hero-detail-left" aria-label="Film production still">
+          <img className="pc-stock-image" src="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Film crew setting up a production scene" loading="lazy"/>
           <span className="pc-float-index">C / DETAIL</span><b>CAPTION / CONTEXT</b>
         </div>
-        <div className="pc-float pc-float--lower-right pc-media-placeholder pc-media--portrait pc-media--warm" data-media-slot="hero-detail-right" role="img" aria-label="Replaceable vertical image placeholder">
+        <div className="pc-float pc-float--lower-right pc-media-placeholder pc-media--portrait pc-media--warm" data-media-slot="hero-detail-right" aria-label="Neon city vertical footage still">
+          <img className="pc-stock-image" src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Woman walking through a neon-lit city street" loading="lazy"/>
           <span className="pc-float-index">D / REEL</span><b>THE RELEASE</b><small>INSTAGRAM / FACEBOOK</small>
         </div>
 
@@ -246,16 +274,16 @@ function Landing({ onEnter, busy, configError }) {
           <div className="pc-waterfall-note"><span>FORMAT ISN'T AN AFTERTHOUGHT.</span><b>IT'S PART OF THE RELEASE.</b></div>
         </div>
         <div className="pc-waterfall-gallery">
-          <div className="pc-cascade-card cascade-a pc-media-placeholder" data-media-slot="waterfall-a"><span>01 / SHORTS</span><b>9:16</b><small>YOUTUBE</small></div>
-          <div className="pc-cascade-card cascade-b pc-media-placeholder" data-media-slot="waterfall-b"><span>02 / REELS</span><b>9:16</b><small>INSTAGRAM</small></div>
-          <div className="pc-cascade-card cascade-c pc-media-placeholder" data-media-slot="waterfall-c"><span>03 / PAGE</span><b>9:16</b><small>FACEBOOK</small></div>
-          <div className="pc-cascade-card cascade-d pc-media-placeholder" data-media-slot="waterfall-d"><span>04 / MASTER</span><b>16:9</b><small>LONG-FORM</small></div>
+          <div className="pc-cascade-card cascade-a pc-media-placeholder" data-media-slot="waterfall-a"><img className="pc-stock-image" src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Night street vertical footage" loading="lazy"/><span>01 / SHORTS</span><b>9:16</b><small>YOUTUBE</small></div>
+          <div className="pc-cascade-card cascade-b pc-media-placeholder" data-media-slot="waterfall-b"><img className="pc-stock-image" src="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Film production crew preparing a set" loading="lazy"/><span>02 / REELS</span><b>9:16</b><small>INSTAGRAM</small></div>
+          <div className="pc-cascade-card cascade-c pc-media-placeholder" data-media-slot="waterfall-c"><img className="pc-stock-image" src="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Filmmakers in a red studio" loading="lazy"/><span>03 / PAGE</span><b>9:16</b><small>FACEBOOK</small></div>
+          <div className="pc-cascade-card cascade-d pc-media-placeholder" data-media-slot="waterfall-d"><img className="pc-stock-image" src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Neon-lit city scene" loading="lazy"/><span>04 / MASTER</span><b>16:9</b><small>LONG-FORM</small></div>
           <div className="pc-cascade-caption">ONE FILM / FOUR DELIVERABLES / ZERO RE-UPLOADS</div>
         </div>
       </div>
     </section>
 
-    <section className="pc-release-editorial">
+    <section className="pc-release-editorial" id="network">
       <div className="pc-release-top"><span>03 — DISTRIBUTION</span><span>THE RELEASE DESK</span></div>
       <div className="pc-release-composition">
         <div className="pc-release-copy"><span className="pc-red-index">CONNECTED DESTINATIONS</span><h2 className="pc-editorial-line">Ready when<br/><em>you are.</em></h2><p className="pc-editorial-line">Prepare platform-specific details, publish to connected channels and see what actually went live — from one place.</p></div>
