@@ -63,7 +63,7 @@ function Landing({ onEnter, busy, configError }) {
           <div className="race-fallback-label">MOMENTUM / IN MOTION</div>
         </div>
         <video className="race-video" autoPlay muted loop playsInline preload="metadata" poster="/media/racing-hero-poster.jpg" onCanPlay={e => e.currentTarget.classList.add("is-playing")}>
-          <source src="/media/racing-hero.mp4" type="video/mp4"/>
+          <source src="https://cdn.pixabay.com/video/2020/06/18/42479-431756043_large.mp4" type="video/mp4"/>
         </video>
         <div className="race-vignette"/><div className="race-grain"/>
       </div>
