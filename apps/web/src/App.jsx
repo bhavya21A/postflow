@@ -37,114 +37,240 @@ function Brand({ light = false }) {
 function Landing({ onEnter, busy, configError }) {
   useEffect(() => {
     const root = document.querySelector('.pc-home');
-    if (!root) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const reveals = root.querySelectorAll('[data-reveal]');
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
-    }), { threshold: 0.12, rootMargin: '0px 0px -9% 0px' });
-    reveals.forEach(node => observer.observe(node));
-    if (reduce) return () => observer.disconnect();
+    if (!root) return undefined;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lenis;
+    let cloudEffect;
+    let rafId;
+    let destroyed = false;
 
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const height = document.documentElement.scrollHeight - window.innerHeight;
-      root.style.setProperty('--page-progress', height > 0 ? String(window.scrollY / height) : '0');
-      root.querySelectorAll('[data-fall]').forEach((node, index) => {
-        const rect = node.getBoundingClientRect();
-        const travel = Math.max(-1, Math.min(1.6, (window.innerHeight * 0.82 - rect.top) / (window.innerHeight + rect.height)));
-        node.style.setProperty('--fall', String(travel));
-        node.style.setProperty('--fall-index', String(index));
-      });
+    const boot = async () => {
+      const [{ default: Lenis }, { gsap }, { ScrollTrigger }] = await Promise.all([
+        import('lenis'),
+        import('gsap'),
+        import('gsap/ScrollTrigger'),
+      ]);
+      if (destroyed) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      if (!reduceMotion) {
+        lenis = new Lenis({
+          duration: 1.15,
+          smoothWheel: true,
+          wheelMultiplier: 0.9,
+          touchMultiplier: 1.15,
+          anchors: true,
+        });
+        lenis.on('scroll', ScrollTrigger.update);
+        const tick = (time) => lenis?.raf(time * 1000);
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+        rafId = tick;
+      }
+
+      const ctx = gsap.context(() => {
+        if (!reduceMotion) {
+          const hero = gsap.timeline({
+            defaults: { ease: 'power3.inOut' },
+            scrollTrigger: {
+              trigger: '.pc-opening-sequence',
+              start: 'top top',
+              end: '+=245%',
+              pin: '.pc-opening-stage',
+              scrub: 1.1,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+            },
+          });
+
+          hero
+            .fromTo('.pc-hero-copy', { y: 0, autoAlpha: 1 }, { y: -115, autoAlpha: 0, duration: 0.75 }, 0)
+            .fromTo('.pc-opening-center', { scale: 0.78, rotate: -5, y: 70 }, { scale: 1.12, rotate: 0, y: 0, duration: 1.3 }, 0)
+            .fromTo('.pc-orbit-copy', { autoAlpha: 0, y: 35 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.28)
+            .fromTo('.pc-float--left', { x: -260, y: -160, rotate: -22, autoAlpha: 0, scale: 0.68 }, { x: 0, y: 0, rotate: -8, autoAlpha: 1, scale: 1, duration: 1.05 }, 0.32)
+            .fromTo('.pc-float--right', { x: 280, y: -125, rotate: 20, autoAlpha: 0, scale: 0.72 }, { x: 0, y: 0, rotate: 7, autoAlpha: 1, scale: 1, duration: 1.05 }, 0.48)
+            .fromTo('.pc-float--lower-left', { x: -190, y: 190, rotate: 18, autoAlpha: 0, scale: 0.65 }, { x: 0, y: 0, rotate: 5, autoAlpha: 1, scale: 1, duration: 1.1 }, 0.72)
+            .fromTo('.pc-float--lower-right', { x: 220, y: 175, rotate: -16, autoAlpha: 0, scale: 0.7 }, { x: 0, y: 0, rotate: -6, autoAlpha: 1, scale: 1, duration: 1.1 }, 0.9)
+            .fromTo('.pc-orbit-stamp', { scale: 0, rotate: -35, autoAlpha: 0 }, { scale: 1, rotate: 0, autoAlpha: 1, duration: 0.5 }, 1.1)
+            .to('.pc-opening-center', { scale: 0.86, x: -230, y: -8, duration: 0.8 }, 1.65)
+            .to('.pc-float--left', { x: -90, y: 110, rotate: -13, duration: 0.8 }, 1.65)
+            .to('.pc-float--right', { x: 90, y: -90, rotate: 12, duration: 0.8 }, 1.65)
+            .to('.pc-float--lower-left', { x: -70, y: 90, rotate: 8, duration: 0.8 }, 1.65)
+            .to('.pc-float--lower-right', { x: 80, y: 80, rotate: -10, duration: 0.8 }, 1.65)
+            .fromTo('.pc-orbit-copy--final', { autoAlpha: 0, x: 80 }, { autoAlpha: 1, x: 0, duration: 0.55 }, 2.0)
+            .to('.pc-orbit-copy--intro', { autoAlpha: 0, y: -30, duration: 0.35 }, 2.0);
+
+          gsap.fromTo('.pc-method-title', { y: 90, autoAlpha: 0 }, {
+            y: 0, autoAlpha: 1, duration: 1, ease: 'power3.out',
+            scrollTrigger: { trigger: '.pc-method-editorial', start: 'top 78%', once: true },
+          });
+
+          gsap.utils.toArray('.pc-editorial-line').forEach((line) => {
+            gsap.fromTo(line, { y: 70, autoAlpha: 0 }, {
+              y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out',
+              scrollTrigger: { trigger: line, start: 'top 88%', once: true },
+            });
+          });
+
+          gsap.utils.toArray('.pc-cascade-card').forEach((card, index) => {
+            gsap.fromTo(card, {
+              y: index % 2 ? 150 : -120,
+              x: index % 2 ? 70 : -70,
+              rotate: index % 2 ? 12 : -12,
+              autoAlpha: 0,
+            }, {
+              y: 0, x: 0, rotate: 0, autoAlpha: 1, duration: 1.15,
+              ease: 'power3.out',
+              scrollTrigger: { trigger: card, start: 'top 88%', once: true },
+            });
+          });
+        } else {
+          gsap.set('.pc-float, .pc-orbit-copy, .pc-orbit-stamp, .pc-method-title, .pc-editorial-line, .pc-cascade-card', { clearProps: 'all' });
+        }
+      }, root);
+
+      if (!reduceMotion) {
+        const cloudHost = root.querySelector('.pc-cloud-field');
+        try {
+          const [{ default: CLOUDS2 }, THREE] = await Promise.all([
+            import('vanta/dist/vanta.clouds2.min'),
+            import('three'),
+          ]);
+          if (!destroyed && cloudHost) {
+            cloudEffect = CLOUDS2({
+              el: cloudHost,
+              THREE,
+              mouseControls: true,
+              touchControls: false,
+              gyroControls: false,
+              minHeight: 240,
+              minWidth: 240,
+              backgroundColor: 0x090809,
+              skyColor: 0x120d10,
+              cloudColor: 0x32171b,
+              lightColor: 0x6c3036,
+              speed: 0.35,
+              scale: 2.2,
+              scaleMobile: 2.8,
+            });
+          }
+        } catch (error) {
+          console.warn('PostCircuit cloud atmosphere unavailable; using CSS fallback.', error);
+        }
+      }
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+      root.classList.add('pc-motion-ready');
+      root._pcGsapContext = ctx;
     };
-    const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { observer.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
+
+    boot();
+    return () => {
+      destroyed = true;
+      if (cloudEffect) cloudEffect.destroy();
+      if (lenis && rafId) {
+        const { gsap } = window.__pcGsap || {};
+        if (gsap) gsap.ticker.remove(rafId);
+      }
+      if (lenis) lenis.destroy();
+      root._pcGsapContext?.revert();
+      delete root._pcGsapContext;
+    };
   }, []);
 
   return <main className="landing pc-home">
+    <div className="pc-cloud-field" aria-hidden="true" />
+    <div className="pc-grain" aria-hidden="true" />
     <nav className="pc-nav">
       <a className="pc-wordmark" href="#top" aria-label="PostCircuit home"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a>
-      <div className="pc-nav-links"><a href="#method">Method</a><a href="#network">Network</a><a href="#about">Why PostCircuit</a></div>
+      <div className="pc-nav-links"><a href="#method">The system</a><a href="#formats">The formats</a><a href="#network">Network</a></div>
       <button className="pc-nav-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Sign in'} <ArrowUpRightIcon /></button>
     </nav>
 
-    <section className="pc-hero" id="top">
-      <div className="pc-hero-grid" aria-hidden="true"/>
-      <div className="pc-hero-index"><span>INDEPENDENT VIDEO DISTRIBUTION SYSTEM</span><span>PC—001 / 2026</span></div>
-      <div className="pc-hero-main">
-        <div className="pc-kicker"><span className="pc-live-dot"/> THE WORK AFTER THE EDIT</div>
-        <h1>Make once.<br/><span>Move <i>everywhere.</i></span></h1>
-        <div className="pc-hero-bottom">
-          <p>One considered workflow for getting video out of the edit suite and into the channels where it belongs.</p>
-          <a href="#method" className="pc-scroll-link"><span>SCROLL TO SEE THE SYSTEM</span><b>↓</b></a>
+    <section className="pc-opening-sequence" id="top">
+      <div className="pc-opening-stage">
+        <div className="pc-opening-topline"><span>POSTCIRCUIT / DISTRIBUTION SYSTEM</span><span>ISSUE 001 — 2026</span></div>
+        <div className="pc-hero-copy">
+          <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT</span>
+          <h1>Make once.<br/><em>Move everywhere.</em></h1>
+          <p>One finished film. Every channel it needs to reach. The last mile, finally in rhythm.</p>
+          <a href="#method" className="pc-scroll-prompt"><span>SCROLL TO UNFOLD THE STORY</span><b>↓</b></a>
+        </div>
+
+        <div className="pc-orbit-copy pc-orbit-copy--intro"><span>01 / THE MASTER</span><strong>It starts<br/>with one.</strong><small>One finished edit. One source of truth.</small></div>
+        <div className="pc-orbit-copy pc-orbit-copy--final"><span>02 / THE MULTIPLIER</span><strong>One story.<br/><em>Many lives.</em></strong><small>Prepared for the shape of every destination.</small></div>
+        <div className="pc-orbit-stamp">CUT<br/>001</div>
+
+        <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" role="img" aria-label="Replaceable hero video placeholder">
+          <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>REPLACE WITH VIDEO</i></div>
+          <div className="pc-media-play"><Play size={22} fill="currentColor"/></div>
+          <div className="pc-film-edge"><span>PC—001</span><span>24 FPS</span></div>
+        </div>
+
+        <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" role="img" aria-label="Replaceable vertical video placeholder">
+          <span className="pc-float-index">A / 9:16</span><b>THE CLOSE-UP</b><small>VERTICAL CUT</small>
+        </div>
+        <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" role="img" aria-label="Replaceable wide video placeholder">
+          <span className="pc-float-index">B / 16:9</span><b>THE WIDE FRAME</b><small>YOUTUBE / LONG-FORM</small>
+        </div>
+        <div className="pc-float pc-float--lower-left pc-media-placeholder pc-media--detail" data-media-slot="hero-detail-left" role="img" aria-label="Replaceable detail image placeholder">
+          <span className="pc-float-index">C / DETAIL</span><b>CAPTION / CONTEXT</b>
+        </div>
+        <div className="pc-float pc-float--lower-right pc-media-placeholder pc-media--portrait pc-media--warm" data-media-slot="hero-detail-right" role="img" aria-label="Replaceable vertical image placeholder">
+          <span className="pc-float-index">D / REEL</span><b>THE RELEASE</b><small>INSTAGRAM / FACEBOOK</small>
+        </div>
+
+        <div className="pc-opening-footer"><span>MAKE <i>—</i> ADAPT <i>—</i> RELEASE</span><span>SCROLL / 01—03</span></div>
+      </div>
+    </section>
+
+    <section className="pc-method-editorial" id="method">
+      <div className="pc-editorial-kicker"><span>01 — THE METHOD</span><span>FROM TIMELINE TO TIMELINE</span></div>
+      <div className="pc-method-heading">
+        <h2 className="pc-method-title">The edit is<br/>finished. <em>The work<br/>isn't.</em></h2>
+        <p>Publishing shouldn't mean rebuilding the same release three times. PostCircuit takes the finished source and carries it through preparation, platform details and release tracking.</p>
+      </div>
+      <div className="pc-editorial-rule"><span>THE LAST MILE, RE-ENGINEERED</span><span>SCROLL TO EXPLORE ↓</span></div>
+    </section>
+
+    <section className="pc-waterfall" id="formats">
+      <div className="pc-waterfall-head"><span>02 — THE WATERFALL</span><span>ONE MASTER / MULTIPLE OUTPUTS</span></div>
+      <div className="pc-waterfall-layout">
+        <div className="pc-waterfall-copy">
+          <span className="pc-red-index">01 / PREPARE</span>
+          <h2 className="pc-editorial-line">A single source.<br/><em>Every shape.</em></h2>
+          <p className="pc-editorial-line">The master stays intact while each destination gets its own format, caption and publishing details.</p>
+          <div className="pc-waterfall-note"><span>FORMAT ISN'T AN AFTERTHOUGHT.</span><b>IT'S PART OF THE RELEASE.</b></div>
+        </div>
+        <div className="pc-waterfall-gallery">
+          <div className="pc-cascade-card cascade-a pc-media-placeholder" data-media-slot="waterfall-a"><span>01 / SHORTS</span><b>9:16</b><small>YOUTUBE</small></div>
+          <div className="pc-cascade-card cascade-b pc-media-placeholder" data-media-slot="waterfall-b"><span>02 / REELS</span><b>9:16</b><small>INSTAGRAM</small></div>
+          <div className="pc-cascade-card cascade-c pc-media-placeholder" data-media-slot="waterfall-c"><span>03 / PAGE</span><b>9:16</b><small>FACEBOOK</small></div>
+          <div className="pc-cascade-card cascade-d pc-media-placeholder" data-media-slot="waterfall-d"><span>04 / MASTER</span><b>16:9</b><small>LONG-FORM</small></div>
+          <div className="pc-cascade-caption">ONE FILM / FOUR DELIVERABLES / ZERO RE-UPLOADS</div>
         </div>
       </div>
-      <div className="pc-hero-orbit" aria-hidden="true"><div className="pc-orbit-ring ring-a"/><div className="pc-orbit-ring ring-b"/><div className="pc-orbit-core"><span>01</span><b>ONE<br/>SOURCE</b></div><i className="pc-orbit-node node-a"/><i className="pc-orbit-node node-b"/><i className="pc-orbit-node node-c"/></div>
-      <div className="pc-hero-baseline"><span>PRODUCTION <b>—</b> PREPARATION <b>—</b> PUBLISHING</span><span>BUILT FOR PEOPLE WHO SHIP VIDEO <ArrowDownRight size={13}/></span></div>
     </section>
 
-    <section className="pc-manifesto" id="about">
-      <div className="pc-section-label"><span>01 / THE PREMISE</span><span>LESS ADMIN. MORE OUTPUT.</span></div>
-      <div className="pc-manifesto-grid">
-        <h2 data-reveal>Editing is the<br/>craft. <em>Distribution</em><br/>shouldn't be<br/>the obstacle.</h2>
-        <div className="pc-manifesto-aside" data-reveal><span className="pc-index-mark">[ PC / NOTE 001 ]</span><p>The work doesn't end when the export finishes. There are channels to prepare, details to adapt, accounts to check, and releases to keep track of.</p><p>PostCircuit brings that last mile into one deliberate system — without turning publishing into another production job.</p><a href="#method">THE THREE-PART METHOD <ArrowDownRight size={14}/></a></div>
-      </div>
-      <div className="pc-marquee" aria-hidden="true"><div className="pc-marquee-track"><span>MAKE</span><b>✳</b><span>ADAPT</span><b>✳</b><span>RELEASE</span><b>✳</b><span>MAKE</span><b>✳</b><span>ADAPT</span><b>✳</b><span>RELEASE</span><b>✳</b></div></div>
-    </section>
-
-    <section className="pc-method" id="method">
-      <div className="pc-section-label"><span>02 / THE METHOD</span><span>ONE SOURCE. THREE MOVES.</span></div>
-      <div className="pc-method-intro"><h2 data-reveal>A clean route<br/>from <em>cut</em> to live.</h2><p data-reveal>Each stage has a job. No clutter, no unnecessary hand-offs — just the steps between a finished video and a published one.</p></div>
-      <div className="pc-sequence">
-        <article className="pc-step step-source" data-reveal>
-          <div className="pc-step-meta"><span>01 — INGEST</span><span>THE SOURCE ROOM</span></div>
-          <div className="pc-step-copy"><h3>Start with<br/><em>the original.</em></h3><p>Bring in the finished edit. Keep the master file in one shared media library, ready to be used across your releases.</p><div className="pc-step-foot"><span>01 / 03</span><span>UPLOAD ONCE <ArrowUpRightIcon/></span></div></div>
-          <div className="pc-stage stage-ingest" aria-label="Abstract source file visualization">
-            <div className="pc-stage-coordinate">SOURCE FILE / MASTER 001</div>
-            <div className="pc-source-sheet" data-fall><div className="pc-sheet-corner">.MP4</div><div className="pc-sheet-bars"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><b>MASTER<br/>FILE<span>_</span></b><small>ORIGINAL ASSET / 01</small></div>
-            <div className="pc-stage-foot"><span>01 ASSET DETECTED</span><span>READY FOR ROUTING <i/></span></div>
-          </div>
-        </article>
-        <article className="pc-step step-adapt" data-reveal>
-          <div className="pc-step-meta"><span>02 — PREPARE</span><span>THE FORMAT ROOM</span></div>
-          <div className="pc-step-copy"><h3>One story.<br/><em>Right-sized.</em></h3><p>Give every destination its own title, caption, and publishing settings. Keep the variations connected to the same source.</p><div className="pc-step-foot"><span>02 / 03</span><span>ADAPT PER CHANNEL <ArrowUpRightIcon/></span></div></div>
-          <div className="pc-stage stage-adapt" aria-label="Abstract format adaptation visualization">
-            <div className="pc-stage-coordinate">FORMAT ROUTING / 9:16</div>
-            <div className="pc-format-rain">
-              <div className="pc-format-tile tile-youtube" data-fall><span>YT / SHORTS</span><b>9:16</b><i/></div>
-              <div className="pc-format-tile tile-facebook" data-fall><span>FB / REELS</span><b>9:16</b><i/></div>
-              <div className="pc-format-tile tile-instagram" data-fall><span>IG / REELS</span><b>9:16</b><i/></div>
-            </div>
-            <div className="pc-stage-foot"><span>3 DESTINATION VERSIONS</span><span>ONE SOURCE <i/></span></div>
-          </div>
-        </article>
-        <article className="pc-step step-release" data-reveal>
-          <div className="pc-step-meta"><span>03 — DISTRIBUTE</span><span>THE RELEASE ROOM</span></div>
-          <div className="pc-step-copy"><h3>Out in the world.<br/><em>In your control.</em></h3><p>Choose connected channels, publish, and follow every result from one publishing history. Know what went live.</p><div className="pc-step-foot"><span>03 / 03</span><span>TRACK EVERY RELEASE <ArrowUpRightIcon/></span></div></div>
-          <div className="pc-stage stage-release" aria-label="Abstract publishing destinations visualization">
-            <div className="pc-stage-coordinate">DISTRIBUTION / LIVE ROUTES</div>
-            <div className="pc-release-lines"><i/><i/><i/><b/><b/><b/></div>
-            <div className="pc-release-list"><div><span>01</span><b>INSTAGRAM</b><small>REELS</small><i>READY ↗</i></div><div><span>02</span><b>YOUTUBE</b><small>VIDEO / SHORTS</small><i>READY ↗</i></div><div><span>03</span><b>FACEBOOK</b><small>PAGE REELS</small><i>READY ↗</i></div></div>
-            <div className="pc-stage-foot"><span>3 CHANNELS CONNECTED</span><span>RELEASE STATUS <i/></span></div>
-          </div>
-        </article>
+    <section className="pc-release-editorial">
+      <div className="pc-release-top"><span>03 — DISTRIBUTION</span><span>THE RELEASE DESK</span></div>
+      <div className="pc-release-composition">
+        <div className="pc-release-copy"><span className="pc-red-index">CONNECTED DESTINATIONS</span><h2 className="pc-editorial-line">Ready when<br/><em>you are.</em></h2><p className="pc-editorial-line">Prepare platform-specific details, publish to connected channels and see what actually went live — from one place.</p></div>
+        <div className="pc-release-board">
+          <div className="pc-release-board-head"><span>CHANNEL</span><span>FORMAT</span><span>ROUTE</span></div>
+          <div className="pc-release-row"><b><Instagram/> Instagram</b><span>Reels</span><i>01 / READY</i></div>
+          <div className="pc-release-row"><b><Youtube/> YouTube</b><span>Video / Shorts</span><i>02 / READY</i></div>
+          <div className="pc-release-row"><b><Facebook/> Facebook</b><span>Page Reels</span><i>03 / READY</i></div>
+          <div className="pc-release-board-foot"><span>ONE RELEASE DESK</span><span>STATUS STAYS VISIBLE <i/></span></div>
+        </div>
       </div>
     </section>
 
-    <section className="pc-network" id="network">
-      <div className="pc-section-label"><span>03 / THE NETWORK</span><span>ONE CONTROL POINT</span></div>
-      <div className="pc-network-head"><h2 data-reveal>Different feeds.<br/><em>One release desk.</em></h2><p data-reveal>PostCircuit keeps the platform-specific details in view, so publishing across channels feels like one workflow — not three separate jobs.</p></div>
-      <div className="pc-network-table"><div className="pc-network-row row-head"><span>DESTINATION</span><span>FORMAT</span><span>ROLE IN THE WORKFLOW</span><span>ROUTE</span></div><div className="pc-network-row"><b><Instagram/> Instagram</b><span>Reels</span><span>Short-form release</span><i>01 / ACTIVE</i></div><div className="pc-network-row"><b><Youtube/> YouTube</b><span>Videos & Shorts</span><span>Video publishing</span><i>02 / ACTIVE</i></div><div className="pc-network-row"><b><Facebook/> Facebook</b><span>Page Reels</span><span>Social distribution</span><i>03 / ACTIVE</i></div></div>
-    </section>
-
-    <section className="pc-endframe">
-      <div className="pc-endframe-grid" aria-hidden="true"/>
-      <div className="pc-endframe-inner"><span className="pc-kicker"><span className="pc-live-dot"/> THE NEXT STEP IS YOURS</span><h2>Finish the edit.<br/><em>We'll handle<br/>the rest.</em></h2><button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button></div>
-      <div className="pc-endframe-side"><span>POSTCIRCUIT / END FRAME</span><span>MAKE — ADAPT — RELEASE</span></div>
+    <section className="pc-closing">
+      <div className="pc-closing-ghost">PC</div>
+      <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT</span>
+      <h2>Finish the edit.<br/><em>Move the work.</em></h2>
+      <p>One source. Every destination. One less thing between the cut and the world.</p>
+      <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button>
     </section>
     <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT.</span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
     {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
