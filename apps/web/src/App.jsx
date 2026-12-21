@@ -36,82 +36,125 @@ function Brand({ light = false }) {
 
 function Landing({ onEnter, busy, configError }) {
   useEffect(() => {
-    const nodes = document.querySelectorAll('.cinema-reveal');
+    const root = document.querySelector('.pc-home');
+    if (!root) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reveals = root.querySelectorAll('[data-reveal]');
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) { entry.target.classList.add('in-view'); observer.unobserve(entry.target); }
-    }), { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
-    nodes.forEach(node => observer.observe(node));
-    return () => observer.disconnect();
+      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+    }), { threshold: 0.12, rootMargin: '0px 0px -9% 0px' });
+    reveals.forEach(node => observer.observe(node));
+    if (reduce) return () => observer.disconnect();
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const height = document.documentElement.scrollHeight - window.innerHeight;
+      root.style.setProperty('--page-progress', height > 0 ? String(window.scrollY / height) : '0');
+      root.querySelectorAll('[data-fall]').forEach((node, index) => {
+        const rect = node.getBoundingClientRect();
+        const travel = Math.max(-1, Math.min(1.6, (window.innerHeight * 0.82 - rect.top) / (window.innerHeight + rect.height)));
+        node.style.setProperty('--fall', String(travel));
+        node.style.setProperty('--fall-index', String(index));
+      });
+    };
+    const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { observer.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, []);
-  return <main className="landing landing-cinema">
-    <nav className="landing-nav wrap cinema-nav">
-      <Brand />
-      <div className="landing-links"><a href="#studio">The studio</a><a href="#process">How it works</a><a href="#destinations">Destinations</a></div>
-      <button className="button cinema-nav-cta" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Sign in"} <ArrowRight size={16}/></button>
+
+  return <main className="landing pc-home">
+    <nav className="pc-nav">
+      <a className="pc-wordmark" href="#top" aria-label="PostCircuit home"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a>
+      <div className="pc-nav-links"><a href="#method">Method</a><a href="#network">Network</a><a href="#about">Why PostCircuit</a></div>
+      <button className="pc-nav-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Sign in'} <ArrowUpRightIcon /></button>
     </nav>
-    <section className="cinema-hero" id="studio">
-      <div className="cinema-backdrop cinema-race-backdrop" aria-hidden="true">
-        <video
-          className="cinema-race-video"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster="https://images.pexels.com/videos/13866489/free-video-13866489.jpg?auto=compress&cs=tinysrgb&w=1920"
-          onCanPlay={event => event.currentTarget.classList.add('is-ready')}
-          onError={event => event.currentTarget.classList.add('has-error')}
-        >
-          <source src="https://videos.pexels.com/video-files/13866489/13866489-hd_1920_1080_30fps.mp4" type="video/mp4"/>
-        </video>
-        <div className="cinema-race-shade"/>
-        <div className="cinema-race-vignette"/>
-        <div className="cinema-race-streak streak-one"/>
-        <div className="cinema-race-streak streak-two"/>
-        <div className="cinema-grain"/>
+
+    <section className="pc-hero" id="top">
+      <div className="pc-hero-grid" aria-hidden="true"/>
+      <div className="pc-hero-index"><span>INDEPENDENT VIDEO DISTRIBUTION SYSTEM</span><span>PC—001 / 2026</span></div>
+      <div className="pc-hero-main">
+        <div className="pc-kicker"><span className="pc-live-dot"/> THE WORK AFTER THE EDIT</div>
+        <h1>Make once.<br/><span>Move <i>everywhere.</i></span></h1>
+        <div className="pc-hero-bottom">
+          <p>One considered workflow for getting video out of the edit suite and into the channels where it belongs.</p>
+          <a href="#method" className="pc-scroll-link"><span>SCROLL TO SEE THE SYSTEM</span><b>↓</b></a>
+        </div>
       </div>
-      <div className="cinema-hero-content wrap">
-        <div className="cinema-eyebrow"><span/> THE CONTENT PRODUCTION STUDIO <span className="cinema-edition">VOL. 01 — BUILT TO MOVE</span></div>
-        <h1>From raw footage<br/>to <em>everywhere.</em></h1>
-        <p className="cinema-intro">The production-to-publishing workspace for teams who make video. Shape one piece of content, prepare every channel, and send it out without the busywork.</p>
-        <div className="cinema-hero-actions"><button className="button cinema-primary" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Enter the studio"} <ArrowRight size={17}/></button><a href="#process" className="cinema-text-link">Explore the workflow <ArrowDownRight size={16}/></a></div>
-        {configError && <p role="alert" className="auth-error">{configError}</p>}
+      <div className="pc-hero-orbit" aria-hidden="true"><div className="pc-orbit-ring ring-a"/><div className="pc-orbit-ring ring-b"/><div className="pc-orbit-core"><span>01</span><b>ONE<br/>SOURCE</b></div><i className="pc-orbit-node node-a"/><i className="pc-orbit-node node-b"/><i className="pc-orbit-node node-c"/></div>
+      <div className="pc-hero-baseline"><span>PRODUCTION <b>—</b> PREPARATION <b>—</b> PUBLISHING</span><span>BUILT FOR PEOPLE WHO SHIP VIDEO <ArrowDownRight size={13}/></span></div>
+    </section>
+
+    <section className="pc-manifesto" id="about">
+      <div className="pc-section-label"><span>01 / THE PREMISE</span><span>LESS ADMIN. MORE OUTPUT.</span></div>
+      <div className="pc-manifesto-grid">
+        <h2 data-reveal>Editing is the<br/>craft. <em>Distribution</em><br/>shouldn't be<br/>the obstacle.</h2>
+        <div className="pc-manifesto-aside" data-reveal><span className="pc-index-mark">[ PC / NOTE 001 ]</span><p>The work doesn't end when the export finishes. There are channels to prepare, details to adapt, accounts to check, and releases to keep track of.</p><p>PostCircuit brings that last mile into one deliberate system — without turning publishing into another production job.</p><a href="#method">THE THREE-PART METHOD <ArrowDownRight size={14}/></a></div>
       </div>
-      <div className="cinema-hero-foot wrap"><span>01 / THE PRODUCTION LINE</span><span>CREATE <b>✳</b> ADAPT <b>✳</b> DISTRIBUTE</span><span>SCROLL TO ENTER <i/></span></div>
+      <div className="pc-marquee" aria-hidden="true"><div className="pc-marquee-track"><span>MAKE</span><b>✳</b><span>ADAPT</span><b>✳</b><span>RELEASE</span><b>✳</b><span>MAKE</span><b>✳</b><span>ADAPT</span><b>✳</b><span>RELEASE</span><b>✳</b></div></div>
     </section>
-    <section className="cinema-intro-band">
-      <div className="wrap cinema-intro-grid"><span className="cinema-overline">A BETTER KIND OF WORKFLOW</span><h2>Less switching tabs.<br/><em>More making things.</em></h2><p>Your video is the starting point. PostCircuit keeps the production handoff, platform details, and publishing flow in one focused workspace.</p></div>
-    </section>
-    <section className="cinema-process" id="process">
-      <div className="cinema-process-head wrap"><span className="cinema-overline">THE PROCESS / 01—03</span><span className="cinema-process-note">ONE WORKSPACE. THREE MOVES.</span></div>
-      <div className="cinema-process-track">
-        <article className="cinema-process-row cinema-reveal">
-          <div className="cinema-process-number">01 <span>INGEST</span></div>
-          <div className="cinema-process-copy"><span className="cinema-overline">THE SOURCE ROOM</span><h3>Bring the<br/><em>raw material.</em></h3><p>Drop in the finished edit or working cut. Keep your original video in a shared media library, ready for the next step.</p><div className="cinema-process-meta"><span><Film size={14}/> VIDEO LIBRARY</span><span>ONE SOURCE OF TRUTH</span></div></div>
-          <div className="cinema-process-visual source-visual"><div className="source-film"><div className="source-image"><span>FRAME 001</span><i/></div><div className="source-file"><Film size={17}/><span><b>campaign_master.mp4</b><small>MP4 · 1080p · Original</small></span><Check size={15}/></div></div><div className="source-orbit orbit-a"/><div className="source-orbit orbit-b"/></div>
+
+    <section className="pc-method" id="method">
+      <div className="pc-section-label"><span>02 / THE METHOD</span><span>ONE SOURCE. THREE MOVES.</span></div>
+      <div className="pc-method-intro"><h2 data-reveal>A clean route<br/>from <em>cut</em> to live.</h2><p data-reveal>Each stage has a job. No clutter, no unnecessary hand-offs — just the steps between a finished video and a published one.</p></div>
+      <div className="pc-sequence">
+        <article className="pc-step step-source" data-reveal>
+          <div className="pc-step-meta"><span>01 — INGEST</span><span>THE SOURCE ROOM</span></div>
+          <div className="pc-step-copy"><h3>Start with<br/><em>the original.</em></h3><p>Bring in the finished edit. Keep the master file in one shared media library, ready to be used across your releases.</p><div className="pc-step-foot"><span>01 / 03</span><span>UPLOAD ONCE <ArrowUpRightIcon/></span></div></div>
+          <div className="pc-stage stage-ingest" aria-label="Abstract source file visualization">
+            <div className="pc-stage-coordinate">SOURCE FILE / MASTER 001</div>
+            <div className="pc-source-sheet" data-fall><div className="pc-sheet-corner">.MP4</div><div className="pc-sheet-bars"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><b>MASTER<br/>FILE<span>_</span></b><small>ORIGINAL ASSET / 01</small></div>
+            <div className="pc-stage-foot"><span>01 ASSET DETECTED</span><span>READY FOR ROUTING <i/></span></div>
+          </div>
         </article>
-        <article className="cinema-process-row reverse cinema-reveal">
-          <div className="cinema-process-number">02 <span>PREPARE</span></div>
-          <div className="cinema-process-copy"><span className="cinema-overline">THE EDIT SUITE</span><h3>One story.<br/><em>Every format.</em></h3><p>Adapt captions, titles, and publishing settings for each destination. Keep the platform-specific details together before anything goes live.</p><div className="cinema-process-meta"><span><SlidersHorizontal size={14}/> PLATFORM SETTINGS</span><span>TAILORED PER CHANNEL</span></div></div>
-          <div className="cinema-process-visual prepare-visual"><div className="format-stack"><div className="format-card format-back"><span>YOUTUBE SHORTS</span><b>9:16</b><i/></div><div className="format-card format-mid"><span>FACEBOOK REEL</span><b>9:16</b><i/></div><div className="format-card format-front"><span>INSTAGRAM REEL</span><b>9:16</b><i/></div></div><div className="format-caption"><span>CONTENT ADAPTATION</span><b>3 CHANNEL VERSIONS</b></div></div>
+        <article className="pc-step step-adapt" data-reveal>
+          <div className="pc-step-meta"><span>02 — PREPARE</span><span>THE FORMAT ROOM</span></div>
+          <div className="pc-step-copy"><h3>One story.<br/><em>Right-sized.</em></h3><p>Give every destination its own title, caption, and publishing settings. Keep the variations connected to the same source.</p><div className="pc-step-foot"><span>02 / 03</span><span>ADAPT PER CHANNEL <ArrowUpRightIcon/></span></div></div>
+          <div className="pc-stage stage-adapt" aria-label="Abstract format adaptation visualization">
+            <div className="pc-stage-coordinate">FORMAT ROUTING / 9:16</div>
+            <div className="pc-format-rain">
+              <div className="pc-format-tile tile-youtube" data-fall><span>YT / SHORTS</span><b>9:16</b><i/></div>
+              <div className="pc-format-tile tile-facebook" data-fall><span>FB / REELS</span><b>9:16</b><i/></div>
+              <div className="pc-format-tile tile-instagram" data-fall><span>IG / REELS</span><b>9:16</b><i/></div>
+            </div>
+            <div className="pc-stage-foot"><span>3 DESTINATION VERSIONS</span><span>ONE SOURCE <i/></span></div>
+          </div>
         </article>
-        <article className="cinema-process-row cinema-reveal">
-          <div className="cinema-process-number">03 <span>DISTRIBUTE</span></div>
-          <div className="cinema-process-copy"><span className="cinema-overline">THE RELEASE ROOM</span><h3>Send it out.<br/><em>Stay in control.</em></h3><p>Choose your connected channels, publish, and follow the outcome in one publishing history. No guessing where a post went.</p><div className="cinema-process-meta"><span><Activity size={14}/> PUBLISHING HISTORY</span><span>STATUS AT A GLANCE</span></div></div>
-          <div className="cinema-process-visual release-visual"><div className="release-console"><div className="release-console-head"><span>RELEASE MANAGER</span><span>03 / 03 READY</span></div>{platforms.map((p,i)=><div className="release-destination" key={p.id}><p.icon size={17}/><span><b>{p.name}</b><small>{p.detail}</small></span><strong><Check size={12}/> READY</strong></div>)}<div className="release-progress"><i/></div><small className="release-console-foot">ALL DESTINATIONS IN ONE VIEW</small></div><div className="release-glow"/></div>
+        <article className="pc-step step-release" data-reveal>
+          <div className="pc-step-meta"><span>03 — DISTRIBUTE</span><span>THE RELEASE ROOM</span></div>
+          <div className="pc-step-copy"><h3>Out in the world.<br/><em>In your control.</em></h3><p>Choose connected channels, publish, and follow every result from one publishing history. Know what went live.</p><div className="pc-step-foot"><span>03 / 03</span><span>TRACK EVERY RELEASE <ArrowUpRightIcon/></span></div></div>
+          <div className="pc-stage stage-release" aria-label="Abstract publishing destinations visualization">
+            <div className="pc-stage-coordinate">DISTRIBUTION / LIVE ROUTES</div>
+            <div className="pc-release-lines"><i/><i/><i/><b/><b/><b/></div>
+            <div className="pc-release-list"><div><span>01</span><b>INSTAGRAM</b><small>REELS</small><i>READY ↗</i></div><div><span>02</span><b>YOUTUBE</b><small>VIDEO / SHORTS</small><i>READY ↗</i></div><div><span>03</span><b>FACEBOOK</b><small>PAGE REELS</small><i>READY ↗</i></div></div>
+            <div className="pc-stage-foot"><span>3 CHANNELS CONNECTED</span><span>RELEASE STATUS <i/></span></div>
+          </div>
         </article>
       </div>
     </section>
-    <section className="cinema-destinations wrap" id="destinations">
-      <div className="cinema-destinations-head"><div><span className="cinema-overline">THE DISTRIBUTION NETWORK / 02</span><h2>Different channels.<br/><em>One control room.</em></h2></div><p>Prepare each destination with its own publishing details, then keep an eye on every result from the same place.</p></div>
-      <div className="cinema-channel-list">{platforms.map((p,i)=><div className="cinema-channel" key={p.id}><span className="cinema-channel-index">0{i+1}</span><p.icon size={21}/><strong>{p.name}</strong><span>{p.detail}</span><ArrowRight size={17}/></div>)}</div>
+
+    <section className="pc-network" id="network">
+      <div className="pc-section-label"><span>03 / THE NETWORK</span><span>ONE CONTROL POINT</span></div>
+      <div className="pc-network-head"><h2 data-reveal>Different feeds.<br/><em>One release desk.</em></h2><p data-reveal>PostCircuit keeps the platform-specific details in view, so publishing across channels feels like one workflow — not three separate jobs.</p></div>
+      <div className="pc-network-table"><div className="pc-network-row row-head"><span>DESTINATION</span><span>FORMAT</span><span>ROLE IN THE WORKFLOW</span><span>ROUTE</span></div><div className="pc-network-row"><b><Instagram/> Instagram</b><span>Reels</span><span>Short-form release</span><i>01 / ACTIVE</i></div><div className="pc-network-row"><b><Youtube/> YouTube</b><span>Videos & Shorts</span><span>Video publishing</span><i>02 / ACTIVE</i></div><div className="pc-network-row"><b><Facebook/> Facebook</b><span>Page Reels</span><span>Social distribution</span><i>03 / ACTIVE</i></div></div>
     </section>
-    <section className="cinema-close">
-      <div className="cinema-close-light"/><div className="cinema-close-content"><span className="cinema-overline">YOUR NEXT RELEASE STARTS HERE</span><h2>Make something.<br/><em>Make it matter.</em></h2><button className="button cinema-primary" onClick={onEnter} disabled={busy}>{busy ? "Connecting…" : "Open your studio"} <ArrowRight size={17}/></button></div><span className="cinema-close-index">POSTCIRCUIT / END FRAME</span>
+
+    <section className="pc-endframe">
+      <div className="pc-endframe-grid" aria-hidden="true"/>
+      <div className="pc-endframe-inner"><span className="pc-kicker"><span className="pc-live-dot"/> THE NEXT STEP IS YOURS</span><h2>Finish the edit.<br/><em>We'll handle<br/>the rest.</em></h2><button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button></div>
+      <div className="pc-endframe-side"><span>POSTCIRCUIT / END FRAME</span><span>MAKE — ADAPT — RELEASE</span></div>
     </section>
-    <footer className="landing-footer wrap cinema-footer"><Brand/><span className="footer-statement">A clearer route from production to published.</span><span className="landing-legal"><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 PostCircuit</span></span></footer>
+    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT.</span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
+    {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
+
+function ArrowUpRightIcon() {
+  return <ArrowRight size={15} className="pc-arrow-icon"/>;
+}
+
 function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose }) {
   return <><div className={`sidebar-backdrop ${collapsed ? "" : "visible"}`} onClick={onClose}/><aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
     <button className="sidebar-collapse-button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Menu size={17}/></button>
