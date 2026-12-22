@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ScrollReleaseHero from './components/ScrollReleaseHero.jsx';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -232,47 +233,7 @@ function Landing({ onEnter, busy, configError }) {
       <button className="pc-nav-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Sign in'} <ArrowUpRightIcon /></button>
     </nav>
 
-    <section className="pc-opening-sequence" id="top">
-      <div className="pc-opening-stage">
-        <div className="pc-opening-topline"><span>POSTCIRCUIT / INDEPENDENT RELEASE SYSTEM</span><span>BUILT FOR THE PEOPLE BEHIND THE CUT</span></div>
-        <div className="pc-hero-copy">
-          <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT <small className="pc-origin-tag">FROM THE CREOVIS STUDIO</small></span>
-          <h1>Make once.<br/><em>Move everywhere.</em></h1>
-          <p>Your edit is done. PostCircuit takes it from master file to platform-ready release — without sending your team back to square one.</p>
-          <a href="#method" className="pc-scroll-prompt"><span>SCROLL TO UNFOLD THE STORY</span><b>↓</b></a>
-        </div>
-
-        <div className="pc-orbit-copy pc-orbit-copy--intro"><span>01 / THE MASTER</span><strong>It starts<br/>with one.</strong><small>One finished edit. One source of truth.</small></div>
-        <div className="pc-orbit-copy pc-orbit-copy--final"><span>02 / THE MULTIPLIER</span><strong>One story.<br/><em>Many lives.</em></strong><small>Prepared for the shape of every destination.</small></div>
-        <div className="pc-orbit-stamp">CUT<br/>001</div>
-
-        <div className="pc-opening-center pc-media-placeholder pc-media--master" data-media-slot="hero-master" aria-label="Master film footage">
-          <StockVideo src="https://www.pexels.com/download/video/9808525/" poster="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Filmmakers in a red studio" />
-          <div className="pc-media-overlay"><span>MASTER / 00:01:24:18</span><b>THE SOURCE FILM</b><i>SAMPLE MASTER / STOCK FOOTAGE</i></div>
-          <div className="pc-media-play"><Play size={22} fill="currentColor"/></div>
-          <div className="pc-film-edge"><span>PC—001</span><span>24 FPS</span></div>
-        </div>
-
-        <div className="pc-float pc-float--left pc-media-placeholder pc-media--portrait" data-media-slot="hero-left" aria-label="Vertical city footage">
-          <StockVideo src="https://www.pexels.com/download/video/7114939/" poster="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Woman walking through neon-lit Chinatown" />
-          <span className="pc-float-index">A / 9:16</span><b>THE CLOSE-UP</b><small>VERTICAL CUT</small>
-        </div>
-        <div className="pc-float pc-float--right pc-media-placeholder pc-media--wide" data-media-slot="hero-right" aria-label="Behind the scenes production footage">
-          <StockVideo src="https://www.pexels.com/download/video/34377521/" poster="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Crew setting up a film production" />
-          <span className="pc-float-index">B / 16:9</span><b>THE WIDE FRAME</b><small>YOUTUBE / LONG-FORM</small>
-        </div>
-        <div className="pc-float pc-float--lower-left pc-media-placeholder pc-media--detail" data-media-slot="hero-detail-left" aria-label="Film production still">
-          <img className="pc-stock-image" src="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Film crew setting up a production scene" loading="lazy"/>
-          <span className="pc-float-index">C / DETAIL</span><b>CAPTION / CONTEXT</b>
-        </div>
-        <div className="pc-float pc-float--lower-right pc-media-placeholder pc-media--portrait pc-media--warm" data-media-slot="hero-detail-right" aria-label="Neon city vertical footage still">
-          <img className="pc-stock-image" src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Woman walking through a neon-lit city street" loading="lazy"/>
-          <span className="pc-float-index">D / REEL</span><b>THE RELEASE</b><small>INSTAGRAM / FACEBOOK</small>
-        </div>
-
-        <div className="pc-opening-footer"><span>MAKE <i>—</i> ADAPT <i>—</i> RELEASE</span><span>SCROLL / 01—03</span></div>
-      </div>
-    </section>
+    <ScrollReleaseHero onEnter={onEnter} busy={busy} />
 
     <section className="pc-method-editorial" id="method">
       <div className="pc-editorial-kicker"><span>01 — THE METHOD</span><span>FROM TIMELINE TO TIMELINE</span></div>
