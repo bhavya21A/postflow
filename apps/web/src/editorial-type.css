@@ -1,0 +1,49 @@
+/* Editorial display typography inspired by the supplied reference */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
+
+.pc-home .srh-intro h1,
+.pc-home .pc-method-title,
+.pc-home .pc-waterfall-copy h2,
+.pc-home .pc-release-copy h2,
+.pc-home .pc-closing h2 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+  text-wrap: balance;
+}
+
+.pc-home .srh-intro h1 {
+  font-size: clamp(76px, 10.5vw, 150px);
+}
+
+.pc-home .pc-method-title,
+.pc-home .pc-waterfall-copy h2,
+.pc-home .pc-release-copy h2,
+.pc-home .pc-closing h2 {
+  font-size: clamp(58px, 7.2vw, 108px);
+}
+
+.pc-home .srh-intro h1 em,
+.pc-home .pc-method-title em,
+.pc-home .pc-waterfall-copy h2 em,
+.pc-home .pc-release-copy h2 em,
+.pc-home .pc-closing h2 em {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+@media (max-width: 760px) {
+  .pc-home .srh-intro h1 {
+    font-size: clamp(68px, 18vw, 104px);
+  }
+
+  .pc-home .pc-method-title,
+  .pc-home .pc-waterfall-copy h2,
+  .pc-home .pc-release-copy h2,
+  .pc-home .pc-closing h2 {
+    font-size: clamp(54px, 14vw, 78px);
+  }
+}
