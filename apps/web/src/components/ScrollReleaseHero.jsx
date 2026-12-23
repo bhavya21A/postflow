@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Facebook, Instagram, Youtube, UploadCloud, FileVideo2, Sparkles } from 'lucide-react';
 
 const SOURCE_POSTER = 'https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1200';
-const SOURCE_VIDEO = 'https://www.pexels.com/download/video/9808525/';
+const SOURCE_VIDEO = 'https://www.pexels.com/download/video/7114939/';
 
 const destinations = [
   { id: 'instagram', name: 'Instagram', format: 'REEL · 9:16', Icon: Instagram, status: 'READY TO PUBLISH' },
