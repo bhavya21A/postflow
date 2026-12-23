@@ -6,6 +6,7 @@ function ParticleWaterfall({ progressRef }) {
   const canvasRef = useRef(null);
   const hostRef = useRef(null);
   const pointerRef = useRef({ x: -1000, y: -1000, active: false });
+  const pulseRef = useRef({ x: 0, y: 0, started: -10000 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -72,6 +73,16 @@ function ParticleWaterfall({ progressRef }) {
         ctx.lineWidth = 0.7;
         ctx.stroke();
       });
+
+      const pulseAge = (time - pulseRef.current.started) / 900;
+      if (pulseAge >= 0 && pulseAge <= 1) {
+        const radius = pulseAge * Math.max(width, height) * 0.72;
+        ctx.beginPath();
+        ctx.arc(pulseRef.current.x, pulseRef.current.y, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(225,145,105,${(1 - pulseAge) * 0.28})`;
+        ctx.lineWidth = 1.2 + (1 - pulseAge) * 2;
+        ctx.stroke();
+      }
 
       particles.forEach((particle) => {
         const flow = staticFrame ? 0 : elapsed * particle.speed * (0.55 + progress * 1.45);
@@ -142,11 +153,16 @@ function ParticleWaterfall({ progressRef }) {
       pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, active: true };
     };
     const onPointerLeave = () => { pointerRef.current.active = false; };
+    const onPointerDown = (event) => {
+      const rect = host.getBoundingClientRect();
+      pulseRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, started: performance.now() };
+    };
 
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     host.addEventListener('pointermove', onPointerMove, { passive: true });
     host.addEventListener('pointerleave', onPointerLeave);
+    host.addEventListener('pointerdown', onPointerDown);
     resize();
     if (!reduceMotion) frame = requestAnimationFrame(tick);
 
@@ -155,6 +171,7 @@ function ParticleWaterfall({ progressRef }) {
       observer.disconnect();
       host.removeEventListener('pointermove', onPointerMove);
       host.removeEventListener('pointerleave', onPointerLeave);
+      host.removeEventListener('pointerdown', onPointerDown);
     };
   }, []);
 
@@ -162,6 +179,11 @@ function ParticleWaterfall({ progressRef }) {
     <div className="pwh-flow" ref={hostRef} aria-hidden="true">
       <canvas ref={canvasRef} className="pwh-canvas" />
       <div className="pwh-flow-vignette" />
+      <div className="pwh-fragments" aria-hidden="true">
+        <span className="pwh-fragment pwh-fragment--one"><i>9:16</i><b>SHORTS</b></span>
+        <span className="pwh-fragment pwh-fragment--two"><i>REEL / 02</i><b>VERTICAL</b></span>
+        <span className="pwh-fragment pwh-fragment--three"><i>16:9</i><b>MASTER</b></span>
+      </div>
       <div className="pwh-flow-label pwh-flow-label--top"><span>LIVE DISTRIBUTION FIELD</span><i>01 / 04</i></div>
       <div className="pwh-flow-label pwh-flow-label--bottom"><span>ONE SOURCE · CONTINUOUS FLOW</span><i>SCROLL TO MOVE ↓</i></div>
     </div>
