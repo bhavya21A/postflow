@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDown, ArrowUpRight, Check, Facebook, Instagram, Youtube, UploadCloud, Film, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Check, Facebook, Instagram, Youtube, UploadCloud, FileVideo2, Sparkles } from 'lucide-react';
 
-const SOURCE_POSTER = 'https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1200';
+const SOURCE_POSTER = 'https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1200';
 const SOURCE_VIDEO = 'https://www.pexels.com/download/video/9808525/';
 
 const destinations = [
@@ -88,7 +88,7 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
         <div className="srh-source">
           <div className="srh-source-window">
             <video src={SOURCE_VIDEO} poster={SOURCE_POSTER} autoPlay muted loop playsInline preload="metadata" />
-            <span className="srh-video-tag"><Film size={11} /> MASTER FILE / 01</span>
+            <span className="srh-video-tag"><FileVideo2 size={11} /> MASTER FILE / 01</span>
             <span className="srh-video-time">00:24</span>
           </div>
           <div className="srh-source-meta">
