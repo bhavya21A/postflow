@@ -2,10 +2,9 @@ import { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import './KineticEditorialHero.css';
 
-function ParticleWaterfall() {
+function ParticleWaterfall({ progressRef }) {
   const canvasRef = useRef(null);
   const hostRef = useRef(null);
-  const progressRef = useRef(0);
   const pointerRef = useRef({ x: -1000, y: -1000, active: false });
 
   useEffect(() => {
@@ -171,6 +170,7 @@ function ParticleWaterfall() {
 
 export default function ScrollReleaseHero({ onEnter, busy }) {
   const sectionRef = useRef(null);
+  const flowProgressRef = useRef(0);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -203,6 +203,7 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
             anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
+              flowProgressRef.current = self.progress;
               stage?.style.setProperty('--flow-progress', self.progress.toFixed(3));
               if (fill) gsap.set(fill, { scaleX: self.progress });
             },
@@ -240,7 +241,7 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
           <a className="pwh-scroll" href="#method"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></a>
         </div>
       </div>
-      <ParticleWaterfall />
+      <ParticleWaterfall progressRef={flowProgressRef} />
       <div className="pwh-side-note"><span>PREPARE</span><i>—</i><span>PUBLISH</span><i>—</i><span>CONFIRM</span></div>
       <div className="pwh-footer">
         <span>ONE MASTER. EVERY RELEASE.</span>
