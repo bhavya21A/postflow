@@ -136,30 +136,37 @@ function Landing({ onEnter, busy, configError }) {
             scrollTrigger: { trigger: '.pc-release-editorial', start: 'top 65%', once: true },
           });
 
-          const methodStory = gsap.timeline({
-            scrollTrigger: {
-              trigger: '.pc-method-editorial',
-              start: 'top top+=76',
-              end: '+=115%',
-              pin: true,
-              scrub: 0.8,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-            },
-          });
-          methodStory
-            .fromTo('.pc-method-title', { y: 70, autoAlpha: 0 }, {
-              y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out',
-            }, 0)
-            .fromTo('.pc-method-heading p', { y: 32, autoAlpha: 0 }, {
-              y: 0, autoAlpha: 1, duration: 0.55, ease: 'power2.out',
-            }, 0.18)
-            .fromTo('.pc-process-step', { y: 34, autoAlpha: 0.18 }, {
-              y: 0, autoAlpha: 1, duration: 0.55, stagger: 0.18, ease: 'power2.out',
-            }, 0.35)
-            .fromTo('.pc-editorial-rule', { y: 18, autoAlpha: 0.25 }, {
-              y: 0, autoAlpha: 1, duration: 0.45, ease: 'power2.out',
-            }, 1.1);
+          if (window.matchMedia('(min-width: 761px) and (min-height: 760px)').matches) {
+            const methodStory = gsap.timeline({
+              scrollTrigger: {
+                trigger: '.pc-method-editorial',
+                start: 'top top+=76',
+                end: '+=115%',
+                pin: true,
+                scrub: 0.8,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+              },
+            });
+            methodStory
+              .fromTo('.pc-method-title', { y: 70, autoAlpha: 0 }, {
+                y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out',
+              }, 0)
+              .fromTo('.pc-method-heading p', { y: 32, autoAlpha: 0 }, {
+                y: 0, autoAlpha: 1, duration: 0.55, ease: 'power2.out',
+              }, 0.18)
+              .fromTo('.pc-process-step', { y: 34, autoAlpha: 0.18 }, {
+                y: 0, autoAlpha: 1, duration: 0.55, stagger: 0.18, ease: 'power2.out',
+              }, 0.35)
+              .fromTo('.pc-editorial-rule', { y: 18, autoAlpha: 0.25 }, {
+                y: 0, autoAlpha: 1, duration: 0.45, ease: 'power2.out',
+              }, 1.1);
+          } else {
+            gsap.fromTo('.pc-method-title, .pc-method-heading p, .pc-process-step, .pc-editorial-rule',
+              { y: 26, autoAlpha: 0.35 },
+              { y: 0, autoAlpha: 1, duration: 0.75, stagger: 0.1, ease: 'power3.out',
+                scrollTrigger: { trigger: '.pc-method-editorial', start: 'top 80%', once: true } });
+          }
 
           gsap.utils.toArray('.pc-editorial-line').forEach((line) => {
             gsap.fromTo(line, { y: 70, autoAlpha: 0 }, {
