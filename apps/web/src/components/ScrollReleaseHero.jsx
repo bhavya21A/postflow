@@ -1,14 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDown, ArrowUpRight, Check, Facebook, Instagram, Youtube, UploadCloud, FileVideo2, Sparkles } from 'lucide-react';
-
-const SOURCE_POSTER = 'https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1200';
-const SOURCE_VIDEO = 'https://www.pexels.com/download/video/7114939/';
-
-const destinations = [
-  { id: 'instagram', name: 'Instagram', format: 'REEL · 9:16', Icon: Instagram, status: 'READY TO PUBLISH' },
-  { id: 'youtube', name: 'YouTube', format: 'SHORT · 9:16', Icon: Youtube, status: 'READY TO PUBLISH' },
-  { id: 'facebook', name: 'Facebook', format: 'PAGE REEL · 9:16', Icon: Facebook, status: 'READY TO PUBLISH' },
-];
+import { ArrowDown, ArrowUpRight, Sparkles } from 'lucide-react';
+import './KineticEditorialHero.css';
 
 export default function ScrollReleaseHero({ onEnter, busy }) {
   const sectionRef = useRef(null);
@@ -16,57 +8,84 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return undefined;
+
     let context;
     let cancelled = false;
-    let ScrollTrigger;
     let gsap;
+    let ScrollTrigger;
 
     const setup = async () => {
       const runtime = await import('gsap');
       const plugin = await import('gsap/ScrollTrigger');
       if (cancelled) return;
+
       gsap = runtime.gsap;
       ScrollTrigger = plugin.ScrollTrigger;
       gsap.registerPlugin(ScrollTrigger);
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      context = gsap.context(() => {
-        const source = section.querySelector('.srh-source');
-        const routes = section.querySelector('.srh-routes');
-        const outputs = gsap.utils.toArray('.srh-output', section);
-        const intro = section.querySelector('.srh-intro');
-        const phase = section.querySelector('.srh-phase');
-        const progress = section.querySelector('.srh-progress-fill');
+      const compact = window.matchMedia('(max-width: 760px)').matches;
 
-        if (reduceMotion || window.matchMedia('(max-width: 760px)').matches) {
-          gsap.set([source, routes, ...outputs], { clearProps: 'all' });
-          gsap.set(outputs, { autoAlpha: 1 });
+      context = gsap.context(() => {
+        const sculpture = section.querySelector('.ke-sculpture');
+        const veil = section.querySelector('.ke-veil');
+        const light = section.querySelector('.ke-light');
+        const phaseOne = section.querySelector('.ke-phase-one');
+        const phaseTwo = section.querySelector('.ke-phase-two');
+        const phaseThree = section.querySelector('.ke-phase-three');
+        const progress = section.querySelector('.ke-progress-fill');
+        const intro = section.querySelector('.ke-intro');
+
+        if (reduceMotion || compact) {
+          gsap.set([phaseOne, phaseTwo, phaseThree], { clearProps: 'all' });
+          gsap.set(phaseOne, { autoAlpha: 1 });
+          gsap.set(progress, { scaleX: 1 });
           return;
         }
+
+        gsap.set([phaseTwo, phaseThree], { autoAlpha: 0, y: 22 });
+        gsap.set(phaseOne, { autoAlpha: 1, y: 0 });
 
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: section,
             start: 'top top',
-            end: '+=220%',
+            end: '+=190%',
             pin: true,
-            scrub: 1,
+            scrub: 1.15,
             anticipatePin: 1,
             invalidateOnRefresh: true,
           },
         });
 
         timeline
-          .to(intro, { y: -42, autoAlpha: 0, duration: 0.55, ease: 'power2.in' }, 0.05)
-          .fromTo(source, { x: 0, y: 20, scale: 1 }, { x: -250, y: 12, scale: 0.82, duration: 0.9, ease: 'power2.inOut' }, 0.48)
-          .fromTo(routes, { autoAlpha: 0, scaleX: 0.1 }, { autoAlpha: 1, scaleX: 1, duration: 0.65, transformOrigin: 'left center', ease: 'power2.out' }, 0.92)
-          .fromTo(outputs, { x: 100, y: 28, rotate: 5, autoAlpha: 0, scale: 0.82 }, { x: 0, y: 0, rotate: 0, autoAlpha: 1, scale: 1, stagger: 0.16, duration: 0.75, ease: 'back.out(1.25)' }, 1.12)
-          .to(phase, { autoAlpha: 1, y: 0, duration: 0.4 }, 1.75)
-          .to(progress, { scaleX: 1, duration: 2.15, ease: 'none' }, 0);
+          .to(intro, { y: -34, autoAlpha: 0, duration: 0.48, ease: 'power2.in' }, 0.08)
+          .to(sculpture, {
+            rotate: 9,
+            xPercent: 5,
+            yPercent: -3,
+            scale: 1.12,
+            skewY: -3,
+            duration: 1.1,
+            ease: 'sine.inOut',
+          }, 0.12)
+          .to(veil, { xPercent: 12, rotate: -7, scaleY: 1.08, duration: 1.1, ease: 'sine.inOut' }, 0.12)
+          .to(light, { xPercent: 155, opacity: 0.9, duration: 1.25, ease: 'power1.inOut' }, 0.1)
+          .to(phaseOne, { autoAlpha: 0, y: -18, duration: 0.22 }, 0.62)
+          .to(phaseTwo, { autoAlpha: 1, y: 0, duration: 0.28 }, 0.78)
+          .to(sculpture, { rotate: -5, xPercent: -4, yPercent: 2, scale: 1.02, skewY: 2, duration: 0.85, ease: 'sine.inOut' }, 1.05)
+          .to(light, { xPercent: 260, opacity: 0.35, duration: 0.8, ease: 'sine.inOut' }, 1.05)
+          .to(phaseTwo, { autoAlpha: 0, y: -18, duration: 0.2 }, 1.38)
+          .to(phaseThree, { autoAlpha: 1, y: 0, duration: 0.28 }, 1.54)
+          .to(sculpture, { rotate: 1, xPercent: 0, yPercent: 0, scale: 1.08, skewY: 0, duration: 0.55, ease: 'sine.out' }, 1.55)
+          .to(progress, { scaleX: 1, duration: 2.1, ease: 'none' }, 0);
       }, section);
+
+      requestAnimationFrame(() => ScrollTrigger.refresh());
     };
 
-    setup().catch((error) => console.warn('PostCircuit scroll hero fallback:', error));
+    setup().catch((error) => console.warn('PostCircuit kinetic hero fallback:', error));
+
     return () => {
       cancelled = true;
       context?.revert();
@@ -74,61 +93,51 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
   }, []);
 
   return (
-    <section className="srh-section" id="top" ref={sectionRef}>
-      <div className="srh-noise" aria-hidden="true" />
-      <div className="srh-topline"><span>POSTCIRCUIT / RELEASE SYSTEM</span><span>ONE SOURCE. EVERY DESTINATION.</span></div>
-      <div className="srh-intro">
-        <span className="srh-eyebrow"><i /> THE LAST STEP AFTER THE EDIT</span>
+    <section className="ke-hero" id="top" ref={sectionRef}>
+      <div className="ke-grain" aria-hidden="true" />
+      <div className="ke-topline">
+        <span>THE RELEASE, REIMAGINED</span>
+        <span>BUILT FOR THE MOMENT AFTER THE EDIT</span>
+      </div>
+
+      <div className="ke-intro">
+        <span className="ke-eyebrow"><i /> THE LAST STEP AFTER THE EDIT</span>
         <h1>One upload.<br /><em>Everywhere.</em></h1>
-        <p>One finished video becomes a release for every connected channel — without rebuilding the post or uploading the file again.</p>
-        <a className="srh-scroll" href="#method"><span>SCROLL TO SEE THE RELEASE</span><ArrowDown size={15} /></a>
-      </div>
-
-      <div className="srh-stage" aria-label="Illustration of one video being distributed to three social platforms">
-        <div className="srh-source">
-          <div className="srh-source-window">
-            <video src={SOURCE_VIDEO} poster={SOURCE_POSTER} autoPlay muted loop playsInline preload="metadata" />
-            <span className="srh-video-tag"><FileVideo2 size={11} /> MASTER FILE / 01</span>
-            <span className="srh-video-time">00:24</span>
-          </div>
-          <div className="srh-source-meta">
-            <div><b>final_cut_v08.mp4</b><small>MP4 · 1080 × 1920 · 24 SEC</small></div>
-            <span className="srh-upload-check"><Check size={14} /></span>
-          </div>
-          <div className="srh-upload-line"><span /></div>
-          <div className="srh-upload-caption"><UploadCloud size={12} /> SOURCE RECEIVED</div>
-        </div>
-
-        <svg className="srh-routes" viewBox="0 0 500 330" fill="none" aria-hidden="true">
-          <path className="srh-route srh-route-main" d="M0 165 H115" />
-          <path className="srh-route" d="M115 165 C170 165 160 55 245 55 H485" />
-          <path className="srh-route" d="M115 165 H485" />
-          <path className="srh-route" d="M115 165 C170 165 160 275 245 275 H485" />
-          <circle cx="115" cy="165" r="4" />
-          <circle cx="245" cy="55" r="3" /><circle cx="245" cy="165" r="3" /><circle cx="245" cy="275" r="3" />
-        </svg>
-
-        <div className="srh-output-stack">
-          {destinations.map(({ id, name, format, Icon, status }, index) => (
-            <article className={`srh-output srh-output--${id}`} key={id}>
-              <div className="srh-output-preview">
-                <img src={SOURCE_POSTER} alt="" />
-                <span className="srh-output-index">0{index + 1}</span>
-              </div>
-              <div className="srh-output-info">
-                <div className="srh-platform-name"><Icon size={15} /><b>{name}</b></div>
-                <small>{format}</small>
-                <span className="srh-ready"><i /> {status}</span>
-              </div>
-              <ArrowUpRight size={15} className="srh-output-arrow" />
-            </article>
-          ))}
+        <p>Take the finished work out of your timeline and into the world. Prepare, publish and follow every release from one place.</p>
+        <div className="ke-actions">
+          <button className="ke-cta" onClick={onEnter} disabled={busy}>
+            {busy ? 'CONNECTING…' : 'START PUBLISHING'} <ArrowUpRight size={15} />
+          </button>
+          <a className="ke-scroll" href="#method"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></a>
         </div>
       </div>
 
-      <div className="srh-phase"><span><Sparkles size={13} /> ONE UPLOAD. THREE DESTINATIONS.</span><b>MAKE ONCE. MOVE EVERYWHERE.</b><button onClick={onEnter} disabled={busy}>{busy ? 'CONNECTING…' : 'START PUBLISHING'} <ArrowUpRight size={15} /></button></div>
-      <div className="srh-footer"><span>01 / INGEST <i>—</i> 02 / ROUTE <i>—</i> 03 / RELEASE</span><span>SCROLL TO UNFOLD <b>↓</b></span></div>
-      <div className="srh-progress"><span className="srh-progress-fill" /></div>
+      <div className="ke-art" aria-hidden="true">
+        <div className="ke-art-caption ke-art-caption--top"><span>STUDY Nº 01</span><span>FORM / LIGHT / MOTION</span></div>
+        <div className="ke-atmosphere" />
+        <div className="ke-sculpture">
+          <div className="ke-sheet" />
+          <div className="ke-veil" />
+          <div className="ke-fold" />
+          <div className="ke-shadow" />
+          <div className="ke-light" />
+        </div>
+        <div className="ke-art-ring ke-art-ring--one" />
+        <div className="ke-art-ring ke-art-ring--two" />
+        <div className="ke-art-caption ke-art-caption--bottom"><span>AN IDEA IN MOTION</span><span>01 — 03</span></div>
+      </div>
+
+      <div className="ke-phase-wrap" aria-live="polite">
+        <div className="ke-phase ke-phase-one"><Sparkles size={13} /><span>Make room for the work.</span></div>
+        <div className="ke-phase ke-phase-two"><Sparkles size={13} /><span>Give every release its moment.</span></div>
+        <div className="ke-phase ke-phase-three"><Sparkles size={13} /><span>Know what made it out.</span></div>
+      </div>
+
+      <div className="ke-footer">
+        <span>01 / PREPARE <i>—</i> 02 / PUBLISH <i>—</i> 03 / CONFIRM</span>
+        <span>SCROLL TO MOVE THROUGH THE STORY <b>↓</b></span>
+      </div>
+      <div className="ke-progress"><span className="ke-progress-fill" /></div>
     </section>
   );
 }
