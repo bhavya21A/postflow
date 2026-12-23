@@ -150,7 +150,11 @@ function ParticleWaterfall({ progressRef }) {
 
     const onPointerMove = (event) => {
       const rect = host.getBoundingClientRect();
-      pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, active: true };
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      pointerRef.current = { x, y, active: true };
+      host.style.setProperty('--pointer-x', `${(x / rect.width) * 100}%`);
+      host.style.setProperty('--pointer-y', `${(y / rect.height) * 100}%`);
     };
     const onPointerLeave = () => { pointerRef.current.active = false; };
     const onPointerDown = (event) => {
