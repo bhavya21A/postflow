@@ -147,9 +147,6 @@ function Landing({ onEnter, busy, configError }) {
               scrollTrigger: { trigger: line, start: 'top 88%', once: true },
             });
           });
-
-
-          });
         } else {
           gsap.set('.pc-float, .pc-orbit-copy, .pc-orbit-stamp, .pc-method-title, .pc-editorial-line, .pc-cascade-card', { clearProps: 'all' });
         }
@@ -263,13 +260,12 @@ function Landing({ onEnter, busy, configError }) {
     </section>
 
     <section className="pc-closing">
-      <div className="pc-closing-ghost">PC</div>
-      <span className="pc-kicker"><i/> THE WORK AFTER THE EDIT</span>
-      <h2>Finish the edit.<br/><em>Move the work.</em></h2>
-      <p>One source. Every destination. One less thing between the cut and the world.</p>
-      <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Enter PostCircuit'} <ArrowUpRightIcon/></button>
+      <span className="pc-closing-thanks"><i aria-hidden="true">✳</i> THANKS FOR MAKING THINGS WORTH SHARING</span>
+      <h2>Made to move<br/><em>what you make.</em></h2>
+      <p>Thanks for trusting us with the last mile between your work and the people waiting to see it.</p>
+      <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Start publishing'} <ArrowUpRightIcon/></button>
     </section>
-    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span>THE WORK AFTER THE EDIT. <small className="pc-stock-credit">AN INDEPENDENT PRODUCT · BUILT AT CREOVIS · SAMPLE FOOTAGE: PEXELS</small></span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026 POSTCIRCUIT</span></div></footer>
+    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span className="pc-footer-note">BUILT FOR THE MOMENT AFTER “EXPORT”.</span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026</span></div></footer>
     {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
