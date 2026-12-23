@@ -1788,3 +1788,26 @@ html.lenis.lenis-stopped{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .srh-phase button{transition:none}
 }
+
+
+/* Reference blend: sequential product storytelling, floating media, and a tactile release field. */
+@media(min-width:761px) and (min-height:760px){
+  .pc-method-editorial{
+    min-height:calc(100svh - 76px);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding-top:clamp(72px,10vh,112px);
+    padding-bottom:clamp(52px,8vh,86px);
+  }
+  .pc-method-heading{padding:clamp(42px,6vh,68px) 0 clamp(40px,5vh,58px)}
+  .pc-process-rail{margin-bottom:clamp(32px,5vh,48px)}
+}
+.pc-process-rail:before{background:linear-gradient(90deg,#b72a30,#b72a30 100%);opacity:.55}
+.pc-process-step{transition:background .35s ease,color .35s ease,transform .35s ease}
+.pc-process-step:hover{transform:translateY(-4px)}
+.pc-cascade-card{transition:border-color .3s ease,box-shadow .3s ease}
+.pc-cascade-card:hover{border-color:rgba(240,173,132,.75);box-shadow:0 32px 85px #000b,0 0 30px rgba(204,91,65,.12)}
+@media(max-width:760px){
+  .pc-method-editorial{min-height:0}
+}
