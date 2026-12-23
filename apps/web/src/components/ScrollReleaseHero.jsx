@@ -79,8 +79,8 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
       <div className="srh-topline"><span>POSTCIRCUIT / RELEASE SYSTEM</span><span>ONE SOURCE. EVERY DESTINATION.</span></div>
       <div className="srh-intro">
         <span className="srh-eyebrow"><i /> THE LAST STEP AFTER THE EDIT</span>
-        <h1>One video.<br /><em>Everywhere.</em></h1>
-        <p>Drop the finished cut once. PostCircuit carries it to the platforms your audience already lives on.</p>
+        <h1>One upload.<br /><em>Everywhere.</em></h1>
+        <p>One finished video becomes a release for every connected channel — without rebuilding the post or uploading the file again.</p>
         <a className="srh-scroll" href="#method"><span>SCROLL TO SEE THE RELEASE</span><ArrowDown size={15} /></a>
       </div>
 
