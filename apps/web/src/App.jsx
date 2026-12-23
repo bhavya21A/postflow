@@ -86,31 +86,48 @@ function Landing({ onEnter, busy, configError }) {
         if (!reduceMotion) {
           // The dedicated ScrollReleaseHero component owns the pinned hero sequence.
 
-          if (window.matchMedia('(min-width: 701px)').matches) {
+          if (window.matchMedia('(min-width: 761px)').matches) {
+            const cards = gsap.utils.toArray('.pc-cascade-card');
             const waterfall = gsap.timeline({
               scrollTrigger: {
                 trigger: '.pc-waterfall',
                 start: 'top top+=76',
-                end: '+=185%',
+                end: '+=165%',
                 pin: '.pc-waterfall-layout',
-                scrub: 1,
+                scrub: 0.85,
                 anticipatePin: 1,
                 invalidateOnRefresh: true,
               },
             });
+
             waterfall
-              .fromTo('.cascade-a', { xPercent: -125, yPercent: -85, rotate: -22, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: -4, scale: 1, autoAlpha: 1, duration: 1 }, 0)
-              .fromTo('.cascade-b', { xPercent: 120, yPercent: -100, rotate: 19, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.28)
-              .fromTo('.cascade-c', { xPercent: -105, yPercent: 115, rotate: 17, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.58)
-              .fromTo('.cascade-d', { xPercent: 115, yPercent: 105, rotate: -18, scale: 0.72, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 1 }, 0.88)
-              .to('.pc-waterfall-gallery', { scale: 0.94, duration: 0.6 }, 1.85);
-  
-  
+              .fromTo('.pc-waterfall-copy', { y: 54, autoAlpha: 0 }, {
+                y: 0, autoAlpha: 1, duration: 0.65, ease: 'power3.out',
+              }, 0)
+              .fromTo('.pc-waterfall-gallery', { y: 70, scale: 0.88, rotate: -1.5 }, {
+                y: 0, scale: 1, rotate: 0, duration: 1.1, ease: 'power3.out',
+              }, 0)
+              .fromTo(cards, {
+                x: (index) => [118, -112, 102, -118][index],
+                y: (index) => [142, -126, 124, -142][index],
+                rotate: (index) => [-11, 10, -8, 9][index],
+                scale: 0.72,
+                autoAlpha: 0,
+                clipPath: 'inset(0 0 100% 0)',
+              }, {
+                x: 0, y: 0, rotate: (index) => [-2, 1.5, 1, -1.5][index],
+                scale: 1, autoAlpha: 1, clipPath: 'inset(0 0 0% 0)',
+                stagger: 0.22, duration: 0.9, ease: 'power3.out',
+              }, 0.22)
+              .fromTo('.pc-cascade-caption', { y: 18, autoAlpha: 0 }, {
+                y: 0, autoAlpha: 1, duration: 0.5,
+              }, 1.15)
+              .to('.pc-waterfall-gallery', { scale: 0.965, duration: 0.45 }, 1.65);
           } else {
             gsap.utils.toArray('.pc-cascade-card').forEach((card, index) => {
-              gsap.fromTo(card, { y: index % 2 ? 100 : -100, autoAlpha: 0, rotate: index % 2 ? 9 : -9 }, {
-                y: 0, autoAlpha: 1, rotate: 0, duration: 0.9, ease: 'power3.out',
-                scrollTrigger: { trigger: card, start: 'top 90%', once: true },
+              gsap.fromTo(card, { y: index % 2 ? 72 : -72, autoAlpha: 0, rotate: index % 2 ? 5 : -5 }, {
+                y: 0, autoAlpha: 1, rotate: 0, duration: 0.85, ease: 'power3.out',
+                scrollTrigger: { trigger: card, start: 'top 88%', once: true },
               });
             });
           }
@@ -131,17 +148,7 @@ function Landing({ onEnter, busy, configError }) {
             });
           });
 
-          gsap.utils.toArray('.pc-cascade-card').forEach((card, index) => {
-            gsap.fromTo(card, {
-              y: index % 2 ? 150 : -120,
-              x: index % 2 ? 70 : -70,
-              rotate: index % 2 ? 12 : -12,
-              autoAlpha: 0,
-            }, {
-              y: 0, x: 0, rotate: 0, autoAlpha: 1, duration: 1.15,
-              ease: 'power3.out',
-              scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-            });
+
           });
         } else {
           gsap.set('.pc-float, .pc-orbit-copy, .pc-orbit-stamp, .pc-method-title, .pc-editorial-line, .pc-cascade-card', { clearProps: 'all' });
@@ -232,10 +239,10 @@ function Landing({ onEnter, busy, configError }) {
           <div className="pc-waterfall-note"><span>FORMAT ISN'T AN AFTERTHOUGHT.</span><b>IT'S PART OF THE RELEASE.</b></div>
         </div>
         <div className="pc-waterfall-gallery">
-          <div className="pc-cascade-card cascade-a pc-media-placeholder" data-media-slot="waterfall-a"><img className="pc-stock-image" src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Night street vertical footage" loading="lazy"/><span>01 / SHORTS</span><b>9:16</b><small>YOUTUBE</small></div>
-          <div className="pc-cascade-card cascade-b pc-media-placeholder" data-media-slot="waterfall-b"><img className="pc-stock-image" src="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Film production crew preparing a set" loading="lazy"/><span>02 / REELS</span><b>9:16</b><small>INSTAGRAM</small></div>
-          <div className="pc-cascade-card cascade-c pc-media-placeholder" data-media-slot="waterfall-c"><img className="pc-stock-image" src="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Filmmakers in a red studio" loading="lazy"/><span>03 / PAGE</span><b>9:16</b><small>FACEBOOK</small></div>
-          <div className="pc-cascade-card cascade-d pc-media-placeholder" data-media-slot="waterfall-d"><img className="pc-stock-image" src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Neon-lit city scene" loading="lazy"/><span>04 / MASTER</span><b>16:9</b><small>LONG-FORM</small></div>
+          <div className="pc-cascade-card cascade-a pc-media-placeholder" data-media-slot="waterfall-a"><div className="pc-cascade-art pc-cascade-art--city" aria-hidden="true"/><span>01 / SHORTS</span><b>9:16</b><small>YOUTUBE</small></div>
+          <div className="pc-cascade-card cascade-b pc-media-placeholder" data-media-slot="waterfall-b"><div className="pc-cascade-art pc-cascade-art--sunset" aria-hidden="true"/><span>02 / REELS</span><b>9:16</b><small>INSTAGRAM</small></div>
+          <div className="pc-cascade-card cascade-c pc-media-placeholder" data-media-slot="waterfall-c"><div className="pc-cascade-art pc-cascade-art--signal" aria-hidden="true"/><span>03 / PAGE</span><b>9:16</b><small>FACEBOOK</small></div>
+          <div className="pc-cascade-card cascade-d pc-media-placeholder" data-media-slot="waterfall-d"><div className="pc-cascade-art pc-cascade-art--master" aria-hidden="true"/><span>04 / MASTER</span><b>16:9</b><small>LONG-FORM</small></div>
           <div className="pc-cascade-caption">ONE FILM / FOUR DELIVERABLES / ZERO RE-UPLOADS</div>
         </div>
       </div>
