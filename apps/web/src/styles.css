@@ -1646,7 +1646,7 @@ html.lenis.lenis-stopped{overflow:hidden}
 .pc-cascade-card span{top:20px}
 .pc-cascade-card small{bottom:20px}
 .pc-cascade-card b{left:20px;bottom:47px;font:400 clamp(42px,4.5vw,66px)/.9 'Instrument Serif',Georgia,serif;letter-spacing:-.04em}
-.pc-cascade-art{position:absolute;inset:0;z-index:-1;overflow:hidden;transform:scale(1.02)}
+.pc-cascade-art{position:absolute;inset:0;z-index:0;overflow:hidden;transform:scale(1.02)}
 .pc-cascade-art:before,.pc-cascade-art:after{content:"";position:absolute;pointer-events:none}
 .pc-cascade-art--city{background:linear-gradient(160deg,#171a20 0%,#492c2b 50%,#e07b4e 100%)}
 .pc-cascade-art--city:before{inset:24% 0 0;background:linear-gradient(180deg,transparent,#09090c 85%),repeating-linear-gradient(90deg,transparent 0 8%,rgba(12,12,16,.72) 8.2% 10.5%,transparent 10.7% 15%);clip-path:polygon(0 38%,8% 38%,8% 12%,19% 12%,19% 42%,27% 42%,27% 0,39% 0,39% 32%,49% 32%,49% 18%,60% 18%,60% 46%,70% 46%,70% 7%,82% 7%,82% 35%,91% 35%,91% 22%,100% 22%,100% 100%,0 100%)}
