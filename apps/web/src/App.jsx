@@ -47,186 +47,11 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
 }
 
 function Landing({ onEnter, busy, configError }) {
+  const [signInOpen, setSignInOpen] = useState(false);
+  const openSignIn = () => setSignInOpen(true);
   useEffect(() => {
-    const root = document.querySelector('.pc-home');
-    if (!root) return undefined;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let lenis;
-    let cloudEffect;
-    let rafId;
-    let gsapRuntime;
-    let destroyed = false;
-
-    const boot = async () => {
-      const [{ default: Lenis }, { gsap }, { ScrollTrigger }] = await Promise.all([
-        import('lenis'),
-        import('gsap'),
-        import('gsap/ScrollTrigger'),
-      ]);
-      if (destroyed) return;
-      await import('lenis/dist/lenis.css');
-      gsap.registerPlugin(ScrollTrigger);
-      gsapRuntime = gsap;
-
-      if (!reduceMotion) {
-        lenis = new Lenis({
-          autoRaf: false,
-          duration: 1.15,
-          smoothWheel: true,
-          wheelMultiplier: 0.9,
-          touchMultiplier: 1.15,
-          anchors: true,
-        });
-        lenis.on('scroll', ScrollTrigger.update);
-        const tick = (time) => lenis?.raf(time * 1000);
-        gsap.ticker.add(tick);
-        gsap.ticker.lagSmoothing(0);
-        rafId = tick;
-      }
-
-      const ctx = gsap.context(() => {
-        if (!reduceMotion) {
-          // The dedicated ScrollReleaseHero component owns the pinned hero sequence.
-
-          if (window.matchMedia('(min-width: 761px)').matches) {
-            const cards = gsap.utils.toArray('.pc-cascade-card');
-            const waterfall = gsap.timeline({
-              scrollTrigger: {
-                trigger: '.pc-waterfall',
-                start: 'top top+=76',
-                end: '+=165%',
-                pin: '.pc-waterfall-layout',
-                scrub: 0.85,
-                anticipatePin: 1,
-                invalidateOnRefresh: true,
-              },
-            });
-
-            waterfall
-              .fromTo('.pc-waterfall-copy', { y: 54, autoAlpha: 0 }, {
-                y: 0, autoAlpha: 1, duration: 0.65, ease: 'power3.out',
-              }, 0)
-              .fromTo('.pc-waterfall-gallery', { y: 70, scale: 0.88, rotate: -1.5 }, {
-                y: 0, scale: 1, rotate: 0, duration: 1.1, ease: 'power3.out',
-              }, 0)
-              .fromTo(cards, {
-                x: (index) => [118, -112, 102, -118][index],
-                y: (index) => [142, -126, 124, -142][index],
-                rotate: (index) => [-11, 10, -8, 9][index],
-                scale: 0.72,
-                autoAlpha: 0,
-                clipPath: 'inset(0 0 100% 0)',
-              }, {
-                x: 0, y: 0, rotate: (index) => [-2, 1.5, 1, -1.5][index],
-                scale: 1, autoAlpha: 1, clipPath: 'inset(0 0 0% 0)',
-                stagger: 0.22, duration: 0.9, ease: 'power3.out',
-              }, 0.22)
-              .fromTo('.pc-cascade-caption', { y: 18, autoAlpha: 0 }, {
-                y: 0, autoAlpha: 1, duration: 0.5,
-              }, 1.15)
-              .to('.pc-waterfall-gallery', { scale: 0.965, duration: 0.45 }, 1.65);
-          } else {
-            gsap.utils.toArray('.pc-cascade-card').forEach((card, index) => {
-              gsap.fromTo(card, { y: index % 2 ? 72 : -72, autoAlpha: 0, rotate: index % 2 ? 5 : -5 }, {
-                y: 0, autoAlpha: 1, rotate: 0, duration: 0.85, ease: 'power3.out',
-                scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-              });
-            });
-          }
-          gsap.fromTo('.pc-release-board', { x: 110, autoAlpha: 0, rotateY: -12 }, {
-            x: 0, autoAlpha: 1, rotateY: 0, duration: 1.1, ease: 'power3.out',
-            scrollTrigger: { trigger: '.pc-release-editorial', start: 'top 65%', once: true },
-          });
-
-          if (window.matchMedia('(min-width: 761px) and (min-height: 760px)').matches) {
-            const methodStory = gsap.timeline({
-              scrollTrigger: {
-                trigger: '.pc-method-editorial',
-                start: 'top top+=76',
-                end: '+=115%',
-                pin: true,
-                scrub: 0.8,
-                anticipatePin: 1,
-                invalidateOnRefresh: true,
-              },
-            });
-            methodStory
-              .fromTo('.pc-method-title', { y: 70, autoAlpha: 0 }, {
-                y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out',
-              }, 0)
-              .fromTo('.pc-method-heading p', { y: 32, autoAlpha: 0 }, {
-                y: 0, autoAlpha: 1, duration: 0.55, ease: 'power2.out',
-              }, 0.18)
-              .fromTo('.pc-process-step', { y: 34, autoAlpha: 0.18 }, {
-                y: 0, autoAlpha: 1, duration: 0.55, stagger: 0.18, ease: 'power2.out',
-              }, 0.35)
-              .fromTo('.pc-editorial-rule', { y: 18, autoAlpha: 0.25 }, {
-                y: 0, autoAlpha: 1, duration: 0.45, ease: 'power2.out',
-              }, 1.1);
-          } else {
-            gsap.fromTo('.pc-method-title, .pc-method-heading p, .pc-process-step, .pc-editorial-rule',
-              { y: 26, autoAlpha: 0.35 },
-              { y: 0, autoAlpha: 1, duration: 0.75, stagger: 0.1, ease: 'power3.out',
-                scrollTrigger: { trigger: '.pc-method-editorial', start: 'top 80%', once: true } });
-          }
-
-          gsap.utils.toArray('.pc-editorial-line').forEach((line) => {
-            gsap.fromTo(line, { y: 70, autoAlpha: 0 }, {
-              y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out',
-              scrollTrigger: { trigger: line, start: 'top 88%', once: true },
-            });
-          });
-        } else {
-          gsap.set('.pc-float, .pc-orbit-copy, .pc-orbit-stamp, .pc-method-title, .pc-editorial-line, .pc-cascade-card', { clearProps: 'all' });
-        }
-      }, root);
-      root._pcGsapContext = ctx;
-
-      if (!reduceMotion) {
-        const cloudHost = root.querySelector('.pc-cloud-field');
-        try {
-          const [{ default: CLOUDS2 }, THREE] = await Promise.all([
-            import('vanta/dist/vanta.clouds2.min'),
-            import('three'),
-          ]);
-          if (!destroyed && cloudHost) {
-            cloudEffect = CLOUDS2({
-              el: cloudHost,
-              THREE,
-              mouseControls: true,
-              touchControls: false,
-              gyroControls: false,
-              minHeight: 240,
-              minWidth: 240,
-              backgroundColor: 0x090809,
-              skyColor: 0x120d10,
-              cloudColor: 0x32171b,
-              lightColor: 0x6c3036,
-              speed: 0.35,
-              scale: 2.2,
-              scaleMobile: 2.8,
-            });
-          }
-        } catch (error) {
-          console.warn('PostCircuit cloud atmosphere unavailable; using CSS fallback.', error);
-        }
-      }
-      requestAnimationFrame(() => ScrollTrigger.refresh());
-      root.classList.add('pc-motion-ready');
-    };
-
-    boot().catch((error) => {
-      console.error('PostCircuit motion runtime could not initialize.', error);
-      root.classList.add('pc-motion-fallback');
-    });
-    return () => {
-      destroyed = true;
-      if (cloudEffect) cloudEffect.destroy();
-      if (gsapRuntime && rafId) gsapRuntime.ticker.remove(rafId);
-      if (lenis) lenis.destroy();
-      root._pcGsapContext?.revert();
-      delete root._pcGsapContext;
-    };
+    document.documentElement.classList.add('pc-editorial-page');
+    return () => document.documentElement.classList.remove('pc-editorial-page');
   }, []);
 
   return <main className="landing pc-home">
@@ -236,67 +61,34 @@ function Landing({ onEnter, busy, configError }) {
     <nav className="pc-nav">
       <a className="pc-wordmark" href="#top" aria-label="PostCircuit home"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a>
       <div className="pc-nav-links"><a href="#method">The system</a><a href="#formats">The formats</a><a href="#network">Network</a></div>
-      <button className="pc-nav-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Sign in'} <ArrowUpRightIcon /></button>
+      <button className="pc-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting' : 'Sign in'} <ArrowUpRightIcon /></button>
     </nav>
 
-    <ScrollReleaseHero onEnter={onEnter} busy={busy} />
+    <ScrollReleaseHero onEnter={openSignIn} busy={busy} />
 
-    <section className="pc-method-editorial" id="method">
-      <div className="pc-editorial-kicker"><span>01 — THE METHOD</span><span>FROM TIMELINE TO TIMELINE</span></div>
-      <div className="pc-method-heading">
-        <h2 className="pc-method-title">The edit is<br/>finished. <em>The work<br/>isn't.</em></h2>
-        <p>Publishing shouldn't mean rebuilding the same release three times. PostCircuit takes the finished source and carries it through preparation, platform details and release tracking.</p>
-      </div>
-      <div className="pc-process-rail" aria-label="PostCircuit release workflow">
-        <div className="pc-process-step"><span>01</span><b>INGEST</b><small>One finished master</small></div>
-        <div className="pc-process-step"><span>02</span><b>ADAPT</b><small>Formats & platform copy</small></div>
-        <div className="pc-process-step"><span>03</span><b>RELEASE</b><small>Connected destinations</small></div>
-        <div className="pc-process-step"><span>04</span><b>VERIFY</b><small>Know what went live</small></div>
-      </div>
-      <div className="pc-editorial-rule"><span>THE LAST MILE, RE-ENGINEERED</span><span>SCROLL TO EXPLORE ↓</span></div>
+    <section className="pc-home-note" aria-label="What PostCircuit does">
+      <span>ONE SOURCE. THREE DESTINATIONS.</span>
+      <p>Prepare once. Publish across your channels. See what went live.</p>
+      <button onClick={openSignIn} disabled={busy}>Enter your workspace <ArrowUpRightIcon /></button>
     </section>
-
-    <section className="pc-waterfall" id="formats">
-      <RapidImageReveal />
-      <div className="pc-waterfall-head"><span>02 — THE WATERFALL</span><span>ONE MASTER / MULTIPLE OUTPUTS</span></div>
-      <div className="pc-waterfall-layout">
-        <div className="pc-waterfall-copy">
-          <span className="pc-red-index">01 / PREPARE</span>
-          <h2 className="pc-editorial-line">A single source.<br/><em>Every shape.</em></h2>
-          <p className="pc-editorial-line">The master stays intact while each destination gets its own format, caption and publishing details.</p>
-          <div className="pc-waterfall-note"><span>FORMAT ISN'T AN AFTERTHOUGHT.</span><b>IT'S PART OF THE RELEASE.</b></div>
-        </div>
-        <div className="pc-waterfall-gallery">
-          <div className="pc-cascade-card cascade-a pc-media-placeholder" data-media-slot="waterfall-a"><div className="pc-cascade-art pc-cascade-art--city" aria-hidden="true"/><span>01 / SHORTS</span><b>9:16</b><small>YOUTUBE</small></div>
-          <div className="pc-cascade-card cascade-b pc-media-placeholder" data-media-slot="waterfall-b"><div className="pc-cascade-art pc-cascade-art--sunset" aria-hidden="true"/><span>02 / REELS</span><b>9:16</b><small>INSTAGRAM</small></div>
-          <div className="pc-cascade-card cascade-c pc-media-placeholder" data-media-slot="waterfall-c"><div className="pc-cascade-art pc-cascade-art--signal" aria-hidden="true"/><span>03 / PAGE</span><b>9:16</b><small>FACEBOOK</small></div>
-          <div className="pc-cascade-card cascade-d pc-media-placeholder" data-media-slot="waterfall-d"><div className="pc-cascade-art pc-cascade-art--master" aria-hidden="true"/><span>04 / MASTER</span><b>16:9</b><small>LONG-FORM</small></div>
-          <div className="pc-cascade-caption">ONE FILM / FOUR DELIVERABLES / ZERO RE-UPLOADS</div>
-        </div>
-      </div>
-    </section>
-
-    <section className="pc-release-editorial" id="network">
-      <div className="pc-release-top"><span>03 — DISTRIBUTION</span><span>THE RELEASE DESK</span></div>
-      <div className="pc-release-composition">
-        <div className="pc-release-copy"><span className="pc-red-index">CONNECTED DESTINATIONS</span><h2 className="pc-editorial-line">Ready when<br/><em>you are.</em></h2><p className="pc-editorial-line">Prepare platform-specific details, publish to connected channels and see what actually went live — from one place.</p></div>
-        <div className="pc-release-board">
-          <div className="pc-release-board-head"><span>CHANNEL</span><span>FORMAT</span><span>ROUTE</span></div>
-          <div className="pc-release-row"><b><Instagram/> Instagram</b><span>Reels</span><i>01 / READY</i></div>
-          <div className="pc-release-row"><b><Youtube/> YouTube</b><span>Video / Shorts</span><i>02 / READY</i></div>
-          <div className="pc-release-row"><b><Facebook/> Facebook</b><span>Page Reels</span><i>03 / READY</i></div>
-          <div className="pc-release-board-foot"><span>ONE RELEASE DESK</span><span>STATUS STAYS VISIBLE <i/></span></div>
-        </div>
-      </div>
-    </section>
-
-    <section className="pc-closing">
-      <span className="pc-closing-thanks"><i aria-hidden="true">✳</i> THANKS FOR MAKING THINGS WORTH SHARING</span>
-      <h2>Made to move<br/><em>what you make.</em></h2>
-      <p>Thanks for trusting us with the last mile between your work and the people waiting to see it.</p>
-      <button className="pc-end-cta" onClick={onEnter} disabled={busy}>{busy ? 'Connecting' : 'Start publishing'} <ArrowUpRightIcon/></button>
-    </section>
-    <footer className="pc-footer"><a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a><span className="pc-footer-note">BUILT FOR THE MOMENT AFTER “EXPORT”.</span><div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026</span></div></footer>
+    <footer className="pc-footer pc-footer-minimal">
+      <a className="pc-wordmark" href="#top"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span></a>
+      <div><a href="/privacy-policy">Privacy</a><a href="/terms-of-service">Terms</a><span>© 2026</span></div>
+    </footer>
+    {signInOpen && <div className="pc-auth-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
+      <section className="pc-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-auth-title">
+        <button className="pc-auth-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button>
+        <div className="pc-auth-vessel" aria-hidden="true"><span /></div>
+        <span className="pc-auth-kicker">POSTCIRCUIT WORKSPACE</span>
+        <h2 id="pc-auth-title">Good to have<br/><em>you back.</em></h2>
+        <p>Sign in with the Google account connected to your publishing workspace.</p>
+        <button className="pc-auth-google" onClick={() => { setSignInOpen(false); onEnter(); }} disabled={busy}>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.25 5.62c4.23-3.91 7.52-9.68 7.52-17.27Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.15.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.78l-7.25-5.62c-2.01 1.35-4.59 2.15-8.66 2.15-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
+          {busy ? 'Connecting…' : 'Continue with Google'}
+        </button>
+        <small>Access is provided to authorised workspace members.</small>
+      </section>
+    </div>}
     {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
@@ -1506,7 +1298,7 @@ export default function App() {
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
-  if (authLoading) return <main className="landing"><div className="auth-loading">Loading your PostCircuit session…</div></main>;
+  if (authLoading) return <main className="landing"><CurtainReveal /></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
   return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
