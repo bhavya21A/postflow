@@ -67,8 +67,8 @@ export default function RapidImageReveal() {
 
     const mobile = window.matchMedia('(max-width: 760px)').matches;
     // Give every photograph room to land before the next one takes over.
-    const stagger = mobile ? 320 : 420;
-    const duration = mobile ? 1700 : 2100;
+    const stagger = mobile ? 480 : 620;
+    const duration = mobile ? 1800 : 2200;
     const timeout = window.setTimeout(
       () => setVisible(false),
       (frames.length - 1) * stagger + duration + 220,
