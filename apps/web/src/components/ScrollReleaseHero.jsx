@@ -13,6 +13,8 @@ function ParticleWaterfall({ progressRef }) {
     const host = hostRef.current;
     if (!canvas || !host) return undefined;
     const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return undefined;
+
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const compact = window.matchMedia('(max-width: 760px)').matches;
     let width = 0;
@@ -21,110 +23,98 @@ function ParticleWaterfall({ progressRef }) {
     let lastTime = 0;
     let elapsed = 0;
     let particles = [];
-    const count = compact ? 150 : 360;
-    const lanes = compact ? [0.57, 0.82] : [0.53, 0.68, 0.83, 0.96];
+    const count = compact ? 190 : 430;
 
     const random = (seed) => {
       const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
       return value - Math.floor(value);
     };
 
+    const streamX = (y, phase = 0) => {
+      const depth = y / Math.max(height, 1);
+      return width * (0.61 + Math.sin(depth * 4.1 + phase) * 0.115
+        + Math.sin(depth * 8.2 + phase * 0.7) * 0.025);
+    };
+
     const seedParticles = () => {
-      particles = Array.from({ length: count }, (_, index) => {
-        const lane = index % lanes.length;
-        return {
-          lane,
-          x: lanes[lane] + (random(index + 1) - 0.5) * (compact ? 0.105 : 0.075),
-          y: random(index + 31) * 1.2 - 0.1,
-          speed: 0.045 + random(index + 71) * 0.105,
-          size: 0.45 + random(index + 101) * 1.25,
-          alpha: 0.16 + random(index + 151) * 0.62,
-          phase: random(index + 211) * Math.PI * 2,
-          drift: 3 + random(index + 251) * 15,
-          warm: random(index + 307),
-        };
-      });
+      particles = Array.from({ length: count }, (_, index) => ({
+        progress: random(index + 13),
+        offset: (random(index + 29) - 0.5) * (compact ? width * 0.38 : width * 0.34),
+        speed: 0.075 + random(index + 47) * 0.19,
+        size: 0.45 + random(index + 71) * 1.35,
+        alpha: 0.2 + random(index + 89) * 0.62,
+        phase: random(index + 107) * Math.PI * 2,
+        trail: 5 + random(index + 131) * 22,
+        red: random(index + 157) > 0.57,
+      }));
     };
 
     const draw = (time, staticFrame = false) => {
-      if (!ctx || !width || !height) return;
-      const progress = progressRef.current;
+      if (!width || !height) return;
+      const progress = progressRef.current || 0;
       ctx.clearRect(0, 0, width, height);
 
-      lanes.forEach((lane, index) => {
-        const x = lane * width;
-        const band = compact ? width * 0.09 : width * 0.065;
-        const gradient = ctx.createLinearGradient(x - band, 0, x + band, height);
-        gradient.addColorStop(0, 'rgba(211,128,94,0)');
-        gradient.addColorStop(0.38, 'rgba(211,128,94,0.075)');
-        gradient.addColorStop(0.72, 'rgba(211,128,94,0.035)');
-        gradient.addColorStop(1, 'rgba(211,128,94,0)');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(x - band, 0, band * 2, height);
-
+      // One continuous, winding current: the paths stay connected instead of
+      // splitting into floating cards or decorative geometric fragments.
+      [-1, 1].forEach((side) => {
         ctx.beginPath();
-        ctx.moveTo(x, -20);
-        ctx.bezierCurveTo(
-          x + Math.sin(time * 0.00025 + index) * 12, height * 0.34,
-          x - Math.cos(time * 0.0002 + index) * 9, height * 0.68,
-          x + Math.sin(time * 0.0003 + index) * 15, height + 20
-        );
-        ctx.strokeStyle = 'rgba(224,157,119,0.075)';
-        ctx.lineWidth = 0.7;
+        for (let step = 0; step <= 48; step += 1) {
+          const y = (step / 48) * height;
+          const x = streamX(y) + side * width * (compact ? 0.19 : 0.16);
+          if (step === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = side < 0 ? 'rgba(35,29,30,0.075)' : 'rgba(197,31,43,0.11)';
+        ctx.lineWidth = 0.8;
         ctx.stroke();
       });
 
-      const pulseAge = (time - pulseRef.current.started) / 900;
+      const pulseAge = (time - pulseRef.current.started) / 850;
       if (pulseAge >= 0 && pulseAge <= 1) {
-        const radius = pulseAge * Math.max(width, height) * 0.72;
+        const radius = pulseAge * Math.max(width, height) * 0.58;
         ctx.beginPath();
         ctx.arc(pulseRef.current.x, pulseRef.current.y, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(225,145,105,${(1 - pulseAge) * 0.28})`;
-        ctx.lineWidth = 1.2 + (1 - pulseAge) * 2;
+        ctx.strokeStyle = `rgba(197,31,43,${(1 - pulseAge) * 0.24})`;
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
 
       particles.forEach((particle) => {
-        const flow = staticFrame ? 0 : elapsed * particle.speed * (0.55 + progress * 1.45);
-        const y = ((particle.y * height + flow) % (height + 40)) - 20;
-        const wave = Math.sin(time * 0.00055 + particle.phase) * particle.drift;
-        let x = particle.x * width + wave;
+        const travel = staticFrame ? 0 : elapsed * particle.speed * (0.52 + progress * 1.55);
+        const y = ((particle.progress * (height + 60) + travel) % (height + 60)) - 30;
+        const wave = Math.sin(y / Math.max(height, 1) * 4.1 + particle.phase) * width * 0.018;
+        let x = streamX(y, particle.phase * 0.08) + particle.offset + wave;
 
         if (pointerRef.current.active) {
           const dx = x - pointerRef.current.x;
           const dy = y - pointerRef.current.y;
           const distance = Math.hypot(dx, dy);
-          if (distance < 125 && distance > 0) {
-            const force = (1 - distance / 125) * (compact ? 5 : 13);
+          if (distance < 115 && distance > 0) {
+            const force = (1 - distance / 115) * (compact ? 7 : 15);
             x += (dx / distance) * force;
+            // A small vertical response makes the field feel tactile, not like
+            // a cursor spotlight painted over a static background.
           }
         }
 
-        const tail = 5 + particle.speed * 115 + progress * 12;
-        const alpha = particle.alpha * (0.62 + 0.38 * Math.sin(time * 0.0011 + particle.phase));
-        const color = particle.warm > 0.78 ? '242,190,145' : particle.warm > 0.35 ? '202,112,82' : '157,81,68';
+        const tail = particle.trail + progress * 13;
+        const alpha = particle.alpha * (0.72 + 0.28 * Math.sin(time * 0.001 + particle.phase));
+        const color = particle.red ? '197,31,43' : '40,33,34';
         const trail = ctx.createLinearGradient(x, y - tail, x, y + 2);
         trail.addColorStop(0, `rgba(${color},0)`);
-        trail.addColorStop(0.72, `rgba(${color},${alpha * 0.32})`);
+        trail.addColorStop(0.76, `rgba(${color},${alpha * 0.28})`);
         trail.addColorStop(1, `rgba(${color},${alpha})`);
         ctx.strokeStyle = trail;
-        ctx.lineWidth = particle.size * 0.55;
+        ctx.lineWidth = Math.max(0.55, particle.size * 0.65);
         ctx.beginPath();
-        ctx.moveTo(x, y - tail);
-        ctx.lineTo(x + wave * 0.08, y);
+        ctx.moveTo(x - wave * 0.08, y - tail);
+        ctx.lineTo(x, y);
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(x, y, particle.size, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${color},${alpha})`;
         ctx.fill();
-
-        if (particle.warm > 0.94) {
-          ctx.beginPath();
-          ctx.arc(x, y, particle.size * 3.8, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(224,142,102,${alpha * 0.075})`;
-          ctx.fill();
-        }
       });
     };
 
@@ -150,16 +140,20 @@ function ParticleWaterfall({ progressRef }) {
 
     const onPointerMove = (event) => {
       const rect = host.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      pointerRef.current = { x, y, active: true };
-      host.style.setProperty('--pointer-x', `${(x / rect.width) * 100}%`);
-      host.style.setProperty('--pointer-y', `${(y / rect.height) * 100}%`);
+      pointerRef.current = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+        active: true,
+      };
     };
     const onPointerLeave = () => { pointerRef.current.active = false; };
     const onPointerDown = (event) => {
       const rect = host.getBoundingClientRect();
-      pulseRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, started: performance.now() };
+      pulseRef.current = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+        started: performance.now(),
+      };
     };
 
     const observer = new ResizeObserver(resize);
@@ -183,13 +177,12 @@ function ParticleWaterfall({ progressRef }) {
     <div className="pwh-flow" ref={hostRef} aria-hidden="true">
       <canvas ref={canvasRef} className="pwh-canvas" />
       <div className="pwh-flow-vignette" />
-      <div className="pwh-fragments" aria-hidden="true">
-        <span className="pwh-fragment pwh-fragment--one"><i>9:16</i><b>SHORTS</b></span>
-        <span className="pwh-fragment pwh-fragment--two"><i>REEL / 02</i><b>VERTICAL</b></span>
-        <span className="pwh-fragment pwh-fragment--three"><i>16:9</i><b>MASTER</b></span>
+      <div className="pwh-flow-label pwh-flow-label--top">
+        <span>ONE CONTINUOUS RELEASE</span><i>01 / 03</i>
       </div>
-      <div className="pwh-flow-label pwh-flow-label--top"><span>LIVE DISTRIBUTION FIELD</span><i>01 / 04</i></div>
-      <div className="pwh-flow-label pwh-flow-label--bottom"><span>ONE SOURCE · CONTINUOUS FLOW</span><i>SCROLL TO MOVE ↓</i></div>
+      <div className="pwh-flow-label pwh-flow-label--bottom">
+        <span>PREPARE · PUBLISH · CONFIRM</span><i>SCROLL TO MOVE ↓</i>
+      </div>
     </div>
   );
 }
