@@ -56,8 +56,6 @@ function Landing({ onEnter, busy, configError }) {
 
   return <main className="landing pc-home">
     <CurtainReveal />
-    <div className="pc-cloud-field" aria-hidden="true" />
-    <div className="pc-grain" aria-hidden="true" />
     <nav className="pc-nav">
       <a className="pc-wordmark" href="#top" aria-label="PostCircuit home"><span className="pc-mark"><i/><i/><i/></span><span>postcircuit</span><sup>®</sup></a>
       <div className="pc-nav-links"><a href="#method">The system</a><a href="#formats">The formats</a><a href="#network">Network</a></div>
@@ -86,10 +84,11 @@ function Landing({ onEnter, busy, configError }) {
           <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.25 5.62c4.23-3.91 7.52-9.68 7.52-17.27Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.15.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.78l-7.25-5.62c-2.01 1.35-4.59 2.15-8.66 2.15-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
           {busy ? 'Connecting…' : 'Continue with Google'}
         </button>
+        {configError && <p className="pc-auth-error-message" role="alert">{configError}</p>}
         <small>Access is provided to authorised workspace members.</small>
       </section>
     </div>}
-    {configError && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
+    {configError && !signInOpen && <p role="alert" className="auth-error pc-auth-error">{configError}</p>}
   </main>;
 }
 
@@ -1298,7 +1297,7 @@ export default function App() {
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
-  if (authLoading) return <main className="landing"><CurtainReveal /></main>;
+  if (authLoading) return <main className="landing"><CurtainReveal hold /></main>;
   if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
   return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
