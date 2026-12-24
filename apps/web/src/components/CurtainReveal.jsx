@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import './CurtainReveal.css';
 
-export default function CurtainReveal() {
+export default function CurtainReveal({ hold = false }) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
+    if (hold) return undefined;
     const timer = window.setTimeout(() => setVisible(false), 1650);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [hold]);
   if (!visible) return null;
   return (
     <div className="pc-fill-loader" aria-label="Loading PostCircuit" role="status">
