@@ -66,7 +66,7 @@ function Landing({ onEnter, busy, configError }) {
 
     <ScrollReleaseHero onEnter={openSignIn} busy={busy} />
 
-    <section className="pc-home-note" aria-label="What PostCircuit does">
+    <section className="pc-home-note" id="what-it-does" aria-label="What PostCircuit does">
       <span>ONE SOURCE. THREE DESTINATIONS.</span>
       <p>Prepare once. Publish across your channels. See what went live.</p>
       <button onClick={openSignIn} disabled={busy}>Enter your workspace <ArrowUpRightIcon /></button>
@@ -82,7 +82,7 @@ function Landing({ onEnter, busy, configError }) {
         <span className="pc-auth-kicker">POSTCIRCUIT WORKSPACE</span>
         <h2 id="pc-auth-title">Good to have<br/><em>you back.</em></h2>
         <p>Sign in with the Google account connected to your publishing workspace.</p>
-        <button className="pc-auth-google" onClick={() => { setSignInOpen(false); onEnter(); }} disabled={busy}>
+        <button className="pc-auth-google" onClick={onEnter} disabled={busy}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.25 5.62c4.23-3.91 7.52-9.68 7.52-17.27Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.15.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.78l-7.25-5.62c-2.01 1.35-4.59 2.15-8.66 2.15-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
           {busy ? 'Connecting…' : 'Continue with Google'}
         </button>
