@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import ScrollReleaseHero from './components/ScrollReleaseHero.jsx';
 import CurtainReveal from './components/CurtainReveal.jsx';
-import RapidImageReveal from './components/RapidImageReveal.jsx';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
