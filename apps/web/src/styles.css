@@ -1898,3 +1898,11 @@ html.lenis.lenis-stopped{overflow:hidden}
 @keyframes pc-ribbon-float{0%,100%{translate:0 0;rotate:-1deg}50%{translate:0 -12px;rotate:1deg}}
 @media(max-width:760px){.pc-emerald-links{display:none}.pc-emerald-nav{padding:0 20px}.pc-emerald-hero{min-height:0;padding:72px 22px 52px;display:block}.pc-emerald-copy{width:100%}.pc-emerald-hero h1{font-size:clamp(55px,13.5vw,82px)}.pc-emerald-hero>div>p{font-size:14px}.pc-emerald-hero-space{min-height:260px}.pc-ribbon-stage.phase-revealing{left:50%;top:75%;width:92vw}.pc-ribbon-stage.phase-parked{left:50%;top:75%;width:94vw}.pc-emerald-how{padding:76px 22px}.pc-emerald-steps{grid-template-columns:1fr;gap:28px;margin-top:42px}.pc-emerald-steps article{padding-top:16px}.pc-emerald-bottom{padding:68px 22px;align-items:flex-start;flex-direction:column}.pc-emerald-footer{padding:18px 20px}}
 @media(prefers-reduced-motion:reduce){.pc-ribbon-stage,.pc-ribbon-art,.pc-emerald-copy{transition:none!important;animation:none!important}.pc-ribbon-wash{display:none}.pc-emerald-copy{opacity:1;transform:none}}
+
+
+/* Live WebGL ribbon surface */
+.pc-ribbon-canvas{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.pc-ribbon-canvas canvas{display:block;width:100%;height:100%;outline:0}
+.pc-ribbon-stage{overflow:visible;will-change:left,top,width,transform}
+.pc-ribbon-stage.phase-forming,.pc-ribbon-stage.phase-revealing,.pc-ribbon-stage.phase-parked{transform-origin:center center}
+@media(max-width:760px){.pc-ribbon-stage{aspect-ratio:1.2}.pc-ribbon-canvas{inset:0}}
