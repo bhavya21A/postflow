@@ -57,23 +57,38 @@ const frames = [
 ];
 
 export default function RapidImageReveal() {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    const section = document.querySelector('#formats');
+    if (!section) return undefined;
+
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setVisible(false);
       return undefined;
     }
 
-    const mobile = window.matchMedia('(max-width: 760px)').matches;
-    // Give every photograph room to land before the next one takes over.
-    const stagger = mobile ? 480 : 620;
-    const duration = mobile ? 1800 : 2200;
-    const timeout = window.setTimeout(
-      () => setVisible(false),
-      (frames.length - 1) * stagger + duration + 220,
-    );
-    return () => window.clearTimeout(timeout);
+    let timeout;
+    let started = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || started) return;
+      started = true;
+      setVisible(true);
+      const mobile = window.matchMedia('(max-width: 760px)').matches;
+      // Each photo gets a deliberate beat before the next one arrives.
+      const stagger = mobile ? 480 : 620;
+      const duration = mobile ? 1800 : 2200;
+      timeout = window.setTimeout(
+        () => setVisible(false),
+        (frames.length - 1) * stagger + duration + 220,
+      );
+      observer.disconnect();
+    }, { threshold: 0.22 });
+
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      if (timeout) window.clearTimeout(timeout);
+    };
   }, []);
 
   if (!visible) return null;
