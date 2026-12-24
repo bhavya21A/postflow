@@ -66,7 +66,13 @@ export default function RapidImageReveal() {
     }
 
     const mobile = window.matchMedia('(max-width: 760px)').matches;
-    const timeout = window.setTimeout(() => setVisible(false), mobile ? 1510 : 1740);
+    // Give every photograph room to land before the next one takes over.
+    const stagger = mobile ? 320 : 420;
+    const duration = mobile ? 1700 : 2100;
+    const timeout = window.setTimeout(
+      () => setVisible(false),
+      (frames.length - 1) * stagger + duration + 220,
+    );
     return () => window.clearTimeout(timeout);
   }, []);
 
@@ -78,7 +84,7 @@ export default function RapidImageReveal() {
         <div
           className="pc-rir-layer"
           key={frame.src}
-          style={{ '--rir-delay': `${index * 78}ms`, '--rir-index': index }}
+          style={{ '--rir-delay': `${index * (window.matchMedia('(max-width: 760px)').matches ? 320 : 420)}ms`, '--rir-index': index }}
         >
           <img
             className="pc-rir-image"
