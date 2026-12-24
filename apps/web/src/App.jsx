@@ -43,54 +43,43 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
   </>;
 }
 
-function Landing({ onEnter, busy, configError }) {
+function RibbonArtwork() {
+  return <div className="pc-ribbon-art" aria-hidden="true"><i/><i/><i/></div>;
+}
+function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
+  const [phase, setPhase] = useState('forming');
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setPhase('parked'); return; }
+    const a = window.setTimeout(() => setPhase('revealing'), 1700);
+    const b = window.setTimeout(() => setPhase('parked'), 2850);
+    return () => { window.clearTimeout(a); window.clearTimeout(b); };
+  }, []);
   const openSignIn = () => setSignInOpen(true);
-
-  return <main className="pc-simple-home">
-    <header className="pc-simple-nav">
-      <a className="pc-simple-brand" href="/" aria-label="PostCircuit home">
-        <span className="pc-simple-mark" aria-hidden="true"><i/><i/><i/></span>
-        <span>PostCircuit</span>
-      </a>
-      <button className="pc-simple-signin" onClick={openSignIn} disabled={busy}>
-        {busy ? 'Connecting…' : 'Sign in'} <ArrowUpRightIcon />
-      </button>
+  return <main className={"pc-simple-home pc-emerald-home " + (phase === 'parked' ? 'pc-intro-done' : 'pc-intro-active')}>
+    <div className={"pc-ribbon-wash " + (phase === 'forming' ? 'is-visible' : 'is-fading')}/>
+    <div className={"pc-ribbon-stage phase-" + phase}><RibbonArtwork/></div>
+    <header className="pc-simple-nav pc-emerald-nav">
+      <a className="pc-simple-brand pc-emerald-brand" href="/"><span className="pc-emerald-mark"><i/><i/><i/></span><span>PostCircuit</span></a>
+      <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
+      <button className="pc-simple-signin pc-emerald-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting...' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
-
-    <section className="pc-simple-hero">
-      <div className="pc-simple-eyebrow"><span/> VIDEO PUBLISHING WORKSPACE</div>
-      <h1>One video.<br/><span>Everywhere.</span></h1>
-      <p>Prepare your video once. Publish it across YouTube, Instagram and Facebook — all from one workspace.</p>
-      <div className="pc-simple-platforms" aria-label="Supported platforms">
-        <span>YouTube</span><i/> <span>Instagram</span><i/> <span>Facebook</span>
-      </div>
+    <section className="pc-simple-hero pc-emerald-hero">
+      <div className="pc-emerald-copy">
+        <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
+        <h1>Create once.<br/>Publish <em>everywhere.</em></h1>
+        <p>Prepare your video once. Publish it across YouTube, Instagram and Facebook - all from one workspace.</p>
+        <div className="pc-emerald-actions"><button className="pc-emerald-primary" onClick={openSignIn}>Get started <ArrowRight size={16}/></button><a className="pc-emerald-secondary" href="#how-it-works">See how it works</a></div>
+        <div className="pc-emerald-platforms"><span>YouTube</span><i/><span>Instagram</span><i/><span>Facebook</span></div>
+      </div><div className="pc-emerald-hero-space"/>
     </section>
-
-    <footer className="pc-simple-footer">
-      <span>POSTCIRCUIT</span>
-      <span>PREPARE. PUBLISH. KEEP MOVING.</span>
-      <span>© 2026</span>
-    </footer>
-
-    {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
-      <section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title">
-        <button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button>
-        <span className="pc-simple-dialog-label">POSTCIRCUIT WORKSPACE</span>
-        <h2 id="pc-simple-auth-title">Sign in to continue.</h2>
-        <p>Use the Google account connected to your workspace.</p>
-        <button className="pc-simple-google" onClick={onEnter} disabled={busy}>
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.25 5.62c4.23-3.91 7.52-9.68 7.52-17.27Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.15.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.78l-7.25-5.62c-2.01 1.35-4.59 2.15-8.66 2.15-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
-          {busy ? 'Connecting…' : 'Continue with Google'}
-        </button>
-        {configError && <p className="pc-simple-error" role="alert">{configError}</p>}
-        <small>Only authorised workspace members can sign in.</small>
-      </section>
-    </div>}
+    <section className="pc-emerald-how" id="how-it-works"><div className="pc-emerald-section-heading"><span>THE WORKFLOW</span><h2>One upload.<br/><em>Three destinations.</em></h2></div><div className="pc-emerald-steps"><article><b>01</b><h3>Upload once</h3><p>Add your video and prepare its details in one place.</p></article><article><b>02</b><h3>Choose channels</h3><p>Set up YouTube, Instagram and Facebook for your post.</p></article><article><b>03</b><h3>Publish everywhere</h3><p>Send it out and follow each platform's publishing status.</p></article></div></section>
+    <section className="pc-emerald-bottom"><div><span>LESS SWITCHING. MORE CREATING.</span><h2>Your next post<br/>starts <em>here.</em></h2></div><button className="pc-emerald-primary" onClick={openSignIn}>Enter PostCircuit <ArrowRight size={16}/></button></section>
+    <footer className="pc-simple-footer pc-emerald-footer"><span>POSTCIRCUIT</span><span>PREPARE. PUBLISH. KEEP MOVING.</span><span>© 2026</span></footer>
+    {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">x</button><span className="pc-simple-dialog-label pc-emerald-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting...' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
     {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
   </main>;
 }
-
 function ArrowUpRightIcon() {
   return <ArrowRight size={15} className="pc-arrow-icon"/>;
 }
@@ -1296,7 +1285,6 @@ export default function App() {
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
-  if (authLoading) return <main className="pc-simple-home pc-simple-loading"><span className="pc-simple-brand"><span className="pc-simple-mark"><i/><i/><i/></span>PostCircuit</span></main>;
-  if (!user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError}/>;
+  if (authLoading || !user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError} loading={authLoading}/>;
   return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
