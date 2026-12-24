@@ -50,7 +50,7 @@
   .pwh-copy p{max-width:350px;font-size:12px}
   .pwh-actions{gap:18px;flex-wrap:wrap;margin-top:25px}
   .pwh-flow{position:relative;inset:auto;width:calc(100% + 38px);height:390px;margin:4px -19px 0}
-  .pwh-flow-vignette{background:linear-gradient(90deg,#0d0a0a 0%,transparent 20%),linear-gradient(0deg,#0d0a0a 0%,transparent 18%,transparent 82%,#0d0a0a 100%)}
+  .pwh-flow-vignette{background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.16) 24%,transparent 55%),linear-gradient(0deg,rgba(255,255,255,.55),transparent 22%,transparent 78%,rgba(255,255,255,.45))}
   .pwh-flow-label{left:7%;right:7%;font-size:6px}
   .pwh-flow-label--top{top:8%}.pwh-flow-label--bottom{bottom:8%}
   .pwh-side-note{position:relative;right:auto;bottom:auto;margin:2px 0 25px;font-size:6px}
@@ -63,21 +63,4 @@
 }
 
 
-/* A little more of the reference language: drifting media fragments, a responsive field,
-   and scroll-led product storytelling. These remain abstract and product-specific. */
-.pwh-fragments{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
-.pwh-fragment{position:absolute;display:flex;flex-direction:column;justify-content:space-between;width:clamp(76px,8vw,112px);height:clamp(92px,10vw,136px);padding:9px 10px;border:1px solid rgba(38,26,27,.18);background:rgba(255,255,255,.88);box-shadow:0 18px 45px rgba(36,19,20,.08),inset 0 1px #fff;backdrop-filter:blur(7px);color:#241b1c;animation:pwh-fragment-drift 8s ease-in-out infinite}
-.pwh-fragment:before{content:"";position:absolute;inset:24% 12% 22%;background:linear-gradient(135deg,rgba(197,31,43,.82),rgba(197,31,43,.22) 48%,rgba(25,18,19,.9));clip-path:polygon(0 70%,28% 22%,48% 54%,72% 0,100% 35%,100% 100%,0 100%);opacity:.8}
-.pwh-fragment i,.pwh-fragment b{position:relative;z-index:1;font:700 6px 'Manrope',sans-serif;letter-spacing:1.1px;font-style:normal}
-.pwh-fragment b{align-self:flex-end;color:#c51f2b}
-.pwh-fragment--one{right:15%;top:24%;transform:rotate(7deg);animation-delay:-1.8s}
-.pwh-fragment--two{right:4%;top:48%;width:clamp(68px,7vw,94px);height:clamp(84px,9vw,118px);transform:rotate(-8deg);animation-delay:-4.2s}
-.pwh-fragment--three{right:27%;bottom:16%;width:clamp(82px,8.5vw,118px);height:clamp(62px,6.5vw,86px);transform:rotate(-4deg);animation-delay:-6s}
-@keyframes pwh-fragment-drift{0%,100%{margin-top:0;filter:brightness(.9)}50%{margin-top:-13px;filter:brightness(1.12)}}
-.pwh-flow:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,65%) var(--pointer-y,48%),rgba(197,31,43,.06),transparent 19%);mix-blend-mode:screen}
-@media(max-width:760px){
-  .pwh-fragment--one{right:17%;top:10%}
-  .pwh-fragment--two{right:3%;top:45%}
-  .pwh-fragment--three{right:37%;bottom:12%}
-}
-@media(prefers-reduced-motion:reduce){.pwh-fragment{animation:none}}
+/* The hero uses one continuous particle current; no floating card fragments. */
