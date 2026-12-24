@@ -84,7 +84,7 @@ export default function RapidImageReveal() {
         <div
           className="pc-rir-layer"
           key={frame.src}
-          style={{ '--rir-delay': `${index * (window.matchMedia('(max-width: 760px)').matches ? 320 : 420)}ms`, '--rir-index': index }}
+          style={{ '--rir-index': index }}
         >
           <img
             className="pc-rir-image"
