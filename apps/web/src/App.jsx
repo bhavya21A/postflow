@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import RibbonCanvas from './components/RibbonCanvas';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -43,9 +44,6 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
   </>;
 }
 
-function RibbonArtwork() {
-  return <div className="pc-ribbon-art" aria-hidden="true"><i/><i/><i/></div>;
-}
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [phase, setPhase] = useState('forming');
@@ -58,7 +56,7 @@ function Landing({ onEnter, busy, configError, loading }) {
   const openSignIn = () => setSignInOpen(true);
   return <main className={"pc-simple-home pc-emerald-home " + (phase === 'parked' ? 'pc-intro-done' : 'pc-intro-active')}>
     <div className={"pc-ribbon-wash " + (phase === 'forming' ? 'is-visible' : 'is-fading')}/>
-    <div className={"pc-ribbon-stage phase-" + phase}><RibbonArtwork/></div>
+    <div className={"pc-ribbon-stage phase-" + phase}><RibbonCanvas/></div>
     <header className="pc-simple-nav pc-emerald-nav">
       <a className="pc-simple-brand pc-emerald-brand" href="/"><span className="pc-emerald-mark"><i/><i/><i/></span><span>PostCircuit</span></a>
       <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
