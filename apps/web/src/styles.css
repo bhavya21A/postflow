@@ -1834,3 +1834,12 @@ html.lenis.lenis-stopped{overflow:hidden}
 .pc-auth-dialog small{display:block;margin-top:18px;color:#958b8b;font-size:10px;line-height:1.6}
 @keyframes pc-auth-fade{from{opacity:0}to{opacity:1}}@keyframes pc-auth-rise{from{opacity:0;transform:translateY(15px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes pc-auth-fill{from{height:0}to{height:68%}}
 @media(max-width:650px){.pc-home-note{display:block;padding:36px 20px 40px}.pc-home-note>span{display:block;margin-bottom:15px}.pc-home-note p{font-size:30px}.pc-home-note button{margin-top:22px}.pc-footer-minimal{padding:20px;align-items:center}.pc-footer-minimal>div{gap:13px;font-size:7px}.pc-auth-dialog{padding:42px 27px 30px}.pc-auth-dialog h2{font-size:48px}}
+
+
+/* Public entry surface is intentionally light; the authenticated workspace keeps its own visual system. */
+.pc-home{--ink:#171313;--paper:#fbfaf8;--red:#c51f2b;--gold:#c51f2b;background:#fbfaf8!important;color:#171313!important}
+.pc-home .pc-footer-minimal{min-height:74px;padding:22px clamp(22px,5.3vw,82px);background:#171313;color:#fff}
+.pc-home .pc-footer-minimal .pc-wordmark{color:#fff}
+.pc-auth-error-message{margin:0 0 12px!important;padding:10px 12px!important;background:#fff0f0!important;border-left:2px solid #c51f2b;color:#9e1722!important;font-size:11px!important;line-height:1.55}
+.pc-auth-dialog button:focus-visible,.pwh-hero button:focus-visible,.pwh-hero a:focus-visible{outline:2px solid #c51f2b;outline-offset:4px}
+@media(max-width:650px){.pc-home .pc-footer-minimal{display:flex;flex-direction:row;justify-content:space-between;gap:12px}.pc-home .pc-footer-minimal .pc-wordmark{font-size:16px}}
