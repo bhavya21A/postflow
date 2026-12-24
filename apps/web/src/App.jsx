@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import ScrollReleaseHero from './components/ScrollReleaseHero.jsx';
+import CurtainReveal from './components/CurtainReveal.jsx';
+import RapidImageReveal from './components/RapidImageReveal.jsx';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -228,6 +230,7 @@ function Landing({ onEnter, busy, configError }) {
   }, []);
 
   return <main className="landing pc-home">
+    <CurtainReveal />
     <div className="pc-cloud-field" aria-hidden="true" />
     <div className="pc-grain" aria-hidden="true" />
     <nav className="pc-nav">
@@ -254,6 +257,7 @@ function Landing({ onEnter, busy, configError }) {
     </section>
 
     <section className="pc-waterfall" id="formats">
+      <RapidImageReveal />
       <div className="pc-waterfall-head"><span>02 — THE WATERFALL</span><span>ONE MASTER / MULTIPLE OUTPUTS</span></div>
       <div className="pc-waterfall-layout">
         <div className="pc-waterfall-copy">
