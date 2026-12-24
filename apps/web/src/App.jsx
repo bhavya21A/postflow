@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+gsap.registerPlugin(ScrollTrigger);
 import RibbonCanvas from './components/RibbonCanvas';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
@@ -47,6 +50,74 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const openSignIn = () => setSignInOpen(true);
+
+  useEffect(() => {
+    const root = document.querySelector('.pc-emerald-home');
+    if (!root) return;
+    const motion = gsap.matchMedia();
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      const context = gsap.context(() => {
+        gsap.fromTo('.pc-emerald-copy',
+          { autoAlpha: 0, y: 28 },
+          { autoAlpha: 1, y: 0, duration: 1.05, ease: 'power3.out', delay: 0.12 }
+        );
+        gsap.fromTo('.pc-emerald-hero-visual',
+          { autoAlpha: 0, y: 24, scale: 0.96 },
+          { autoAlpha: 1, y: 0, scale: 1, duration: 1.35, ease: 'power3.out', delay: 0.28 }
+        );
+        gsap.to('.pc-emerald-hero-visual', {
+          y: -72,
+          scale: 0.91,
+          autoAlpha: 0.38,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.pc-emerald-hero',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1
+          }
+        });
+        gsap.from('.pc-emerald-section-heading', {
+          y: 34,
+          autoAlpha: 0,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.pc-emerald-how',
+            start: 'top 78%',
+            once: true
+          }
+        });
+        gsap.from('.pc-emerald-steps article', {
+          y: 30,
+          autoAlpha: 0,
+          duration: 0.75,
+          stagger: 0.14,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.pc-emerald-steps',
+            start: 'top 82%',
+            once: true
+          }
+        });
+        gsap.from('.pc-emerald-bottom > *', {
+          y: 26,
+          autoAlpha: 0,
+          duration: 0.8,
+          stagger: 0.12,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.pc-emerald-bottom',
+            start: 'top 82%',
+            once: true
+          }
+        });
+      }, root);
+      return () => context.revert();
+    });
+    return () => motion.revert();
+  }, []);
+
   return <main className="pc-simple-home pc-emerald-home">
     <header className="pc-simple-nav pc-emerald-nav">
       <a className="pc-simple-brand pc-emerald-brand" href="/"><span className="pc-emerald-mark"><i/><i/><i/></span><span>PostCircuit</span></a>
@@ -57,15 +128,28 @@ function Landing({ onEnter, busy, configError, loading }) {
       <div className="pc-emerald-copy">
         <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
         <h1>Create once.<br/>Publish <em>everywhere.</em></h1>
-        <p>Prepare your video once. Publish it across YouTube, Instagram and Facebook - all from one workspace.</p>
+        <p>Prepare your video once. Publish it across YouTube, Instagram and Facebook — all from one workspace.</p>
         <div className="pc-emerald-actions"><button className="pc-emerald-primary" onClick={openSignIn}>Get started <ArrowRight size={16}/></button><a className="pc-emerald-secondary" href="#how-it-works">See how it works</a></div>
         <div className="pc-emerald-platforms"><span>YouTube</span><i/><span>Instagram</span><i/><span>Facebook</span></div>
-      </div><div className="pc-emerald-hero-visual"><div className="pc-ribbon-stage"><RibbonCanvas/></div><span className="pc-visual-orbit pc-visual-orbit-one"/><span className="pc-visual-orbit pc-visual-orbit-two"/><span className="pc-visual-caption">ONE VIDEO · EVERYWHERE</span></div>
+      </div>
+      <div className="pc-emerald-hero-visual">
+        <div className="pc-ribbon-stage"><RibbonCanvas/></div>
+        <span className="pc-visual-orbit pc-visual-orbit-one"/>
+        <span className="pc-visual-orbit pc-visual-orbit-two"/>
+        <span className="pc-visual-caption">ONE VIDEO · EVERYWHERE</span>
+      </div>
     </section>
-    <section className="pc-emerald-how" id="how-it-works"><div className="pc-emerald-section-heading"><span>THE WORKFLOW</span><h2>One upload.<br/><em>Three destinations.</em></h2></div><div className="pc-emerald-steps"><article><b>01</b><h3>Upload once</h3><p>Add your video and prepare its details in one place.</p></article><article><b>02</b><h3>Choose channels</h3><p>Set up YouTube, Instagram and Facebook for your post.</p></article><article><b>03</b><h3>Publish everywhere</h3><p>Send it out and follow each platform's publishing status.</p></article></div></section>
+    <section className="pc-emerald-how" id="how-it-works">
+      <div className="pc-emerald-section-heading"><span>THE WORKFLOW</span><h2>One upload.<br/><em>Three destinations.</em></h2></div>
+      <div className="pc-emerald-steps">
+        <article><b>01</b><h3>Upload once</h3><p>Add your video and prepare its details in one place.</p></article>
+        <article><b>02</b><h3>Choose channels</h3><p>Set up YouTube, Instagram and Facebook for your post.</p></article>
+        <article><b>03</b><h3>Publish everywhere</h3><p>Send it out and follow each platform's publishing status.</p></article>
+      </div>
+    </section>
     <section className="pc-emerald-bottom"><div><span>LESS SWITCHING. MORE CREATING.</span><h2>Your next post<br/>starts <em>here.</em></h2></div><button className="pc-emerald-primary" onClick={openSignIn}>Enter PostCircuit <ArrowRight size={16}/></button></section>
     <footer className="pc-simple-footer pc-emerald-footer"><span>POSTCIRCUIT</span><span>PREPARE. PUBLISH. KEEP MOVING.</span><span>© 2026</span></footer>
-    {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">x</button><span className="pc-simple-dialog-label pc-emerald-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting...' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
+    {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button><span className="pc-simple-dialog-label pc-emerald-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting...' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
     {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
   </main>;
 }
