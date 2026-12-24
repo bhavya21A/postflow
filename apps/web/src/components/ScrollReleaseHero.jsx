@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import './KineticEditorialHero.css';
-import RapidImageReveal from './RapidImageReveal.jsx';
 
 function ParticleWaterfall({ progressRef }) {
   const canvasRef = useRef(null);
@@ -252,7 +251,6 @@ export default function ScrollReleaseHero({ onEnter, busy }) {
 
   return (
     <section className="pwh-hero" id="top" ref={sectionRef}>
-      <RapidImageReveal />
       <div className="pwh-grain" aria-hidden="true" />
       <div className="pwh-topline">
         <span>THE RELEASE, REIMAGINED</span>
