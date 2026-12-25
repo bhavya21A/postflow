@@ -134,7 +134,7 @@ function Landing({ onEnter, busy, configError, loading }) {
 
     <section className="pc-editorial-workflow" id="workflow">
       <div className="pc-editorial-section-heading">
-        <h2>From finished edit<br/>to published post.</h2>
+        <h2><span className="pc-type-bold">From finished</span> <span className="pc-type-italic">edit</span><br/><span className="pc-type-bold-italic">to published post.</span></h2>
         <p>Keep the work after the edit in one place. Upload your video, prepare each destination and review everything before it goes live.</p>
       </div>
       <div className="pc-editorial-workflow-rows">
@@ -146,7 +146,7 @@ function Landing({ onEnter, busy, configError, loading }) {
 
     <section className="pc-editorial-features" id="features">
       <div className="pc-editorial-feature-intro">
-        <h2>Less admin<br/>between you<br/>and the upload.</h2>
+        <h2><span className="pc-type-bold">Less admin</span><br/><span className="pc-type-italic">between you</span><br/><span className="pc-type-bold-italic">and the upload.</span></h2>
         <p>PostCircuit brings the repeated publishing tasks together, so you can spend less time preparing the same video for different platforms.</p>
         <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace</button>
       </div>
@@ -160,7 +160,7 @@ function Landing({ onEnter, busy, configError, loading }) {
 
     <section className="pc-editorial-channels" id="channels">
       <div className="pc-editorial-channel-heading">
-        <h2>One workflow.<br/>Three destinations.</h2>
+        <h2><span className="pc-type-bold">One workflow.</span><br/><span className="pc-type-italic">Three</span> <span className="pc-type-bold-italic">destinations.</span></h2>
         <p>Prepare video content for the platforms your audience already uses.</p>
       </div>
       <div className="pc-editorial-channel-list">
@@ -171,7 +171,7 @@ function Landing({ onEnter, busy, configError, loading }) {
     </section>
 
     <section className="pc-editorial-close" id="publishing">
-      <h2>Your next video<br/>is ready for its audience.</h2>
+      <h2><span className="pc-type-bold">Your next video</span><br/><span className="pc-type-italic">is ready for its</span> <span className="pc-type-bold-italic">audience.</span></h2>
       <p>Bring your next upload into PostCircuit and take it from file to published post.</p>
       <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'}</button>
       <footer className="pc-editorial-footer"><a href="/" className="pc-obsidian-brand"><span>POSTCIRCUIT</span></a><span>Make once. Publish across your channels.</span><span>© 2026 PostCircuit</span></footer>
