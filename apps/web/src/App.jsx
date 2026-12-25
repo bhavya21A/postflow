@@ -59,89 +59,74 @@ function Landing({ onEnter, busy, configError, loading }) {
   const openSignIn = () => setSignInOpen(true);
 
   useEffect(() => {
-    const root = document.querySelector('.pc-editorial-home');
+    const root = document.querySelector('.pc-minimal-home');
     if (!root) return;
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
       const context = gsap.context(() => {
-        gsap.from('.pc-editorial-hero-copy > *', { y: 34, autoAlpha: 0, duration: 1, stagger: 0.11, ease: 'power3.out' });
-        gsap.from('.pc-flow-line', { scaleX: 0, transformOrigin: 'left center', duration: 1.3, stagger: 0.16, ease: 'power3.inOut', scrollTrigger: { trigger: '.pc-editorial-process', start: 'top 72%', once: true } });
-        gsap.from('.pc-process-row', { y: 26, autoAlpha: 0, duration: .8, stagger: .13, ease: 'power3.out', scrollTrigger: { trigger: '.pc-editorial-process', start: 'top 72%', once: true } });
-        gsap.from('.pc-editorial-outro > *', { y: 25, autoAlpha: 0, duration: .8, stagger: .12, ease: 'power3.out', scrollTrigger: { trigger: '.pc-editorial-outro', start: 'top 78%', once: true } });
+        gsap.from('.pc-minimal-hero-copy > *', { y: 25, autoAlpha: 0, duration: .9, stagger: .12, ease: 'power3.out' });
+        gsap.from('.pc-minimal-channel-title', { y: 25, autoAlpha: 0, duration: .8, scrollTrigger: { trigger: '.pc-minimal-channels', start: 'top 78%', once: true } });
       }, root);
       return () => context.revert();
     });
     return () => motion.revert();
   }, []);
 
-  return <main className="pc-editorial-home">
-    <header className="pc-editorial-nav">
-      <a className="pc-editorial-brand" href="/"><span className="pc-editorial-mark"><i/><i/><i/></span><span>postcircuit</span></a>
-      <nav><a href="#workflow">The workflow</a><a href="#channels">Channels</a></nav>
-      <button className="pc-editorial-login" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'} <ArrowUpRightIcon/></button>
+  const channelItems = [
+    { name: 'Instagram', icon: Instagram, className: 'instagram' },
+    { name: 'Facebook', icon: Facebook, className: 'facebook' },
+    { name: 'YouTube', icon: Youtube, className: 'youtube' },
+  ];
+
+  return <main className="pc-minimal-home">
+    <header className="pc-minimal-nav">
+      <a className="pc-minimal-brand" href="/"><span className="pc-minimal-mark"><i/><i/><i/></span>postcircuit</a>
+      <a className="pc-minimal-nav-link" href="#channels">Channels</a>
+      <button className="pc-minimal-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
 
-    <section className="pc-editorial-hero">
-      <BendBackground/>
-      <div className="pc-editorial-grain" aria-hidden="true"/>
-      <div className="pc-editorial-hero-copy">
-        <div className="pc-editorial-kicker"><span/> THE VIDEO PUBLISHING WORKSPACE</div>
-        <h1>Make once.<br/><em>Move</em> everywhere<span className="pc-editorial-period">.</span></h1>
-        <p className="pc-editorial-lede">One video. Every channel. No repetitive uploads, no bouncing between tabs. Just make your content and let it travel.</p>
-        <div className="pc-editorial-cta">
-          <button onClick={openSignIn}>Start publishing <ArrowRight size={17}/></button>
-          <a href="#workflow">See how it moves <span>↓</span></a>
+    <section className="pc-minimal-hero">
+      <div className="pc-minimal-glow pc-minimal-glow-one"/>
+      <div className="pc-minimal-glow pc-minimal-glow-two"/>
+      <div className="pc-minimal-ribbon" aria-hidden="true"><i/><i/><i/><i/></div>
+      <div className="pc-minimal-hero-copy">
+        <span className="pc-minimal-eyebrow"><i/> VIDEO PUBLISHING, SIMPLIFIED</span>
+        <h1>One video.<br/>Everywhere<span>.</span></h1>
+        <p>Make your content once. PostCircuit gets it ready for the channels where your audience is.</p>
+        <div className="pc-minimal-cta">
+          <button onClick={openSignIn}>Get started <ArrowRight size={17}/></button>
+          <span>No complicated setup. Just create and publish.</span>
         </div>
-        <div className="pc-editorial-proof"><span>BUILT FOR THE WAY YOU CREATE</span><i/> YOUTUBE <i/> INSTAGRAM <i/> FACEBOOK</div>
+        <div className="pc-word-carousel" aria-label="Upload. Prepare. Publish. Repeat.">
+          <span className="pc-word-label">YOUR FLOW</span>
+          <div className="pc-word-window"><div className="pc-word-track"><b>Upload.</b><b>Prepare.</b><b>Publish.</b><b>Repeat.</b><b>Upload.</b></div></div>
+        </div>
       </div>
-      <div className="pc-editorial-flow-art" aria-hidden="true">
-        <div className="pc-flow-orb pc-flow-orb-a"/><div className="pc-flow-orb pc-flow-orb-b"/>
-        <svg viewBox="0 0 1100 480" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <linearGradient id="pc-flow-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a8ffd0" stopOpacity="0"/><stop offset=".38" stopColor="#8bffbd"/><stop offset=".72" stopColor="#20c879"/><stop offset="1" stopColor="#a8ffd0" stopOpacity="0"/></linearGradient>
-            <filter id="pc-flow-glow"><feGaussianBlur stdDeviation="8"/></filter>
-          </defs>
-          <path className="pc-flow-glow" d="M-40 310 C160 30 300 40 450 230 S760 470 1140 80" />
-          <path className="pc-flow-path pc-flow-path-one" d="M-40 310 C160 30 300 40 450 230 S760 470 1140 80"/>
-          <path className="pc-flow-path pc-flow-path-two" d="M-40 365 C160 85 300 95 450 285 S760 525 1140 135"/>
-          <path className="pc-flow-path pc-flow-path-three" d="M-40 255 C160 -25 300 -15 450 175 S760 415 1140 25"/>
-        </svg>
-        <div className="pc-flow-caption"><span>01 — CREATE</span><span>02 — DISTRIBUTE</span><span>03 — KEEP MOVING</span></div>
+      <div className="pc-minimal-hero-foot"><span>ONE WORKSPACE</span><i/><span>THREE CHANNELS</span><i/><span>LESS BUSYWORK</span></div>
+    </section>
+
+    <section className="pc-minimal-channels" id="channels">
+      <div className="pc-minimal-channel-title">
+        <span className="pc-minimal-eyebrow"><i/> MADE TO MOVE WITH YOU</span>
+        <h2>Your content.<br/><em>All your channels.</em></h2>
+        <p>One simple publishing flow for the platforms you already use.</p>
       </div>
-      <a className="pc-editorial-scroll" href="#workflow"><span>SCROLL TO EXPLORE</span><i/></a>
-    </section>
-
-    <section className="pc-editorial-statement" id="workflow">
-      <div className="pc-editorial-section-tag">01 / A BETTER ROUTINE</div>
-      <div className="pc-editorial-statement-copy"><h2>Your best work<br/>shouldn't get stuck<br/><em>in the upload.</em></h2><p>PostCircuit takes the busywork out of getting a video from your desktop to the places your audience already watches. Prepare it once, shape each destination, publish.</p></div>
-      <div className="pc-editorial-rule"><span>LESS ADMIN</span><i/><span>MORE CREATION</span></div>
-    </section>
-
-    <section className="pc-editorial-process">
-      <div className="pc-editorial-section-tag">02 / THE WORKFLOW</div>
-      <div className="pc-editorial-process-head"><h2>Three steps.<br/><em>One clean flow.</em></h2><p>Everything you need to get a video out into the world, without the busywork in between.</p></div>
-      <div className="pc-process-list">
-        <article className="pc-process-row"><span className="pc-process-num">01</span><div><h3>Bring your video.</h3><p>Upload once. Keep your media in one organised library, ready whenever you are.</p></div><span className="pc-process-word">SOURCE</span><i className="pc-flow-line"/></article>
-        <article className="pc-process-row"><span className="pc-process-num">02</span><div><h3>Make it yours.</h3><p>Write your details, tailor captions and choose where this version belongs.</p></div><span className="pc-process-word">PREPARE</span><i className="pc-flow-line"/></article>
-        <article className="pc-process-row"><span className="pc-process-num">03</span><div><h3>Send it everywhere.</h3><p>Publish to your connected channels and follow the progress from one place.</p></div><span className="pc-process-word">PUBLISH</span><i className="pc-flow-line"/></article>
+      <div className="pc-channel-marquee" aria-label="Supported channels">
+        <div className="pc-channel-marquee-track">
+          {[...channelItems, ...channelItems, ...channelItems, ...channelItems].map((item, index) => {
+            const ChannelIcon = item.icon;
+            return <div className="pc-channel-logo" key={item.name + index}><ChannelIcon className={item.className} strokeWidth={1.8}/><span>{item.name}</span></div>;
+          })}
+        </div>
       </div>
+      <div className="pc-minimal-feature-line"><span>UPLOAD ONCE</span><i/><span>TAILOR YOUR POST</span><i/><span>PUBLISH EVERYWHERE</span></div>
     </section>
 
-    <section className="pc-editorial-channels" id="channels">
-      <div className="pc-editorial-section-tag">03 / YOUR CHANNELS</div>
-      <div className="pc-channel-heading"><h2>One workspace.<br/><em>Your whole audience.</em></h2><p>One publishing flow for the platforms you already use.</p></div>
-      <div className="pc-channel-words"><span>YouTube</span><span>Instagram</span><span>Facebook</span></div>
-      <div className="pc-channel-orbit" aria-hidden="true"><i/><i/><i/><b/></div>
-    </section>
-
-    <section className="pc-editorial-outro">
-      <div className="pc-editorial-section-tag">04 / YOUR NEXT MOVE</div>
-      <h2>Make something<br/><em>worth sharing.</em></h2>
-      <button onClick={openSignIn}>Enter PostCircuit <ArrowRight size={17}/></button>
-      <span>PREPARE. PUBLISH. KEEP MOVING.</span>
-    </section>
-
-    <footer className="pc-editorial-footer"><a className="pc-editorial-brand" href="/"><span className="pc-editorial-mark"><i/><i/><i/></span><span>postcircuit</span></a><span>VIDEO PUBLISHING, IN MOTION.</span><span>© 2026 POSTCIRCUIT</span></footer>
+    <footer className="pc-minimal-footer">
+      <a className="pc-minimal-brand" href="/"><span className="pc-minimal-mark"><i/><i/><i/></span>postcircuit</a>
+      <span>Make once. Move everywhere.</span>
+      <span>© 2026 PostCircuit</span>
+    </footer>
 
     {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button><span className="pc-simple-dialog-label pc-emerald-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting…' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
     {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
