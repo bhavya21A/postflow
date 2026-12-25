@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import CLOUDS from 'vanta/dist/vanta.clouds.min';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
@@ -47,141 +49,47 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
 }
 
 
-function GoldenParticleArch() {
-  const canvasRef = useRef(null);
-  const pointerRef = useRef({ x: 0.5, y: 0.5, active: false });
+function VantaCloudBackground() {
+  const hostRef = useRef(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const host = canvas?.parentElement;
-    const ctx = canvas?.getContext('2d', { alpha: true });
-    if (!canvas || !host || !ctx) return undefined;
+    if (!hostRef.current) return undefined;
+    let effect;
+    let active = true;
 
-    let frame = 0;
-    let width = 0;
-    let height = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let particles = [];
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const random = (min, max) => min + Math.random() * (max - min);
-
-    const createParticles = () => {
-      const count = Math.min(1650, Math.max(760, Math.floor(width * height / 390)));
-      particles = Array.from({ length: count }, (_, index) => {
-        const t = Math.random();
-        const layer = Math.floor(Math.random() * 4);
-        const spread = layer === 0 ? random(-.035, .035) : layer === 1 ? random(-.085, .085) : layer === 2 ? random(-.15, .15) : random(-.23, .23);
-        const arch = .78 - .52 * Math.pow(Math.sin(Math.PI * t), .78);
-        return {
-          t,
-          x: .06 + t * .88,
-          y: arch + spread,
-          size: layer === 0 ? random(1.35, 2.8) : layer === 1 ? random(.9, 2.1) : random(.65, 1.65),
-          alpha: layer === 0 ? random(.55, .98) : random(.16, .62),
-          phase: random(0, Math.PI * 2),
-          speed: random(.45, 1.5),
-          drift: random(.001, .009),
-          gold: Math.random() > .16,
-          layer
-        };
-      });
-    };
-
-    const resize = () => {
-      const rect = host.getBoundingClientRect();
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      canvas.style.width = width + 'px';
-      canvas.style.height = height + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      createParticles();
-    };
-
-    const draw = (time) => {
-      ctx.clearRect(0, 0, width, height);
-      const seconds = time * .001;
-      const pointer = pointerRef.current;
-      const px = pointer.x * width;
-      const py = pointer.y * height;
-
-      // A soft, low-contrast halo gives the particle field depth without becoming a solid object.
-      const halo = ctx.createRadialGradient(width * .5, height * .48, 8, width * .5, height * .48, width * .52);
-      halo.addColorStop(0, 'rgba(190,132,48,.095)');
-      halo.addColorStop(.52, 'rgba(137,91,31,.035)');
-      halo.addColorStop(1, 'rgba(137,91,31,0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, width, height);
-
-      particles.forEach((p) => {
-        const shimmer = .58 + .42 * Math.sin(seconds * p.speed + p.phase);
-        const float = reducedMotion ? 0 : Math.sin(seconds * .34 + p.phase) * p.drift;
-        let x = (p.x + float) * width;
-        let y = (p.y + (reducedMotion ? 0 : Math.sin(seconds * .42 + p.phase) * .006)) * height;
-
-        if (pointer.active && !reducedMotion) {
-          const dx = x - px;
-          const dy = y - py;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-          const influence = Math.max(0, 1 - distance / 145);
-          if (influence > 0) {
-            x += (dx / (distance || 1)) * influence * 15;
-            y += (dy / (distance || 1)) * influence * 15;
-          }
-        }
-
-        const alpha = Math.min(1, p.alpha * shimmer);
-        ctx.beginPath();
-        ctx.fillStyle = p.gold
-          ? `rgba(255, ${Math.round(190 + shimmer * 42)}, ${Math.round(95 + shimmer * 45)}, ${alpha})`
-          : `rgba(255, 239, 197, ${alpha * .82})`;
-        ctx.shadowColor = p.gold ? 'rgba(255,190,92,.72)' : 'rgba(255,239,197,.5)';
-        ctx.shadowBlur = p.size > 1.25 ? 10 : 4;
-        ctx.arc(x, y, p.size * (.72 + shimmer * .34), 0, Math.PI * 2);
-        ctx.fill();
-
-        if (p.size > 1.45 && shimmer > .88) {
-          ctx.strokeStyle = `rgba(255,224,163,${alpha * .38})`;
-          ctx.lineWidth = .55;
-          ctx.beginPath();
-          ctx.moveTo(x - 4, y);
-          ctx.lineTo(x + 4, y);
-          ctx.moveTo(x, y - 4);
-          ctx.lineTo(x, y + 4);
-          ctx.stroke();
-        }
-      });
-      ctx.shadowBlur = 0;
-      if (!reducedMotion) frame = window.requestAnimationFrame(draw);
-    };
-
-    const onMove = (event) => {
-      const rect = host.getBoundingClientRect();
-      pointerRef.current = {
-        x: (event.clientX - rect.left) / rect.width,
-        y: (event.clientY - rect.top) / rect.height,
-        active: true
-      };
-    };
-    const onLeave = () => { pointerRef.current.active = false; };
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
-    host.addEventListener('pointermove', onMove, { passive: true });
-    host.addEventListener('pointerleave', onLeave);
-    resize();
-    frame = window.requestAnimationFrame(draw);
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+      try {
+        effect = CLOUDS({
+          el: hostRef.current,
+          THREE,
+          mouseControls: false,
+          touchControls: false,
+          gyroControls: false,
+          minHeight: 240,
+          minWidth: 240,
+          backgroundColor: 0x080d0a,
+          skyColor: 0x080d0a,
+          cloudColor: 0x173d2b,
+          cloudShadowColor: 0x050a07,
+          sunColor: 0x6a9877,
+          sunGlareColor: 0x719b7b,
+          sunlightColor: 0x557d62,
+          speed: 0.42,
+          zoom: 0.78
+        });
+      } catch (error) {
+        console.warn('Vanta cloud background could not start.', error);
+      }
+    }
 
     return () => {
-      window.cancelAnimationFrame(frame);
-      observer.disconnect();
-      host.removeEventListener('pointermove', onMove);
-      host.removeEventListener('pointerleave', onLeave);
+      active = false;
+      if (effect) effect.destroy();
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="pc-golden-particle-canvas" aria-hidden="true" />;
+  return <div ref={hostRef} className="pc-vanta-cloud-background" aria-hidden="true" />;
 }
 
 function Landing({ onEnter, busy, configError, loading }) {
@@ -261,18 +169,14 @@ function Landing({ onEnter, busy, configError, loading }) {
       <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
       <button className="pc-simple-signin pc-emerald-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting...' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
-    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero">
+    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-vanta-hero">
+      <VantaCloudBackground/>
       <div className="pc-emerald-copy pc-golden-centered-copy">
         <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
         <h1>Create once.<br/>Publish <em>everywhere.</em></h1>
         <p>Prepare your video once. Publish it across YouTube, Instagram and Facebook — all from one workspace.</p>
         <div className="pc-emerald-actions"><button className="pc-emerald-primary" onClick={openSignIn}>Get started <ArrowRight size={16}/></button><a className="pc-emerald-secondary" href="#how-it-works">See how it works</a></div>
         <div className="pc-emerald-platforms"><span>YouTube</span><i/><span>Instagram</span><i/><span>Facebook</span></div>
-      </div>
-      <div className="pc-emerald-hero-visual pc-golden-hero-visual pc-golden-centered-visual">
-        <div className="pc-golden-arch-glow" aria-hidden="true"/>
-        <GoldenParticleArch/>
-        <span className="pc-visual-caption">ONE VIDEO · EVERYWHERE</span>
       </div>
     </section>
     <section className="pc-emerald-how" id="how-it-works">
