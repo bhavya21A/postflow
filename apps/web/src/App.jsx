@@ -101,18 +101,18 @@ function Landing({ onEnter, busy, configError, loading }) {
       <header className="pc-obsidian-nav">
         <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
           <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
-            <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="#CFE4F7" strokeWidth="1.35"/>
-            <path d="m17 9.3 7.1 7.7-7.1 7.7-7.1-7.7L17 9.3Z" fill="#CFE4F7"/>
+            <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="currentColor" strokeWidth="1.35"/>
+            <path d="m17 9.3 7.1 7.7-7.1 7.7-7.1-7.7L17 9.3Z" fill="currentColor"/>
           </svg>
           <span>POSTCIRCUIT</span>
         </a>
         <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
-          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Channels <ChevronDown size={13}/></a>
-          <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>Workflow <ChevronDown size={13}/></a>
-          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Publishing <ChevronDown size={13}/></a>
+          <a href="#workflow-details" onClick={() => setMobileMenuOpen(false)}>How it works</a>
+          <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
+          <a href="#channel-destinations" onClick={() => setMobileMenuOpen(false)}>Channels</a>
         </nav>
         <div className="pc-obsidian-nav-actions">
-          <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'}</button>
+          <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'} <ArrowUpRightIcon/></button>
           <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
         </div>
       </header>
@@ -132,7 +132,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
     </section>
 
-    <section className="pc-editorial-workflow" id="workflow">
+    <section className="pc-editorial-workflow" id="workflow-details">
       <div className="pc-editorial-section-heading">
         <h2><span className="pc-type-bold">From finished</span> <span className="pc-type-italic">edit</span><br/><span className="pc-type-bold-italic">to published post.</span></h2>
         <p>Keep the work after the edit in one place. Upload your video, prepare each destination and review everything before it goes live.</p>
@@ -158,7 +158,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
     </section>
 
-    <section className="pc-editorial-channels" id="channels">
+    <section className="pc-editorial-channels" id="channel-destinations">
       <div className="pc-editorial-channel-heading">
         <h2><span className="pc-type-bold">One workflow.</span><br/><span className="pc-type-italic">Three</span> <span className="pc-type-bold-italic">destinations.</span></h2>
         <p>Prepare video content for the platforms your audience already uses.</p>
@@ -174,8 +174,46 @@ function Landing({ onEnter, busy, configError, loading }) {
       <h2><span className="pc-type-bold">Your next video</span><br/><span className="pc-type-italic">is ready for its</span> <span className="pc-type-bold-italic">audience.</span></h2>
       <p>Bring your next upload into PostCircuit and take it from file to published post.</p>
       <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'}</button>
-      <footer className="pc-editorial-footer"><a href="/" className="pc-obsidian-brand"><span>POSTCIRCUIT</span></a><span>Make once. Publish across your channels.</span><span>© 2026 PostCircuit</span></footer>
+      
     </section>
+
+    <footer className="pc-site-footer">
+      <div className="pc-site-footer-main">
+        <div className="pc-site-footer-brand">
+          <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
+            <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
+              <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="currentColor" strokeWidth="1.35"/>
+              <path d="m17 9.3 7.1 7.7-7.1 7.7-7.1-7.7L17 9.3Z" fill="currentColor"/>
+            </svg>
+            <span>POSTCIRCUIT</span>
+          </a>
+          <p>One place to prepare, manage and publish video content across your channels.</p>
+          <span className="pc-site-footer-credit">A CREOVIS product</span>
+        </div>
+        <div className="pc-site-footer-column">
+          <h3>Explore</h3>
+          <a href="#workflow-details">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#channel-destinations">Channels</a>
+        </div>
+        <div className="pc-site-footer-column">
+          <h3>Publish to</h3>
+          <a href="#channel-destinations">Instagram Reels</a>
+          <a href="#channel-destinations">YouTube</a>
+          <a href="#channel-destinations">Facebook Page Reels</a>
+        </div>
+        <div className="pc-site-footer-column pc-site-footer-account">
+          <h3>Your workspace</h3>
+          <p>Ready to get your next video out there?</p>
+          <button onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in to PostCircuit'} <ArrowUpRightIcon/></button>
+        </div>
+      </div>
+      <div className="pc-site-footer-bottom">
+        <span>© 2026 PostCircuit</span>
+        <span>Make once. Publish across your channels.</span>
+        <a href="#publishing">Back to top ↑</a>
+      </div>
+    </footer>
 
     {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button><span className="pc-simple-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting…' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
     {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
