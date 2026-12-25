@@ -4012,3 +4012,46 @@ html:has(.pc-obsidian-landing) {
 .pc-obsidian-nav:before{
   background:linear-gradient(110deg,rgba(255,255,255,.035),transparent 42%,rgba(255,255,255,.012));
 }
+
+
+/* Curved typographic ribbons between landing-page sections */
+.pc-curved-ribbon{
+  position:relative;
+  z-index:1;
+  width:100%;
+  height:clamp(92px,12vw,154px);
+  margin:0;
+  overflow:hidden;
+  background:transparent;
+  pointer-events:none;
+}
+.pc-curved-ribbon svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+}
+.pc-curved-ribbon-band{
+  fill:none;
+  stroke:#c6f36a;
+  stroke-width:48;
+  stroke-linecap:round;
+}
+.pc-curved-ribbon-type{
+  fill:#101710;
+  font-family:'Satoshi',sans-serif;
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:2.6px;
+  text-transform:uppercase;
+}
+@media(max-width:760px){
+  .pc-curved-ribbon{height:82px}
+  .pc-curved-ribbon-band{stroke-width:39}
+  .pc-curved-ribbon-type{font-size:17px;letter-spacing:1.8px}
+}
+@media(max-width:420px){
+  .pc-curved-ribbon{height:68px}
+  .pc-curved-ribbon-band{stroke-width:34}
+  .pc-curved-ribbon-type{font-size:15px;letter-spacing:1.3px}
+}
