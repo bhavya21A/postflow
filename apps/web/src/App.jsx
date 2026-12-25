@@ -137,9 +137,9 @@ function Landing({ onEnter, busy, configError, loading }) {
         <p>The work does not end when the edit is exported. PostCircuit brings the steps after the edit into one place, so publishing feels like part of creating — not another project.</p>
       </div>
       <div className="pc-workflow-rail">
-        <article><span className="pc-step-index">01</span><div className="pc-step-glyph"><UploadCloud size={25}/></div><h3>Upload once</h3><p>Start with the video you have already made. Keep your source in one workspace.</p></article>
+        <article><span className="pc-step-index">01</span><div className="pc-step-glyph"><CloudUpload size={25}/></div><h3>Upload once</h3><p>Start with the video you have already made. Keep your source in one workspace.</p></article>
         <article><span className="pc-step-index">02</span><div className="pc-step-glyph"><SlidersHorizontal size={25}/></div><h3>Prepare each post</h3><p>Set the details and destination for each channel before anything goes live.</p></article>
-        <article><span className="pc-step-index">03</span><div className="pc-step-glyph"><Send size={25}/></div><h3>Publish with intent</h3><p>Choose where to publish, review the setup, and send your content out.</p></article>
+        <article><span className="pc-step-index">03</span><div className="pc-step-glyph"><ArrowRight size={25}/></div><h3>Publish with intent</h3><p>Choose where to publish, review the setup, and send your content out.</p></article>
       </div>
     </section>
 
