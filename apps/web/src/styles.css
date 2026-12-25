@@ -2886,3 +2886,156 @@ html.lenis.lenis-stopped{overflow:hidden}
 @media (prefers-reduced-motion:reduce) {
   .pc-minimal-hero:before { animation: none; }
 }
+
+
+/* Hero centerpiece: liquid red glass with orbiting channel bubbles */
+.pc-minimal-hero-copy { width: min(690px, 58%); }
+.pc-orbit-visual {
+  position: absolute;
+  z-index: 2;
+  width: min(47vw, 590px);
+  aspect-ratio: 1;
+  right: clamp(12px, 5vw, 82px);
+  top: 50%;
+  transform: translateY(-49%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  isolation: isolate;
+}
+.pc-orbit-halo {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(1px);
+}
+.pc-orbit-halo-one {
+  width: 74%; height: 74%;
+  background: radial-gradient(circle, rgba(255,37,51,.16), rgba(255,40,55,.055) 42%, transparent 70%);
+  filter: blur(22px);
+  animation: pc-halo-pulse 5.5s ease-in-out infinite alternate;
+}
+.pc-orbit-halo-two {
+  width: 48%; height: 48%;
+  background: radial-gradient(circle, rgba(255,80,91,.15), transparent 68%);
+  filter: blur(28px);
+  animation: pc-halo-pulse 7s ease-in-out infinite alternate-reverse;
+}
+@keyframes pc-halo-pulse { to { transform: scale(1.18); opacity: .65; } }
+.pc-orbit-ring {
+  position: absolute;
+  border: 1px solid rgba(255,224,225,.12);
+  border-radius: 50%;
+  box-shadow: 0 0 30px rgba(255,30,47,.035), inset 0 0 25px rgba(255,255,255,.018);
+}
+.pc-orbit-ring-one { width: 76%; height: 76%; transform: rotate(-24deg) scaleY(.78); }
+.pc-orbit-ring-two { width: 96%; height: 48%; transform: rotate(33deg); border-color: rgba(255,221,222,.09); }
+.pc-orbit-core {
+  position: relative;
+  z-index: 3;
+  width: 34%; aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 31% 27% 33% 28%;
+  transform: rotate(-8deg);
+  border: 1px solid rgba(255,238,239,.62);
+  background:
+    radial-gradient(ellipse at 28% 17%, rgba(255,255,255,.92), transparent 21%),
+    radial-gradient(ellipse at 72% 83%, rgba(255,20,39,.94), transparent 48%),
+    linear-gradient(145deg, rgba(255,245,245,.82), rgba(255,68,78,.72) 35%, rgba(139,0,15,.94) 100%);
+  box-shadow:
+    0 28px 65px rgba(0,0,0,.38),
+    0 0 35px rgba(255,34,51,.34),
+    0 0 105px rgba(255,24,42,.19),
+    inset 0 2px 3px rgba(255,255,255,.82),
+    inset 0 -18px 35px rgba(83,0,10,.45),
+    inset 8px 0 22px rgba(255,255,255,.17);
+  animation: pc-core-float 6s ease-in-out infinite;
+}
+@keyframes pc-core-float { 0%,100% { translate: 0 0; rotate: -8deg; } 50% { translate: 0 -12px; rotate: -4deg; } }
+.pc-orbit-core:before {
+  content: ""; position: absolute; inset: 7%;
+  border-radius: inherit; border: 1px solid rgba(255,255,255,.27);
+  background: linear-gradient(130deg, rgba(255,255,255,.22), transparent 42%);
+}
+.pc-orbit-core:after {
+  content: ""; position: absolute; width: 140%; height: 32%;
+  left: -20%; top: 39%; transform: rotate(-28deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);
+  filter: blur(8px);
+}
+.pc-orbit-play {
+  position: relative; z-index: 4;
+  color: #fff8f8;
+  filter: drop-shadow(0 3px 9px rgba(91,0,8,.5));
+  transform: rotate(8deg);
+}
+.pc-liquid-wave {
+  position: absolute; z-index: 2; left: -12%; width: 124%; height: 42%;
+  border-radius: 44% 56% 0 0;
+  background: linear-gradient(135deg, rgba(255,105,111,.78), rgba(206,0,22,.82));
+  filter: blur(1px);
+  opacity: .72;
+}
+.pc-liquid-wave-one { bottom: -23%; transform: rotate(-15deg); }
+.pc-liquid-wave-two { bottom: -29%; left: 38%; width: 32%; height: 48%; border-radius: 45%; transform: rotate(20deg); opacity: .85; }
+.pc-liquid-drop {
+  position: absolute; z-index: 2; display: block;
+  background: linear-gradient(150deg, #ff9a9f, #e50920 68%, #8e0010);
+  border: 1px solid rgba(255,255,255,.38);
+  box-shadow: inset 1px 1px 3px rgba(255,255,255,.65), 0 5px 12px rgba(95,0,12,.25);
+}
+.pc-liquid-drop-one { width: 13%; height: 25%; right: 13%; bottom: -12%; border-radius: 40% 40% 55% 55%; }
+.pc-liquid-drop-two { width: 8%; height: 16%; left: 17%; bottom: -8%; border-radius: 50%; }
+.pc-orbit-core-shine {
+  position: absolute; z-index: 5; width: 48%; height: 13%; top: 12%; left: 11%;
+  border-radius: 50%; transform: rotate(-35deg);
+  background: rgba(255,255,255,.6); filter: blur(9px);
+}
+.pc-orbit-bubble {
+  position: absolute; z-index: 5;
+  width: clamp(58px, 6.2vw, 78px); aspect-ratio: 1;
+  display: grid; place-items: center;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255,255,255,.42), transparent 27%),
+    linear-gradient(145deg, rgba(255,255,255,.18), rgba(255,255,255,.045) 58%, rgba(255,255,255,.11));
+  box-shadow: 0 12px 35px rgba(0,0,0,.24), inset 0 2px 5px rgba(255,255,255,.23), inset 0 -8px 18px rgba(255,255,255,.035), 0 0 25px rgba(255,255,255,.055);
+  -webkit-backdrop-filter: blur(13px) saturate(155%);
+  backdrop-filter: blur(13px) saturate(155%);
+  animation: pc-bubble-float 5s ease-in-out infinite;
+}
+.pc-orbit-bubble:before {
+  content: ""; position: absolute; width: 17%; height: 7%;
+  top: 17%; left: 22%; border-radius: 50%;
+  background: rgba(255,255,255,.75); filter: blur(2px); transform: rotate(-35deg);
+}
+.pc-orbit-instagram { top: 13%; left: 19%; color: #ffd6e5; animation-delay: -1.4s; }
+.pc-orbit-facebook { right: 10%; top: 34%; color: #c7dcff; animation-delay: -3.2s; }
+.pc-orbit-youtube { left: 18%; bottom: 12%; color: #ffb8bd; animation-delay: -2.2s; }
+@keyframes pc-bubble-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -13px; } }
+.pc-orbit-caption {
+  position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  white-space: nowrap; color: rgba(229,242,231,.62);
+  font: 700 8px 'DM Sans',sans-serif; letter-spacing: 2px;
+}
+.pc-orbit-caption i { width: 3px; height: 3px; border-radius: 50%; background: #ff6874; box-shadow: 0 0 9px #ff3448; }
+@media (max-width: 900px) {
+  .pc-minimal-hero-copy { width: min(650px, 68%); }
+  .pc-orbit-visual { right: -7%; width: 48vw; opacity: .88; }
+}
+@media (max-width: 700px) {
+  .pc-minimal-hero { min-height: 1020px; padding-bottom: 390px; }
+  .pc-minimal-hero-copy { width: 100%; }
+  .pc-orbit-visual { width: min(88vw, 390px); right: 50%; top: auto; bottom: 68px; transform: translateX(50%); }
+  .pc-orbit-bubble { width: 64px; }
+  .pc-orbit-caption { bottom: 2%; }
+  .pc-minimal-hero-foot { bottom: 22px; z-index: 6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-orbit-core, .pc-orbit-bubble, .pc-orbit-halo { animation: none !important; }
+}
