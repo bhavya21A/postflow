@@ -65,7 +65,23 @@ function ThreadStrands() {
   ];
   return <div className="pc-thread-strands" aria-hidden="true">
     <svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid meet">
-      {strands.map((d, index) => <path key={index} className={`pc-thread-strand pc-thread-strand-${index + 1}`} d={d}/>)}
+      <defs>
+        <linearGradient id="pc-ribbon-lime" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#d9ff91"/>
+          <stop offset=".48" stopColor="#a8d96b"/>
+          <stop offset="1" stopColor="#789c4e"/>
+        </linearGradient>
+        <linearGradient id="pc-ribbon-ivory" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f2f0d7"/>
+          <stop offset=".52" stopColor="#d8dfb7"/>
+          <stop offset="1" stopColor="#a9bd8a"/>
+        </linearGradient>
+      </defs>
+      {strands.slice(0, 5).map((d, index) => <g key={index} className={`pc-ribbon-band pc-ribbon-band-${index + 1}`}>
+        <path className="pc-ribbon-shadow" d={d}/>
+        <path className="pc-ribbon-face" d={d}/>
+        <path className="pc-ribbon-highlight" d={d}/>
+      </g>)}
     </svg>
   </div>;
 }
