@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+// Shader Core — Bend
+// https://movin.design/shaders · free with attribution
+import { Shader, Grain, Tubes } from '@shader-core/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
@@ -46,6 +49,10 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
   </>;
 }
 
+
+function BendBackground() {
+  return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Tubes/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
+}
 
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
@@ -108,11 +115,13 @@ function Landing({ onEnter, busy, configError, loading }) {
       <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
       <button className="pc-simple-signin pc-emerald-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting...' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
-    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-arc-hero">
-      <div className="pc-emerald-arc-scene" aria-hidden="true">
-        <div className="pc-arc-upper"/><div className="pc-arc-lower"/><div className="pc-arc-contact"/>
-        <div className="pc-arc-reward pc-arc-reward-left"><span className="pc-arc-reward-avatar">P</span><span className="pc-arc-reward-meta">POST CIRCUIT <small>YOUTUBE · INSTAGRAM</small></span><b>Published</b><strong>One video.<br/>Three channels.</strong><i>↗</i></div>
-        <div className="pc-arc-reward pc-arc-reward-right"><span className="pc-arc-reward-avatar">✓</span><span className="pc-arc-reward-meta">PUBLISH STATUS <small>ALL DESTINATIONS</small></span><b>3 / 3 LIVE</b><strong>Ready for<br/>the next post.</strong><i>▦</i></div>
+    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-bend-hero">
+      <BendBackground/>
+      <div className="pc-bend-preview" aria-hidden="true">
+        <div className="pc-bend-video"><span className="pc-bend-play">▶</span><small>YOUR VIDEO</small><b>01:24</b></div>
+        <div className="pc-bend-platform pc-bend-yt">▶ <span>YouTube</span><b>Ready</b></div>
+        <div className="pc-bend-platform pc-bend-ig">◎ <span>Instagram</span><b>Ready</b></div>
+        <div className="pc-bend-platform pc-bend-fb">f <span>Facebook</span><b>Ready</b></div>
       </div>
       <div className="pc-emerald-copy pc-golden-centered-copy">
         <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
