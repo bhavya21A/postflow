@@ -4014,173 +4014,62 @@ html:has(.pc-obsidian-landing) {
 }
 
 
-/* Curved typographic ribbons between landing-page sections */
-.pc-curved-ribbon{
-  position:relative;
-  z-index:1;
-  width:100%;
-  height:clamp(92px,12vw,154px);
-  margin:0;
+
+
+/* Circular PostCircuit sticker with a rotating text circumference */
+.pc-editorial-features{position:relative}
+.pc-orbit-sticker{
+  position:absolute;
+  z-index:2;
+  top:clamp(34px,5vw,72px);
+  right:clamp(28px,8vw,122px);
+  width:clamp(154px,17vw,218px);
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+}
+.pc-orbit-sticker-image{
+  position:absolute;
+  width:61%;
+  aspect-ratio:1;
   overflow:hidden;
-  background:transparent;
-  pointer-events:none;
+  border:5px solid #f1f4e9;
+  border-radius:50%;
+  background:#1b2b1b;
+  box-shadow:0 8px 24px rgba(22,36,18,.18);
 }
-.pc-curved-ribbon svg{
-  display:block;
-  width:100%;
-  height:100%;
-  overflow:visible;
+.pc-orbit-sticker-image img{
+  display:block;width:100%;height:100%;object-fit:cover;
+  filter:saturate(.82) contrast(1.04);
 }
-.pc-curved-ribbon-band{
-  fill:none;
-  stroke:#c6f36a;
-  stroke-width:48;
-  stroke-linecap:round;
+.pc-orbit-sticker-ring{
+  position:absolute;inset:0;width:100%;height:100%;
+  overflow:visible;animation:pc-orbit-spin 22s linear infinite;
 }
-.pc-curved-ribbon-type{
-  fill:#101710;
-  font-family:'Satoshi',sans-serif;
-  font-size:19px;
-  font-weight:800;
-  letter-spacing:2.6px;
-  text-transform:uppercase;
+.pc-orbit-sticker-ring text{
+  fill:#24351f;font:800 11px 'Satoshi',sans-serif;
+  letter-spacing:2.05px;text-transform:uppercase;
 }
+.pc-orbit-sticker-center{
+  position:absolute;bottom:9%;right:9%;
+  display:grid;place-items:center;width:34px;height:34px;
+  border:2px solid #dfe9d7;border-radius:50%;
+  background:#c6f36a;color:#142010;
+  font:800 10px 'Satoshi',sans-serif;letter-spacing:-.04em;
+  box-shadow:0 3px 10px rgba(22,36,18,.18);
+}
+@keyframes pc-orbit-spin{to{transform:rotate(360deg)}}
 @media(max-width:760px){
-  .pc-curved-ribbon{height:82px}
-  .pc-curved-ribbon-band{stroke-width:39}
-  .pc-curved-ribbon-type{font-size:17px;letter-spacing:1.8px}
-}
-@media(max-width:420px){
-  .pc-curved-ribbon{height:68px}
-  .pc-curved-ribbon-band{stroke-width:34}
-  .pc-curved-ribbon-type{font-size:15px;letter-spacing:1.3px}
-}
-
-
-/* The ribbon is a corner accent inside the feature section, not a page divider */
-.pc-editorial-features{position:relative;isolation:isolate}
-.pc-curved-ribbon{
-  position:absolute;
-  z-index:0;
-  top:12px;
-  right:clamp(12px,2.5vw,38px);
-  width:clamp(190px,25vw,330px);
-  height:clamp(125px,16vw,190px);
-  margin:0;
-  overflow:visible;
-  background:transparent;
-  pointer-events:none;
-}
-.pc-curved-ribbon svg{display:block;width:100%;height:100%;overflow:visible}
-.pc-curved-ribbon-band{
-  fill:none;
-  stroke:#c6f36a;
-  stroke-width:27;
-  stroke-linecap:butt;
-}
-.pc-curved-ribbon-type{
-  fill:#101710;
-  font-family:'Satoshi',sans-serif;
-  font-size:10px;
-  font-weight:800;
-  letter-spacing:1.1px;
-  text-transform:uppercase;
-}
-.pc-editorial-feature-intro,.pc-editorial-feature-lines{position:relative;z-index:1}
-@media(max-width:760px){
-  .pc-curved-ribbon{
-    top:5px;
-    right:4px;
-    width:170px;
-    height:112px;
-    opacity:.92;
-  }
-  .pc-curved-ribbon-band{stroke-width:23}
-  .pc-curved-ribbon-type{font-size:8px;letter-spacing:.7px}
+  .pc-orbit-sticker{top:26px;right:20px;width:142px}
+  .pc-orbit-sticker-ring text{font-size:10px;letter-spacing:1.7px}
 }
 @media(max-width:520px){
-  .pc-curved-ribbon{width:138px;height:92px;top:8px;right:0}
-  .pc-curved-ribbon-band{stroke-width:19}
-  .pc-curved-ribbon-type{font-size:7px;letter-spacing:.4px}
-}
-
-
-/* Fine flowing thread strands — an SVG line motif, not a solid ribbon */
-.pc-thread-strands{
-  position:absolute;
-  z-index:0;
-  top:20px;
-  right:clamp(8px,2.8vw,42px);
-  width:clamp(190px,25vw,310px);
-  height:clamp(120px,17vw,205px);
-  overflow:visible;
-  pointer-events:none;
-  opacity:.72;
-}
-.pc-thread-strands svg{display:block;width:100%;height:100%;overflow:visible}
-.pc-thread-strand{
-  fill:none;
-  stroke:#6d8b58;
-  stroke-width:1.15;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  stroke-dasharray:190 18;
-  animation:pc-thread-flow 22s linear infinite;
-}
-.pc-thread-strand-2{stroke:#8ba876;animation-duration:25s;animation-delay:-4s}
-.pc-thread-strand-3{stroke:#536f43;animation-duration:28s;animation-delay:-8s}
-.pc-thread-strand-4{stroke:#9aaf83;animation-duration:24s;animation-delay:-12s}
-.pc-thread-strand-5{stroke:#6d8b58;animation-duration:30s;animation-delay:-16s}
-.pc-thread-strand-6{stroke:#8ba876;animation-duration:26s;animation-delay:-20s}
-@keyframes pc-thread-flow{
-  from{stroke-dashoffset:0}
-  to{stroke-dashoffset:-208}
-}
-@media(max-width:760px){
-  .pc-thread-strands{top:8px;right:4px;width:168px;height:112px;opacity:.58}
-  .pc-thread-strand{stroke-width:1}
-}
-@media(max-width:520px){
-  .pc-thread-strands{top:5px;right:-5px;width:132px;height:92px;opacity:.48}
-  .pc-thread-strand{stroke-width:.9}
+  .pc-orbit-sticker{top:18px;right:14px;width:112px}
+  .pc-orbit-sticker-image{border-width:3px}
+  .pc-orbit-sticker-ring text{font-size:9px;letter-spacing:1.2px}
+  .pc-orbit-sticker-center{width:26px;height:26px;font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){
-  .pc-thread-strand{animation:none;stroke-dasharray:none}
+  .pc-orbit-sticker-ring{animation:none}
 }
-
-
-
-/* Wide, flowing ribbon bands — layered like flexible satin strips */
-.pc-thread-strands{
-  position:absolute;z-index:0;top:18px;right:clamp(8px,2.8vw,42px);
-  width:clamp(250px,34vw,440px);height:clamp(150px,23vw,265px);
-  overflow:visible;pointer-events:none;opacity:.96;
-}
-.pc-thread-strands svg{display:block;width:100%;height:100%;overflow:visible}
-.pc-ribbon-band{transform-box:fill-box;transform-origin:center;animation:pc-ribbon-drift 9s ease-in-out infinite}
-.pc-ribbon-band-2{animation-delay:-1.3s}
-.pc-ribbon-band-3{animation-delay:-2.6s}
-.pc-ribbon-band-4{animation-delay:-3.9s}
-.pc-ribbon-band-5{animation-delay:-5.2s}
-.pc-ribbon-shadow{fill:none;stroke:rgba(30,49,23,.22);stroke-width:19;stroke-linecap:round;stroke-linejoin:round;transform:translateY(3px)}
-.pc-ribbon-face{fill:none;stroke:url(#pc-ribbon-lime);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
-.pc-ribbon-band-2 .pc-ribbon-face,.pc-ribbon-band-4 .pc-ribbon-face{stroke:url(#pc-ribbon-ivory);stroke-width:12}
-.pc-ribbon-band-3 .pc-ribbon-face{stroke:#8eb85e;stroke-width:17}
-.pc-ribbon-highlight{fill:none;stroke:rgba(255,255,255,.58);stroke-width:1.35;stroke-linecap:round;stroke-dasharray:34 520;stroke-dashoffset:0}
-@keyframes pc-ribbon-drift{
-  0%,100%{translate:0 0}
-  50%{translate:0 -5px}
-}
-@media(max-width:760px){
-  .pc-thread-strands{top:10px;right:0;width:220px;height:150px;opacity:.82}
-  .pc-ribbon-face{stroke-width:12}
-  .pc-ribbon-band-2 .pc-ribbon-face,.pc-ribbon-band-4 .pc-ribbon-face{stroke-width:10}
-  .pc-ribbon-band-3 .pc-ribbon-face{stroke-width:14}
-}
-@media(max-width:520px){
-  .pc-thread-strands{top:2px;right:-9px;width:174px;height:124px;opacity:.7}
-  .pc-ribbon-face{stroke-width:10}
-  .pc-ribbon-band-2 .pc-ribbon-face,.pc-ribbon-band-4 .pc-ribbon-face{stroke-width:8}
-  .pc-ribbon-band-3 .pc-ribbon-face{stroke-width:11}
-}
-@media(prefers-reduced-motion:reduce){.pc-ribbon-band{animation:none}}
