@@ -3602,7 +3602,7 @@ html:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing),body:has(.pc-obsid
 body:has(.pc-obsidian-landing){background:#04070C}
 .pc-obsidian-landing{height:100%;min-height:0;width:100%;overflow:hidden;background:#04070C;color:#fff;font-family:'Satoshi',sans-serif}
 .pc-obsidian-hero{position:relative;isolation:isolate;width:100%;height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column;background:#04070C}
-.pc-obsidian-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .pc-obsidian-overlay{position:absolute;inset:0;pointer-events:none}
 .pc-obsidian-overlay-flat{z-index:1;background:rgba(0,0,0,.38)}
 .pc-obsidian-overlay-gradient{z-index:2;background:radial-gradient(120% 80% at 50% 0%,rgba(4,7,12,.1) 0%,rgba(4,7,12,.55) 55%,rgba(4,7,12,.92) 100%)}
@@ -3636,7 +3636,7 @@ body:has(.pc-obsidian-landing){background:#04070C}
 @media(max-height:720px){.pc-obsidian-content{gap:clamp(10px,2.4vh,20px)}.pc-obsidian-content h1{font-size:clamp(30px,min(5.8vw,6.8vh),64px)}.pc-obsidian-nav{padding-top:clamp(12px,2vh,17px);padding-bottom:clamp(12px,2vh,17px)}.pc-obsidian-stats{padding-top:10px;padding-bottom:clamp(18px,4vh,28px)}}
 @media(max-height:559px){body:has(.pc-obsidian-landing){overflow-y:auto}.pc-obsidian-landing,.pc-obsidian-hero{min-height:560px;height:auto}.pc-obsidian-content{padding-top:26px;padding-bottom:26px}}
 @media(max-width:380px){.pc-obsidian-eyebrow{font-size:9px}.pc-obsidian-content h1{font-size:32px}.pc-obsidian-nav-cta{padding:9px 14px}.pc-obsidian-stats{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.pc-obsidian-video{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero-video{animation:none}}
 
 @media(max-height:559px){
   html:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing) #root{height:auto;min-height:100%;overflow-y:auto}
