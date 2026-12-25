@@ -54,6 +54,19 @@ function BendBackground() {
   return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Silk/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
 }
 
+function CurvedTextRibbon({ id, text }) {
+  const path = "M -30 104 C 180 18 365 12 555 82 S 895 164 1085 82 S 1325 18 1470 86";
+  return <div className="pc-curved-ribbon" aria-label={text}>
+    <svg viewBox="0 0 1440 170" preserveAspectRatio="none" role="img" aria-hidden="true">
+      <defs><path id={id} d={path}/></defs>
+      <path className="pc-curved-ribbon-band" d={path}/>
+      <text className="pc-curved-ribbon-type">
+        <textPath href={`#${id}`} startOffset="0%">{text}　·　{text}　·　{text}</textPath>
+      </text>
+    </svg>
+  </div>;
+}
+
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -144,6 +157,8 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
     </section>
 
+    <CurvedTextRibbon id="pc-ribbon-workflow" text="ONE VIDEO · CHANNEL-READY DETAILS · PUBLISH FROM ONE WORKSPACE" />
+
     <section className="pc-editorial-features" id="features">
       <div className="pc-editorial-feature-intro">
         <h2><span className="pc-type-bold">Less admin</span><br/><span className="pc-type-italic">between you</span><br/><span className="pc-type-bold-italic">and the upload.</span></h2>
@@ -157,6 +172,8 @@ function Landing({ onEnter, busy, configError, loading }) {
         <article><h3>Publishing history</h3><p>Check the status of your posts and see which uploads have been published.</p></article>
       </div>
     </section>
+
+    <CurvedTextRibbon id="pc-ribbon-features" text="UPLOAD · PREPARE · REVIEW · PUBLISH" />
 
     <section className="pc-editorial-channels" id="channel-destinations">
       <div className="pc-editorial-channel-heading">
