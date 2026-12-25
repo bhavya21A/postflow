@@ -3923,3 +3923,22 @@ html:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing),body:has(.pc-obsid
   .pc-site-footer-account{grid-column:1/-1}
   .pc-site-footer-bottom{align-items:flex-start;flex-direction:column;gap:9px}
 }
+
+
+/* Smooth in-page navigation for the landing navbar */
+html:has(.pc-obsidian-landing) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+#workflow-details,
+#features,
+#channel-destinations,
+#publishing,
+#top {
+  scroll-margin-top: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.pc-obsidian-landing) {
+    scroll-behavior: auto;
+  }
+}
