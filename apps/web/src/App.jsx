@@ -93,11 +93,12 @@ function Landing({ onEnter, busy, configError, loading }) {
     };
   }, []);
 
-  return <main className="pc-obsidian-landing pc-editorial-landing">
-    <section className="pc-obsidian-hero pc-editorial-hero" aria-label="PostCircuit video publishing">
+  return <main className="pc-obsidian-landing">
+    <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
       <video className="hero-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
-      <div className="pc-editorial-video-shade" />
-      <header className="pc-obsidian-nav pc-editorial-nav">
+      <div className="pc-obsidian-overlay pc-obsidian-overlay-flat" />
+      <div className="pc-obsidian-overlay pc-obsidian-overlay-gradient" />
+      <header className="pc-obsidian-nav">
         <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
           <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
             <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="#CFE4F7" strokeWidth="1.35"/>
@@ -106,27 +107,32 @@ function Landing({ onEnter, busy, configError, loading }) {
           <span>POSTCIRCUIT</span>
         </a>
         <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
-          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works</a>
-          <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
-          <a href="#channels-detail" onClick={() => setMobileMenuOpen(false)}>Channels</a>
+          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Channels <ChevronDown size={13}/></a>
+          <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>Workflow <ChevronDown size={13}/></a>
+          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Publishing <ChevronDown size={13}/></a>
         </nav>
         <div className="pc-obsidian-nav-actions">
           <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'}</button>
           <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
         </div>
       </header>
-
-      <div className="pc-editorial-hero-copy">
-        <p>Video publishing for the way you work</p>
-        <h1>One video.<br/>Every channel.</h1>
-        <div className="pc-editorial-hero-bottom">
-          <span>Prepare and publish your videos across YouTube, Instagram and Facebook from one workspace.</span>
-          <button className="pc-editorial-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'}</button>
+      <div className="pc-obsidian-content" id="workflow">
+        <div className="pc-obsidian-eyebrow"><i/><span>VIDEO PUBLISHING, SIMPLIFIED</span><b>·</b><strong>ONE WORKSPACE</strong></div>
+        <h1>One video.<br/><span>Everywhere.</span></h1>
+        <p>Make your content once. PostCircuit gets it ready for the channels where your audience is.</p>
+        <div className="pc-obsidian-actions">
+          <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
+          <a className="pc-obsidian-secondary" href="#channels">See the channels <ArrowRight size={15}/></a>
         </div>
+      </div>
+      <div className="pc-obsidian-stats" id="channels">
+        <span>INSTAGRAM · REELS</span>
+        <span>YOUTUBE · VIDEOS & SHORTS</span>
+        <span>FACEBOOK · PAGE REELS</span>
       </div>
     </section>
 
-    <section className="pc-editorial-workflow" id="how-it-works">
+    <section className="pc-editorial-workflow" id="workflow">
       <div className="pc-editorial-section-heading">
         <h2>From finished edit<br/>to published post.</h2>
         <p>Keep the work after the edit in one place. Upload your video, prepare each destination and review everything before it goes live.</p>
@@ -152,7 +158,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
     </section>
 
-    <section className="pc-editorial-channels" id="channels-detail">
+    <section className="pc-editorial-channels" id="channels">
       <div className="pc-editorial-channel-heading">
         <h2>One workflow.<br/>Three destinations.</h2>
         <p>Prepare video content for the platforms your audience already uses.</p>
