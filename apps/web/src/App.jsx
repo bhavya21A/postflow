@@ -60,7 +60,7 @@ function Landing({ onEnter, busy, configError, loading }) {
   const openSignIn = () => setSignInOpen(true);
 
   useEffect(() => {
-    const video = document.querySelector('.pc-obsidian-video');
+    const video = document.querySelector('.hero-video');
     if (!video) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     video.muted = true;
@@ -95,7 +95,7 @@ function Landing({ onEnter, busy, configError, loading }) {
 
   return <main className="pc-obsidian-landing">
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
-      <video className="pc-obsidian-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
+      <video className="hero-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
       <div className="pc-obsidian-overlay pc-obsidian-overlay-flat" />
       <div className="pc-obsidian-overlay pc-obsidian-overlay-gradient" />
       <header className="pc-obsidian-nav">
@@ -109,7 +109,7 @@ function Landing({ onEnter, busy, configError, loading }) {
         <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
           <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Channels <ChevronDown size={13}/></a>
           <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>Workflow <ChevronDown size={13}/></a>
-          <a href="#publishing" onClick={() => setMobileMenuOpen(false)}>Publishing <ChevronDown size={13}/></a>
+          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Publishing <ChevronDown size={13}/></a>
         </nav>
         <div className="pc-obsidian-nav-actions">
           <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'}</button>
