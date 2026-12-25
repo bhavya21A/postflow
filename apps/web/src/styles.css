@@ -3774,3 +3774,47 @@ html:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing),body:has(.pc-obsid
  .pc-editorial-close{padding-left:23px;padding-right:23px}
  .pc-editorial-footer{font-size:8px}
 }
+
+
+/* Unified type system for the supporting landing sections */
+.pc-editorial-workflow,.pc-editorial-features,.pc-editorial-channels,.pc-editorial-close{
+  font-family:'Satoshi',sans-serif;
+}
+.pc-editorial-workflow h2,.pc-editorial-features h2,.pc-editorial-channels h2,.pc-editorial-close h2,
+.pc-editorial-workflow h3,.pc-editorial-features h3,.pc-editorial-channels h3,
+.pc-editorial-workflow p,.pc-editorial-features p,.pc-editorial-channels p,.pc-editorial-close p,
+.pc-editorial-workflow button,.pc-editorial-features button,.pc-editorial-channels button{
+  font-family:'Satoshi',sans-serif;
+}
+.pc-editorial-section-heading h2,.pc-editorial-feature-intro h2,.pc-editorial-channel-heading h2,.pc-editorial-close h2{
+  font-size:clamp(58px,7.2vw,104px);
+  line-height:.98;
+  letter-spacing:-.065em;
+}
+.pc-editorial-section-heading h2 .pc-type-bold,.pc-editorial-feature-intro h2 .pc-type-bold,
+.pc-editorial-channel-heading h2 .pc-type-bold,.pc-editorial-close h2 .pc-type-bold{font-weight:800;font-style:normal}
+.pc-editorial-section-heading h2 .pc-type-italic,.pc-editorial-feature-intro h2 .pc-type-italic,
+.pc-editorial-channel-heading h2 .pc-type-italic,.pc-editorial-close h2 .pc-type-italic{font-weight:500;font-style:italic}
+.pc-editorial-section-heading h2 .pc-type-bold-italic,.pc-editorial-feature-intro h2 .pc-type-bold-italic,
+.pc-editorial-channel-heading h2 .pc-type-bold-italic,.pc-editorial-close h2 .pc-type-bold-italic{font-weight:800;font-style:italic}
+.pc-editorial-section-heading>p,.pc-editorial-feature-intro>p,.pc-editorial-channel-heading>p,.pc-editorial-close>p{
+  max-width:470px;font-size:19px;line-height:1.75;font-weight:400;
+}
+.pc-editorial-workflow-rows h3,.pc-editorial-feature-lines h3,.pc-editorial-channel-list h3{
+  font-size:26px;line-height:1.15;font-weight:750;letter-spacing:-.04em;
+}
+.pc-editorial-workflow-rows p,.pc-editorial-feature-lines p,.pc-editorial-channel-list p{
+  max-width:370px;font-size:17px;line-height:1.75;font-weight:400;
+}
+.pc-editorial-feature-lines article{padding:29px 0}
+.pc-editorial-text-cta,.pc-editorial-cta{font-family:'Satoshi',sans-serif;font-size:16px}
+.pc-editorial-footer{font-family:'Satoshi',sans-serif;font-size:12px;letter-spacing:.04em}
+@media(max-width:760px){
+  .pc-editorial-section-heading h2,.pc-editorial-feature-intro h2,.pc-editorial-channel-heading h2,.pc-editorial-close h2{font-size:clamp(54px,10vw,76px)}
+  .pc-editorial-section-heading>p,.pc-editorial-feature-intro>p,.pc-editorial-channel-heading>p,.pc-editorial-close>p{font-size:18px}
+  .pc-editorial-workflow-rows h3,.pc-editorial-feature-lines h3,.pc-editorial-channel-list h3{font-size:24px}
+  .pc-editorial-workflow-rows p,.pc-editorial-feature-lines p,.pc-editorial-channel-list p{font-size:17px}
+}
+@media(max-width:520px){
+  .pc-editorial-section-heading h2,.pc-editorial-feature-intro h2,.pc-editorial-channel-heading h2,.pc-editorial-close h2{font-size:clamp(48px,12vw,64px)}
+}
