@@ -2062,3 +2062,129 @@ html.lenis.lenis-stopped{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .pc-emerald-hero:after{box-shadow:none}
 }
+
+
+/* PostCircuit aurora hero — CSS-rendered for reliable cross-device playback */
+.pc-emerald-hero{
+  overflow:hidden;
+  isolation:isolate;
+}
+.pc-emerald-hero-visual{
+  position:relative;
+  min-width:0;
+  height:min(650px,66vw);
+  min-height:420px;
+  display:block;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:48% 52% 44% 56% / 44% 42% 58% 56%;
+  background:
+    radial-gradient(ellipse at 52% 58%,rgba(12,65,49,.28),transparent 54%),
+    radial-gradient(ellipse at 48% 100%,rgba(8,34,27,.5),transparent 58%);
+}
+.pc-aurora-sky{
+  position:absolute;
+  inset:-8%;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 48% 52%,rgba(10,40,31,.2),transparent 52%),
+    linear-gradient(180deg,rgba(3,9,7,.06),rgba(3,12,9,.24));
+  mask-image:radial-gradient(ellipse at 50% 50%,#000 38%,rgba(0,0,0,.88) 62%,transparent 83%);
+}
+.pc-aurora-starfield{
+  position:absolute;
+  inset:0;
+  opacity:.38;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%,rgba(220,255,235,.8) 50%,transparent 100%),
+    radial-gradient(1px 1px at 24% 62%,rgba(220,255,235,.55) 50%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 41% 24%,rgba(220,255,235,.7) 50%,transparent 100%),
+    radial-gradient(1px 1px at 73% 17%,rgba(220,255,235,.65) 50%,transparent 100%),
+    radial-gradient(1px 1px at 82% 56%,rgba(220,255,235,.55) 50%,transparent 100%),
+    radial-gradient(1px 1px at 62% 76%,rgba(220,255,235,.45) 50%,transparent 100%);
+}
+.pc-aurora-curtain{
+  position:absolute;
+  display:block;
+  width:112%;
+  height:76%;
+  left:-6%;
+  top:0;
+  transform-origin:50% 0;
+  filter:blur(27px);
+  mix-blend-mode:screen;
+  opacity:.76;
+  will-change:transform,opacity;
+}
+.pc-aurora-curtain-one{
+  background:
+    linear-gradient(174deg,transparent 0 19%,rgba(31,210,133,.04) 27%,rgba(42,225,151,.22) 37%,rgba(106,255,190,.34) 43%,rgba(26,173,117,.2) 51%,rgba(7,83,60,.06) 64%,transparent 75%),
+    linear-gradient(166deg,transparent 0 32%,rgba(38,207,143,.2) 43%,rgba(115,255,196,.16) 49%,transparent 66%);
+  clip-path:polygon(0 0,100% 0,100% 68%,88% 59%,76% 70%,63% 55%,49% 69%,36% 52%,21% 67%,0 53%);
+  animation:pc-aurora-drift-one 18s ease-in-out infinite alternate;
+}
+.pc-aurora-curtain-two{
+  top:12%;
+  height:70%;
+  opacity:.62;
+  filter:blur(39px);
+  background:
+    linear-gradient(166deg,transparent 12%,rgba(16,139,103,.1) 26%,rgba(51,235,167,.32) 39%,rgba(132,255,208,.2) 46%,rgba(18,154,111,.22) 55%,transparent 72%),
+    linear-gradient(178deg,transparent 24%,rgba(42,204,149,.16) 43%,transparent 61%);
+  clip-path:polygon(0 0,100% 0,100% 76%,84% 63%,69% 76%,54% 58%,39% 73%,24% 57%,10% 70%,0 61%);
+  animation:pc-aurora-drift-two 23s ease-in-out infinite alternate;
+}
+.pc-aurora-curtain-three{
+  top:20%;
+  height:58%;
+  opacity:.38;
+  filter:blur(52px);
+  background:linear-gradient(170deg,transparent 18%,rgba(34,185,129,.2) 35%,rgba(118,255,197,.2) 44%,rgba(10,109,79,.18) 57%,transparent 73%);
+  clip-path:polygon(0 0,100% 0,100% 78%,80% 64%,63% 78%,45% 60%,27% 76%,0 59%);
+  animation:pc-aurora-drift-three 27s ease-in-out infinite alternate;
+}
+.pc-aurora-horizon{
+  position:absolute;
+  left:8%;
+  right:8%;
+  bottom:16%;
+  height:24%;
+  background:radial-gradient(ellipse,rgba(31,166,112,.2),rgba(9,67,49,.1) 44%,transparent 72%);
+  filter:blur(30px);
+}
+.pc-visual-caption{
+  z-index:2;
+  right:8%;
+  bottom:9%;
+  color:#9bb8a7;
+  text-shadow:0 0 18px rgba(52,226,151,.28);
+}
+@keyframes pc-aurora-drift-one{
+  0%{transform:translate3d(-3%,0,0) rotate(-5deg) scaleX(1.02);opacity:.58}
+  50%{transform:translate3d(2%,4%,0) rotate(1deg) scaleX(1.08);opacity:.86}
+  100%{transform:translate3d(5%,-2%,0) rotate(6deg) scaleX(1.02);opacity:.66}
+}
+@keyframes pc-aurora-drift-two{
+  0%{transform:translate3d(4%,-2%,0) rotate(7deg) scaleX(1.08);opacity:.42}
+  50%{transform:translate3d(-3%,5%,0) rotate(-2deg) scaleX(1);opacity:.72}
+  100%{transform:translate3d(-6%,0,0) rotate(-7deg) scaleX(1.1);opacity:.5}
+}
+@keyframes pc-aurora-drift-three{
+  0%{transform:translate3d(-2%,1%,0) rotate(3deg) scaleX(1);opacity:.28}
+  100%{transform:translate3d(4%,-3%,0) rotate(-4deg) scaleX(1.12);opacity:.52}
+}
+@media(max-width:900px){
+  .pc-emerald-hero-visual{height:480px;min-height:340px}
+}
+@media(max-width:700px){
+  .pc-emerald-hero-visual{width:100%;height:340px;min-height:300px;margin-top:10px;border-radius:42% 58% 48% 52% / 48% 42% 58% 52%}
+  .pc-aurora-curtain{filter:blur(23px)}
+  .pc-aurora-curtain-two{filter:blur(32px)}
+  .pc-aurora-curtain-three{filter:blur(40px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .pc-aurora-curtain{animation:none!important;will-change:auto}
+  .pc-aurora-curtain-one{transform:rotate(-2deg)}
+  .pc-aurora-curtain-two{transform:rotate(2deg)}
+  .pc-aurora-curtain-three{transform:rotate(-1deg)}
+}
