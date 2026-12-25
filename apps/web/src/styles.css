@@ -4147,3 +4147,40 @@ html:has(.pc-obsidian-landing) {
 @media(prefers-reduced-motion:reduce){
   .pc-thread-strand{animation:none;stroke-dasharray:none}
 }
+
+
+
+/* Wide, flowing ribbon bands — layered like flexible satin strips */
+.pc-thread-strands{
+  position:absolute;z-index:0;top:18px;right:clamp(8px,2.8vw,42px);
+  width:clamp(250px,34vw,440px);height:clamp(150px,23vw,265px);
+  overflow:visible;pointer-events:none;opacity:.96;
+}
+.pc-thread-strands svg{display:block;width:100%;height:100%;overflow:visible}
+.pc-ribbon-band{transform-box:fill-box;transform-origin:center;animation:pc-ribbon-drift 9s ease-in-out infinite}
+.pc-ribbon-band-2{animation-delay:-1.3s}
+.pc-ribbon-band-3{animation-delay:-2.6s}
+.pc-ribbon-band-4{animation-delay:-3.9s}
+.pc-ribbon-band-5{animation-delay:-5.2s}
+.pc-ribbon-shadow{fill:none;stroke:rgba(30,49,23,.22);stroke-width:19;stroke-linecap:round;stroke-linejoin:round;transform:translateY(3px)}
+.pc-ribbon-face{fill:none;stroke:url(#pc-ribbon-lime);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
+.pc-ribbon-band-2 .pc-ribbon-face,.pc-ribbon-band-4 .pc-ribbon-face{stroke:url(#pc-ribbon-ivory);stroke-width:12}
+.pc-ribbon-band-3 .pc-ribbon-face{stroke:#8eb85e;stroke-width:17}
+.pc-ribbon-highlight{fill:none;stroke:rgba(255,255,255,.58);stroke-width:1.35;stroke-linecap:round;stroke-dasharray:34 520;stroke-dashoffset:0}
+@keyframes pc-ribbon-drift{
+  0%,100%{translate:0 0}
+  50%{translate:0 -5px}
+}
+@media(max-width:760px){
+  .pc-thread-strands{top:10px;right:0;width:220px;height:150px;opacity:.82}
+  .pc-ribbon-face{stroke-width:12}
+  .pc-ribbon-band-2 .pc-ribbon-face,.pc-ribbon-band-4 .pc-ribbon-face{stroke-width:10}
+  .pc-ribbon-band-3 .pc-ribbon-face{stroke-width:14}
+}
+@media(max-width:520px){
+  .pc-thread-strands{top:2px;right:-9px;width:174px;height:124px;opacity:.7}
+  .pc-ribbon-face{stroke-width:10}
+  .pc-ribbon-band-2 .pc-ribbon-face,.pc-ribbon-band-4 .pc-ribbon-face{stroke-width:8}
+  .pc-ribbon-band-3 .pc-ribbon-face{stroke-width:11}
+}
+@media(prefers-reduced-motion:reduce){.pc-ribbon-band{animation:none}}
