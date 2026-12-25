@@ -102,6 +102,24 @@ function Landing({ onEnter, busy, configError, loading }) {
           <div className="pc-word-window"><div className="pc-word-track"><b>Upload.</b><b>Prepare.</b><b>Publish.</b><b>Repeat.</b><b>Upload.</b></div></div>
         </div>
       </div>
+      <div className="pc-orbit-visual" aria-label="Instagram, YouTube and Facebook publishing channels">
+        <div className="pc-orbit-halo pc-orbit-halo-one"/>
+        <div className="pc-orbit-halo pc-orbit-halo-two"/>
+        <div className="pc-orbit-ring pc-orbit-ring-one"/>
+        <div className="pc-orbit-ring pc-orbit-ring-two"/>
+        <div className="pc-orbit-bubble pc-orbit-instagram"><Instagram size={25} strokeWidth={1.8}/></div>
+        <div className="pc-orbit-bubble pc-orbit-facebook"><Facebook size={25} strokeWidth={1.8}/></div>
+        <div className="pc-orbit-bubble pc-orbit-youtube"><Youtube size={27} strokeWidth={1.8}/></div>
+        <div className="pc-orbit-core">
+          <span className="pc-liquid-drop pc-liquid-drop-one"/>
+          <span className="pc-liquid-drop pc-liquid-drop-two"/>
+          <span className="pc-liquid-wave pc-liquid-wave-one"/>
+          <span className="pc-liquid-wave pc-liquid-wave-two"/>
+          <Youtube className="pc-orbit-play" size={76} strokeWidth={1.45}/>
+          <span className="pc-orbit-core-shine"/>
+        </div>
+        <span className="pc-orbit-caption">ONE VIDEO <i/> EVERYWHERE</span>
+      </div>
       <div className="pc-minimal-hero-foot"><span>ONE WORKSPACE</span><i/><span>THREE CHANNELS</span><i/><span>LESS BUSYWORK</span></div>
     </section>
 
