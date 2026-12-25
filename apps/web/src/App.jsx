@@ -56,131 +56,83 @@ function BendBackground() {
 
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const openSignIn = () => setSignInOpen(true);
 
   useEffect(() => {
-    const root = document.querySelector('.pc-minimal-home');
-    if (!root) return;
-    const motion = gsap.matchMedia();
-    motion.add('(prefers-reduced-motion: no-preference)', () => {
-      const context = gsap.context(() => {
-        const hero = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        hero.from('.pc-minimal-hero-copy > *', { y: 28, autoAlpha: 0, duration: .85, stagger: .1 }, 0);
-        hero.from('.pc-master-sheet', { y: 90, x: 35, rotate: -13, scale: .88, autoAlpha: 0, duration: 1.15 }, .12);
-        hero.from('.pc-output-sheet', { y: (i) => i % 2 ? 80 : -70, x: (i) => i % 2 ? 65 : -55, rotate: (i) => i % 2 ? 12 : -10, autoAlpha: 0, stagger: .13, duration: .85 }, .42);
-        hero.from('.pc-mini-console', { y: 45, x: 25, rotate: 4, autoAlpha: 0, duration: .9 }, .72);
-        gsap.from('.pc-minimal-channel-title', { y: 25, autoAlpha: 0, duration: .8, scrollTrigger: { trigger: '.pc-minimal-channels', start: 'top 78%', once: true } });
-        gsap.from('.pc-editorial-statement > *', { y: 45, autoAlpha: 0, stagger: .12, duration: .85, ease: 'power3.out', scrollTrigger: { trigger: '.pc-editorial-statement', start: 'top 78%', once: true } });
-      }, root);
-      return () => context.revert();
-    });
-    return () => motion.revert();
+    const video = document.querySelector('.pc-obsidian-video');
+    if (!video) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    video.muted = true;
+    video.defaultMuted = true;
+    if (reducedMotion) {
+      video.loop = false;
+      const pauseAtFirstFrame = () => video.pause();
+      video.addEventListener('loadeddata', pauseAtFirstFrame, { once: true });
+      if (video.readyState >= 2) pauseAtFirstFrame();
+      return () => video.removeEventListener('loadeddata', pauseAtFirstFrame);
+    }
+    let retryOnInteraction = false;
+    const attemptPlay = () => {
+      video.play().then(() => { retryOnInteraction = false; }).catch(() => { retryOnInteraction = true; });
+    };
+    const retry = () => { if (retryOnInteraction) attemptPlay(); };
+    const events = ['pointerdown', 'touchstart', 'scroll', 'keydown'];
+    events.forEach((name) => window.addEventListener(name, retry, { once: true, passive: true }));
+    video.addEventListener('loadeddata', retry, { once: true });
+    const onVisibility = () => { if (document.visibilityState === 'visible') attemptPlay(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    attemptPlay();
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, retry));
+      video.removeEventListener('loadeddata', retry);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
-  const channelItems = [
-    { name: 'Instagram', icon: Instagram, className: 'instagram' },
-    { name: 'Facebook', icon: Facebook, className: 'facebook' },
-    { name: 'YouTube', icon: Youtube, className: 'youtube' },
-  ];
-
-  return <main className="pc-minimal-home">
-    <header className="pc-minimal-nav">
-      <a className="pc-minimal-brand" href="/"><span className="pc-minimal-mark"><i/><i/><i/></span>postcircuit</a>
-      <a className="pc-minimal-nav-link" href="#channels">Channels</a>
-      <button className="pc-minimal-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'} <ArrowUpRightIcon/></button>
-    </header>
-
-    <section className="pc-minimal-hero">
-      <div className="pc-minimal-glow pc-minimal-glow-one"/>
-      <div className="pc-minimal-glow pc-minimal-glow-two"/>
-      <div className="pc-minimal-ribbon" aria-hidden="true"><i/><i/><i/><i/></div>
-      <div className="pc-minimal-hero-copy">
-        <span className="pc-minimal-eyebrow"><i/> VIDEO PUBLISHING, SIMPLIFIED</span>
-        <h1>One video.<br/><em className="pc-display-accent">Everywhere</em><span>.</span></h1>
+  return <main className="pc-obsidian-landing">
+    <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
+      <video className="pc-obsidian-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
+      <div className="pc-obsidian-overlay pc-obsidian-overlay-flat" />
+      <div className="pc-obsidian-overlay pc-obsidian-overlay-gradient" />
+      <header className="pc-obsidian-nav">
+        <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
+          <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
+            <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="#CFE4F7" strokeWidth="1.35"/>
+            <path d="m17 9.3 7.1 7.7-7.1 7.7-7.1-7.7L17 9.3Z" fill="#CFE4F7"/>
+          </svg>
+          <span>POSTCIRCUIT</span>
+        </a>
+        <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
+          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Channels <ChevronDown size={13}/></a>
+          <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>Workflow <ChevronDown size={13}/></a>
+          <a href="#publishing" onClick={() => setMobileMenuOpen(false)}>Publishing <ChevronDown size={13}/></a>
+        </nav>
+        <div className="pc-obsidian-nav-actions">
+          <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'}</button>
+          <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
+        </div>
+      </header>
+      <div className="pc-obsidian-content" id="workflow">
+        <div className="pc-obsidian-eyebrow"><i/><span>VIDEO PUBLISHING, SIMPLIFIED</span><b>·</b><strong>ONE WORKSPACE</strong></div>
+        <h1>One video.<br/><span>Everywhere.</span></h1>
         <p>Make your content once. PostCircuit gets it ready for the channels where your audience is.</p>
-        <div className="pc-minimal-cta">
-          <button onClick={openSignIn}>Get started <ArrowRight size={17}/></button>
-          <span>No complicated setup. Just create and publish.</span>
-        </div>
-        <div className="pc-word-carousel" aria-label="Upload. Prepare. Publish. Repeat.">
-          <span className="pc-word-label">YOUR FLOW</span>
-          <div className="pc-word-window"><div className="pc-word-track"><b>Upload.</b><b>Prepare.</b><b>Publish.</b><b>Repeat.</b><b>Upload.</b></div></div>
+        <div className="pc-obsidian-actions">
+          <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
+          <a className="pc-obsidian-secondary" href="#channels">See the channels <ArrowRight size={15}/></a>
         </div>
       </div>
-      <div className="pc-release-visual" aria-label="Illustration of one master video prepared for three publishing channels">
-        <div className="pc-visual-index">PC / RELEASE SYSTEM <span>FIG. 001</span></div>
-        <div className="pc-visual-ghost">01</div>
-        <div className="pc-visual-orbit pc-visual-orbit-a"/>
-        <div className="pc-visual-orbit pc-visual-orbit-b"/>
-        <div className="pc-master-sheet">
-          <div className="pc-sheet-top"><span><i/> MASTER FILE</span><span>MP4 · 00:48</span></div>
-          <div className="pc-master-image"><img src="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1100" alt="Film crew in a studio" loading="eager"/><span className="pc-image-crosshair">+</span><b>FINAL<br/>CUT_08</b></div>
-          <div className="pc-sheet-bottom"><span>1920 × 1080</span><span>MASTER / READY</span></div>
-        </div>
-        <div className="pc-output-sheet pc-output-reel">
-          <span className="pc-output-number">01 / REEL</span>
-          <div className="pc-output-image"><img src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=500" alt="" loading="eager"/></div>
-          <b>9:16</b><small><Instagram size={12}/> INSTAGRAM</small>
-        </div>
-        <div className="pc-output-sheet pc-output-short">
-          <span className="pc-output-number">02 / SHORT</span>
-          <div className="pc-output-image"><img src="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=500" alt="" loading="eager"/></div>
-          <b>9:16</b><small><Youtube size={12}/> YOUTUBE</small>
-        </div>
-        <div className="pc-output-sheet pc-output-page">
-          <span className="pc-output-number">03 / PAGE</span>
-          <div className="pc-output-image"><img src="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=500" alt="" loading="eager"/></div>
-          <b>9:16</b><small><Facebook size={12}/> FACEBOOK</small>
-        </div>
-        <div className="pc-mini-console">
-          <div className="pc-console-head"><span>RELEASE CHECK</span><span><i/> 3 CHANNELS</span></div>
-          <div className="pc-console-row"><span>Source video</span><b>Attached <Check size={12}/></b></div>
-          <div className="pc-console-row"><span>Post details</span><b>Prepared <Check size={12}/></b></div>
-          <div className="pc-console-row"><span>Publishing</span><b className="pc-console-pending">Your call <ArrowUpRightIcon/></b></div>
-        </div>
-        <div className="pc-visual-stamp">ONE<br/>SOURCE<br/><i>∞</i></div>
-        <div className="pc-visual-caption">THE LAST MILE, MADE VISIBLE.</div>
+      <div className="pc-obsidian-stats" id="channels">
+        <span>INSTAGRAM · REELS</span>
+        <span>YOUTUBE · VIDEOS & SHORTS</span>
+        <span>FACEBOOK · PAGE REELS</span>
       </div>
-      <div className="pc-minimal-hero-foot"><span>ONE WORKSPACE</span><i/><span>THREE CHANNELS</span><i/><span>LESS BUSYWORK</span></div>
     </section>
-
-    <section className="pc-editorial-statement">
-      <div className="pc-statement-meta"><span>01 — THE IDEA</span><span>LESS ADMIN. MORE MAKING.</span></div>
-      <div className="pc-statement-body">
-        <span className="pc-statement-aside">A BETTER ENDING<br/>TO THE EDIT.</span>
-        <h2>Creation is the<br/><em>hard part.</em><br/>Distribution shouldn't be.</h2>
-        <p>PostCircuit brings the repeatable work after the edit into one clear place: your source, your channel details, your publishing status.</p>
-      </div>
-      <div className="pc-statement-foot"><span>UPLOAD ONCE</span><i/><span>PREPARE WITH INTENTION</span><i/><span>KNOW WHAT WENT LIVE</span></div>
-    </section>
-
-    <section className="pc-minimal-channels" id="channels">
-      <div className="pc-minimal-channel-title">
-        <span className="pc-minimal-eyebrow"><i/> MADE TO MOVE WITH YOU</span>
-        <h2>Your content.<br/><em>All your channels.</em></h2>
-        <p>One simple publishing flow for the platforms you already use.</p>
-      </div>
-      <div className="pc-channel-marquee" aria-label="Supported channels">
-        <div className="pc-channel-marquee-track">
-          {[...channelItems, ...channelItems, ...channelItems, ...channelItems].map((item, index) => {
-            const ChannelIcon = item.icon;
-            return <div className="pc-channel-logo" key={item.name + index}><ChannelIcon className={item.className} strokeWidth={1.8}/><span>{item.name}</span></div>;
-          })}
-        </div>
-      </div>
-      <div className="pc-minimal-feature-line"><span>UPLOAD ONCE</span><i/><span>TAILOR YOUR POST</span><i/><span>PUBLISH EVERYWHERE</span></div>
-    </section>
-
-    <footer className="pc-minimal-footer">
-      <a className="pc-minimal-brand" href="/"><span className="pc-minimal-mark"><i/><i/><i/></span>postcircuit</a>
-      <span>Make once. Move everywhere.</span>
-      <span>© 2026 PostCircuit</span>
-    </footer>
-
     {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button><span className="pc-simple-dialog-label pc-emerald-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting…' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
     {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
   </main>;
 }
+
 function ArrowUpRightIcon() {
   return <ArrowRight size={15} className="pc-arrow-icon"/>;
 }
