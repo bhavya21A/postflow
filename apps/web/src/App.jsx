@@ -91,7 +91,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       <div className="pc-minimal-ribbon" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="pc-minimal-hero-copy">
         <span className="pc-minimal-eyebrow"><i/> VIDEO PUBLISHING, SIMPLIFIED</span>
-        <h1>One video.<br/>Everywhere<span>.</span></h1>
+        <h1>One video.<br/><em className="pc-display-accent">Everywhere</em><span>.</span></h1>
         <p>Make your content once. PostCircuit gets it ready for the channels where your audience is.</p>
         <div className="pc-minimal-cta">
           <button onClick={openSignIn}>Get started <ArrowRight size={17}/></button>
