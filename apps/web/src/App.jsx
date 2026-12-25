@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 // Shader Core — Bend
 // https://movin.design/shaders · free with attribution
-import { Shader, Grain, Tubes } from '@shader-core/react';
+import { Shader, Grain, Silk } from '@shader-core/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
@@ -51,7 +51,7 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
 
 
 function BendBackground() {
-  return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Tubes/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
+  return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Silk/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
 }
 
 function Landing({ onEnter, busy, configError, loading }) {
