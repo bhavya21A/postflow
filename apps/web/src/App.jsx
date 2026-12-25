@@ -66,17 +66,17 @@ function GoldenParticleArch() {
     const random = (min, max) => min + Math.random() * (max - min);
 
     const createParticles = () => {
-      const count = Math.min(1050, Math.max(420, Math.floor(width * height / 620)));
+      const count = Math.min(1650, Math.max(760, Math.floor(width * height / 390)));
       particles = Array.from({ length: count }, (_, index) => {
         const t = Math.random();
         const layer = Math.floor(Math.random() * 4);
-        const spread = layer === 0 ? random(-.012, .012) : layer === 1 ? random(-.045, .045) : layer === 2 ? random(-.085, .085) : random(-.15, .15);
-        const arch = .83 - .57 * Math.pow(Math.sin(Math.PI * t), .78);
+        const spread = layer === 0 ? random(-.035, .035) : layer === 1 ? random(-.085, .085) : layer === 2 ? random(-.15, .15) : random(-.23, .23);
+        const arch = .78 - .52 * Math.pow(Math.sin(Math.PI * t), .78);
         return {
           t,
           x: .06 + t * .88,
           y: arch + spread,
-          size: layer === 0 ? random(.75, 1.8) : random(.35, 1.25),
+          size: layer === 0 ? random(1.35, 2.8) : layer === 1 ? random(.9, 2.1) : random(.65, 1.65),
           alpha: layer === 0 ? random(.55, .98) : random(.16, .62),
           phase: random(0, Math.PI * 2),
           speed: random(.45, 1.5),
@@ -261,15 +261,15 @@ function Landing({ onEnter, busy, configError, loading }) {
       <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
       <button className="pc-simple-signin pc-emerald-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting...' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
-    <section className="pc-simple-hero pc-emerald-hero">
-      <div className="pc-emerald-copy">
+    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero">
+      <div className="pc-emerald-copy pc-golden-centered-copy">
         <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
         <h1>Create once.<br/>Publish <em>everywhere.</em></h1>
         <p>Prepare your video once. Publish it across YouTube, Instagram and Facebook — all from one workspace.</p>
         <div className="pc-emerald-actions"><button className="pc-emerald-primary" onClick={openSignIn}>Get started <ArrowRight size={16}/></button><a className="pc-emerald-secondary" href="#how-it-works">See how it works</a></div>
         <div className="pc-emerald-platforms"><span>YouTube</span><i/><span>Instagram</span><i/><span>Facebook</span></div>
       </div>
-      <div className="pc-emerald-hero-visual pc-golden-hero-visual">
+      <div className="pc-emerald-hero-visual pc-golden-hero-visual pc-golden-centered-visual">
         <div className="pc-golden-arch-glow" aria-hidden="true"/>
         <GoldenParticleArch/>
         <span className="pc-visual-caption">ONE VIDEO · EVERYWHERE</span>
