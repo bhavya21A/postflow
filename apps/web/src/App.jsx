@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
-import RibbonCanvas from './components/RibbonCanvas';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -132,10 +131,14 @@ function Landing({ onEnter, busy, configError, loading }) {
         <div className="pc-emerald-actions"><button className="pc-emerald-primary" onClick={openSignIn}>Get started <ArrowRight size={16}/></button><a className="pc-emerald-secondary" href="#how-it-works">See how it works</a></div>
         <div className="pc-emerald-platforms"><span>YouTube</span><i/><span>Instagram</span><i/><span>Facebook</span></div>
       </div>
-      <div className="pc-emerald-hero-visual">
-        <div className="pc-ribbon-stage"><RibbonCanvas/></div>
-        <span className="pc-visual-orbit pc-visual-orbit-one"/>
-        <span className="pc-visual-orbit pc-visual-orbit-two"/>
+      <div className="pc-emerald-hero-visual" aria-hidden="true">
+        <div className="pc-aurora-sky">
+          <span className="pc-aurora-starfield"/>
+          <span className="pc-aurora-curtain pc-aurora-curtain-one"/>
+          <span className="pc-aurora-curtain pc-aurora-curtain-two"/>
+          <span className="pc-aurora-curtain pc-aurora-curtain-three"/>
+          <span className="pc-aurora-horizon"/>
+        </div>
         <span className="pc-visual-caption">ONE VIDEO · EVERYWHERE</span>
       </div>
     </section>
