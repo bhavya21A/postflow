@@ -72,20 +72,23 @@ function Landing({ onEnter, busy, configError, loading }) {
       if (video.readyState >= 2) pauseAtFirstFrame();
       return () => video.removeEventListener('loadeddata', pauseAtFirstFrame);
     }
-    let retryOnInteraction = false;
-    const attemptPlay = () => {
-      video.play().then(() => { retryOnInteraction = false; }).catch(() => { retryOnInteraction = true; });
-    };
-    const retry = () => { if (retryOnInteraction) attemptPlay(); };
+    let disposed = false;
+    let retryListenersInstalled = false;
     const events = ['pointerdown', 'touchstart', 'scroll', 'keydown'];
-    events.forEach((name) => window.addEventListener(name, retry, { once: true, passive: true }));
-    video.addEventListener('loadeddata', retry, { once: true });
+    const attemptPlay = () => {
+      video.play().catch(() => {
+        if (disposed || retryListenersInstalled) return;
+        retryListenersInstalled = true;
+        const retry = () => { if (!disposed) attemptPlay(); };
+        events.forEach((name) => window.addEventListener(name, retry, { once: true, passive: true }));
+        video.addEventListener('loadeddata', retry, { once: true });
+      });
+    };
     const onVisibility = () => { if (document.visibilityState === 'visible') attemptPlay(); };
     document.addEventListener('visibilitychange', onVisibility);
     attemptPlay();
     return () => {
-      events.forEach((name) => window.removeEventListener(name, retry));
-      video.removeEventListener('loadeddata', retry);
+      disposed = true;
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
