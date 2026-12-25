@@ -4055,3 +4055,51 @@ html:has(.pc-obsidian-landing) {
   .pc-curved-ribbon-band{stroke-width:34}
   .pc-curved-ribbon-type{font-size:15px;letter-spacing:1.3px}
 }
+
+
+/* The ribbon is a corner accent inside the feature section, not a page divider */
+.pc-editorial-features{position:relative;isolation:isolate}
+.pc-curved-ribbon{
+  position:absolute;
+  z-index:0;
+  top:12px;
+  right:clamp(12px,2.5vw,38px);
+  width:clamp(190px,25vw,330px);
+  height:clamp(125px,16vw,190px);
+  margin:0;
+  overflow:visible;
+  background:transparent;
+  pointer-events:none;
+}
+.pc-curved-ribbon svg{display:block;width:100%;height:100%;overflow:visible}
+.pc-curved-ribbon-band{
+  fill:none;
+  stroke:#c6f36a;
+  stroke-width:27;
+  stroke-linecap:butt;
+}
+.pc-curved-ribbon-type{
+  fill:#101710;
+  font-family:'Satoshi',sans-serif;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1.1px;
+  text-transform:uppercase;
+}
+.pc-editorial-feature-intro,.pc-editorial-feature-lines{position:relative;z-index:1}
+@media(max-width:760px){
+  .pc-curved-ribbon{
+    top:5px;
+    right:4px;
+    width:170px;
+    height:112px;
+    opacity:.92;
+  }
+  .pc-curved-ribbon-band{stroke-width:23}
+  .pc-curved-ribbon-type{font-size:8px;letter-spacing:.7px}
+}
+@media(max-width:520px){
+  .pc-curved-ribbon{width:138px;height:92px;top:8px;right:0}
+  .pc-curved-ribbon-band{stroke-width:19}
+  .pc-curved-ribbon-type{font-size:7px;letter-spacing:.4px}
+}
