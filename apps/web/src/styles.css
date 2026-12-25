@@ -3964,3 +3964,38 @@ html:has(.pc-obsidian-landing) {
   .pc-obsidian-hero{padding-top:62px}
   .pc-obsidian-nav{min-height:62px}
 }
+
+
+/* Glassmorphism treatment for the fixed landing navigation */
+.pc-obsidian-nav{
+  top:14px;
+  left:clamp(12px,3vw,42px);
+  right:clamp(12px,3vw,42px);
+  min-height:66px;
+  padding:10px clamp(16px,2.6vw,34px);
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 55%,rgba(255,255,255,.075));
+  -webkit-backdrop-filter:blur(24px) saturate(165%);
+  backdrop-filter:blur(24px) saturate(165%);
+  box-shadow:0 12px 38px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.pc-obsidian-nav:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(110deg,rgba(255,255,255,.075),transparent 38%,rgba(255,255,255,.025));
+}
+.pc-obsidian-nav>*{position:relative;z-index:1}
+@media(max-width:520px){
+  .pc-obsidian-nav{
+    top:9px;
+    left:10px;
+    right:10px;
+    min-height:56px;
+    padding:8px 13px;
+    border-radius:15px;
+  }
+}
