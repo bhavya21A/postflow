@@ -124,7 +124,6 @@ function Landing({ onEnter, busy, configError, loading }) {
           <button className="pc-editorial-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'}</button>
         </div>
       </div>
-      <div className="pc-editorial-hero-caption"><span>POSTCIRCUIT</span><span>VIDEO → PUBLISHING</span></div>
     </section>
 
     <section className="pc-editorial-workflow" id="how-it-works">
@@ -159,9 +158,9 @@ function Landing({ onEnter, busy, configError, loading }) {
         <p>Prepare video content for the platforms your audience already uses.</p>
       </div>
       <div className="pc-editorial-channel-list">
-        <article><Instagram size={25}/><h3>Instagram</h3><p>Prepare Reels and choose whether to share them to your feed.</p><span>REELS</span></article>
-        <article><Youtube size={27}/><h3>YouTube</h3><p>Publish Shorts or longer videos with the appropriate settings.</p><span>SHORTS AND VIDEO</span></article>
-        <article><Facebook size={25}/><h3>Facebook</h3><p>Publish video content to your Facebook Page as Reels.</p><span>PAGE REELS</span></article>
+        <article><Instagram size={25}/><h3>Instagram</h3><p>Prepare Reels and choose whether to share them to your feed.</p></article>
+        <article><Youtube size={27}/><h3>YouTube</h3><p>Publish Shorts or longer videos with the appropriate settings.</p></article>
+        <article><Facebook size={25}/><h3>Facebook</h3><p>Publish video content to your Facebook Page as Reels.</p></article>
       </div>
     </section>
 
