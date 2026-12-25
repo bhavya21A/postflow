@@ -3942,3 +3942,25 @@ html:has(.pc-obsidian-landing) {
     scroll-behavior: auto;
   }
 }
+
+
+/* Keep the landing navigation available throughout the full page */
+.pc-obsidian-hero{
+  padding-top:clamp(68px,8.5vh,88px);
+}
+.pc-obsidian-nav{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  z-index:100;
+  min-height:68px;
+  background:rgba(5,10,16,.78);
+  border-bottom:1px solid rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+@media(max-width:520px){
+  .pc-obsidian-hero{padding-top:62px}
+  .pc-obsidian-nav{min-height:62px}
+}
