@@ -93,7 +93,7 @@ function Landing({ onEnter, busy, configError, loading }) {
     };
   }, []);
 
-  return <main className="pc-obsidian-landing">
+  return <main className="pc-obsidian-landing" id="top">
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
       <video className="hero-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
       <div className="pc-obsidian-overlay pc-obsidian-overlay-flat" />
@@ -211,7 +211,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       <div className="pc-site-footer-bottom">
         <span>© 2026 PostCircuit</span>
         <span>Make once. Publish across your channels.</span>
-        <a href="#publishing">Back to top ↑</a>
+        <a href="#top">Back to top ↑</a>
       </div>
     </footer>
 
