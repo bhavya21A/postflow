@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import CLOUDS from 'vanta/dist/vanta.clouds.min';
+import UnicornScene from 'unicornstudio/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
@@ -49,47 +48,19 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
 }
 
 
-function VantaCloudBackground() {
-  const hostRef = useRef(null);
-
-  useEffect(() => {
-    if (!hostRef.current) return undefined;
-    let effect;
-    let active = true;
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!prefersReducedMotion) {
-      try {
-        effect = CLOUDS({
-          el: hostRef.current,
-          THREE,
-          mouseControls: false,
-          touchControls: false,
-          gyroControls: false,
-          minHeight: 240,
-          minWidth: 240,
-          backgroundColor: 0x080d0a,
-          skyColor: 0x080d0a,
-          cloudColor: 0x173d2b,
-          cloudShadowColor: 0x050a07,
-          sunColor: 0x6a9877,
-          sunGlareColor: 0x719b7b,
-          sunlightColor: 0x557d62,
-          speed: 0.42,
-          zoom: 0.78
-        });
-      } catch (error) {
-        console.warn('Vanta cloud background could not start.', error);
-      }
-    }
-
-    return () => {
-      active = false;
-      if (effect) effect.destroy();
-    };
-  }, []);
-
-  return <div ref={hostRef} className="pc-vanta-cloud-background" aria-hidden="true" />;
+function UnicornBackground() {
+  return (
+    <div className="pc-unicorn-background" aria-hidden="true">
+      <UnicornScene
+        projectId="ppNgVCEhjPrXSZlztafy"
+        width="100%"
+        height="100%"
+        scale={0.8}
+        lazyLoad
+        production
+      />
+    </div>
+  );
 }
 
 function Landing({ onEnter, busy, configError, loading }) {
@@ -106,22 +77,6 @@ function Landing({ onEnter, busy, configError, loading }) {
           { autoAlpha: 0, y: 28 },
           { autoAlpha: 1, y: 0, duration: 1.05, ease: 'power3.out', delay: 0.12 }
         );
-        gsap.fromTo('.pc-emerald-hero-visual',
-          { autoAlpha: 0, y: 24, scale: 0.96 },
-          { autoAlpha: 1, y: 0, scale: 1, duration: 1.35, ease: 'power3.out', delay: 0.28 }
-        );
-        gsap.to('.pc-emerald-hero-visual', {
-          y: -72,
-          scale: 0.91,
-          autoAlpha: 0.38,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.pc-emerald-hero',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1
-          }
-        });
         gsap.from('.pc-emerald-section-heading', {
           y: 34,
           autoAlpha: 0,
@@ -169,8 +124,8 @@ function Landing({ onEnter, busy, configError, loading }) {
       <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
       <button className="pc-simple-signin pc-emerald-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting...' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
-    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-vanta-hero">
-      <VantaCloudBackground/>
+    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-unicorn-hero">
+      <UnicornBackground/>
       <div className="pc-emerald-copy pc-golden-centered-copy">
         <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
         <h1>Create once.<br/>Publish <em>everywhere.</em></h1>
