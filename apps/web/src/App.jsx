@@ -64,8 +64,13 @@ function Landing({ onEnter, busy, configError, loading }) {
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
       const context = gsap.context(() => {
-        gsap.from('.pc-minimal-hero-copy > *', { y: 25, autoAlpha: 0, duration: .9, stagger: .12, ease: 'power3.out' });
+        const hero = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        hero.from('.pc-minimal-hero-copy > *', { y: 28, autoAlpha: 0, duration: .85, stagger: .1 }, 0);
+        hero.from('.pc-master-sheet', { y: 90, x: 35, rotate: -13, scale: .88, autoAlpha: 0, duration: 1.15 }, .12);
+        hero.from('.pc-output-sheet', { y: (i) => i % 2 ? 80 : -70, x: (i) => i % 2 ? 65 : -55, rotate: (i) => i % 2 ? 12 : -10, autoAlpha: 0, stagger: .13, duration: .85 }, .42);
+        hero.from('.pc-mini-console', { y: 45, x: 25, rotate: 4, autoAlpha: 0, duration: .9 }, .72);
         gsap.from('.pc-minimal-channel-title', { y: 25, autoAlpha: 0, duration: .8, scrollTrigger: { trigger: '.pc-minimal-channels', start: 'top 78%', once: true } });
+        gsap.from('.pc-editorial-statement > *', { y: 45, autoAlpha: 0, stagger: .12, duration: .85, ease: 'power3.out', scrollTrigger: { trigger: '.pc-editorial-statement', start: 'top 78%', once: true } });
       }, root);
       return () => context.revert();
     });
@@ -102,25 +107,51 @@ function Landing({ onEnter, busy, configError, loading }) {
           <div className="pc-word-window"><div className="pc-word-track"><b>Upload.</b><b>Prepare.</b><b>Publish.</b><b>Repeat.</b><b>Upload.</b></div></div>
         </div>
       </div>
-      <div className="pc-orbit-visual" aria-label="Instagram, YouTube and Facebook publishing channels">
-        <div className="pc-orbit-halo pc-orbit-halo-one"/>
-        <div className="pc-orbit-halo pc-orbit-halo-two"/>
-        <div className="pc-orbit-ring pc-orbit-ring-one"/>
-        <div className="pc-orbit-ring pc-orbit-ring-two"/>
-        <div className="pc-orbit-bubble pc-orbit-instagram"><Instagram size={25} strokeWidth={1.8}/></div>
-        <div className="pc-orbit-bubble pc-orbit-facebook"><Facebook size={25} strokeWidth={1.8}/></div>
-        <div className="pc-orbit-bubble pc-orbit-youtube"><Youtube size={27} strokeWidth={1.8}/></div>
-        <div className="pc-orbit-core">
-          <span className="pc-liquid-drop pc-liquid-drop-one"/>
-          <span className="pc-liquid-drop pc-liquid-drop-two"/>
-          <span className="pc-liquid-wave pc-liquid-wave-one"/>
-          <span className="pc-liquid-wave pc-liquid-wave-two"/>
-          <Youtube className="pc-orbit-play" size={76} strokeWidth={1.45}/>
-          <span className="pc-orbit-core-shine"/>
+      <div className="pc-release-visual" aria-label="Illustration of one master video prepared for three publishing channels">
+        <div className="pc-visual-index">PC / RELEASE SYSTEM <span>FIG. 001</span></div>
+        <div className="pc-visual-ghost">01</div>
+        <div className="pc-visual-orbit pc-visual-orbit-a"/>
+        <div className="pc-visual-orbit pc-visual-orbit-b"/>
+        <div className="pc-master-sheet">
+          <div className="pc-sheet-top"><span><i/> MASTER FILE</span><span>MP4 · 00:48</span></div>
+          <div className="pc-master-image"><img src="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=1100" alt="Film crew in a studio" loading="eager"/><span className="pc-image-crosshair">+</span><b>FINAL<br/>CUT_08</b></div>
+          <div className="pc-sheet-bottom"><span>1920 × 1080</span><span>MASTER / READY</span></div>
         </div>
-        <span className="pc-orbit-caption">ONE VIDEO <i/> EVERYWHERE</span>
+        <div className="pc-output-sheet pc-output-reel">
+          <span className="pc-output-number">01 / REEL</span>
+          <div className="pc-output-image"><img src="https://images.pexels.com/videos/7114939/black-black-model-black-people-chinatown-7114939.jpeg?auto=compress&cs=tinysrgb&w=500" alt="" loading="eager"/></div>
+          <b>9:16</b><small><Instagram size={12}/> INSTAGRAM</small>
+        </div>
+        <div className="pc-output-sheet pc-output-short">
+          <span className="pc-output-number">02 / SHORT</span>
+          <div className="pc-output-image"><img src="https://images.pexels.com/videos/34377521/pexels-photo-34377521.jpeg?auto=compress&cs=tinysrgb&w=500" alt="" loading="eager"/></div>
+          <b>9:16</b><small><Youtube size={12}/> YOUTUBE</small>
+        </div>
+        <div className="pc-output-sheet pc-output-page">
+          <span className="pc-output-number">03 / PAGE</span>
+          <div className="pc-output-image"><img src="https://images.pexels.com/videos/9808525/actors-amateur-at-home-crew-9808525.jpeg?auto=compress&cs=tinysrgb&w=500" alt="" loading="eager"/></div>
+          <b>9:16</b><small><Facebook size={12}/> FACEBOOK</small>
+        </div>
+        <div className="pc-mini-console">
+          <div className="pc-console-head"><span>RELEASE CHECK</span><span><i/> 3 CHANNELS</span></div>
+          <div className="pc-console-row"><span>Source video</span><b>Attached <Check size={12}/></b></div>
+          <div className="pc-console-row"><span>Post details</span><b>Prepared <Check size={12}/></b></div>
+          <div className="pc-console-row"><span>Publishing</span><b className="pc-console-pending">Your call <ArrowUpRightIcon/></b></div>
+        </div>
+        <div className="pc-visual-stamp">ONE<br/>SOURCE<br/><i>∞</i></div>
+        <div className="pc-visual-caption">THE LAST MILE, MADE VISIBLE.</div>
       </div>
       <div className="pc-minimal-hero-foot"><span>ONE WORKSPACE</span><i/><span>THREE CHANNELS</span><i/><span>LESS BUSYWORK</span></div>
+    </section>
+
+    <section className="pc-editorial-statement">
+      <div className="pc-statement-meta"><span>01 — THE IDEA</span><span>LESS ADMIN. MORE MAKING.</span></div>
+      <div className="pc-statement-body">
+        <span className="pc-statement-aside">A BETTER ENDING<br/>TO THE EDIT.</span>
+        <h2>Creation is the<br/><em>hard part.</em><br/>Distribution shouldn't be.</h2>
+        <p>PostCircuit brings the repeatable work after the edit into one clear place: your source, your channel details, your publishing status.</p>
+      </div>
+      <div className="pc-statement-foot"><span>UPLOAD ONCE</span><i/><span>PREPARE WITH INTENTION</span><i/><span>KNOW WHAT WENT LIVE</span></div>
     </section>
 
     <section className="pc-minimal-channels" id="channels">
