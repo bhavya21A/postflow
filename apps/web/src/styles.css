@@ -3601,7 +3601,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(49,85,207,.14);bo
 html:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing) #root{height:100%;min-height:0;margin:0;overflow:hidden}
 body:has(.pc-obsidian-landing){background:#04070C}
 .pc-obsidian-landing{height:100%;min-height:0;width:100%;overflow:hidden;background:#04070C;color:#fff;font-family:'Satoshi',sans-serif}
-.pc-obsidian-hero{position:relative;isolation:isolate;width:100%;height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column;background:#04070C}
+.pc-obsidian-hero{position:relative;isolation:auto;width:100%;height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column;background:#04070C}
 .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .pc-obsidian-overlay{position:absolute;inset:0;pointer-events:none}
 .pc-obsidian-overlay-flat{z-index:1;background:rgba(0,0,0,.38)}
