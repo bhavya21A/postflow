@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import UnicornScene from 'unicornstudio/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
@@ -47,21 +46,6 @@ function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
   </>;
 }
 
-
-function UnicornBackground() {
-  return (
-    <div className="pc-unicorn-background" aria-hidden="true">
-      <UnicornScene
-        projectId="ppNgVCEhjPrXSZlztafy"
-        width="100%"
-        height="100%"
-        scale={0.8}
-        lazyLoad
-        production
-      />
-    </div>
-  );
-}
 
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
@@ -124,8 +108,12 @@ function Landing({ onEnter, busy, configError, loading }) {
       <nav className="pc-emerald-links"><a href="#how-it-works">How it works</a></nav>
       <button className="pc-simple-signin pc-emerald-signin" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting...' : 'Sign in'} <ArrowUpRightIcon/></button>
     </header>
-    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-unicorn-hero">
-      <UnicornBackground/>
+    <section className="pc-simple-hero pc-emerald-hero pc-golden-centered-hero pc-arc-hero">
+      <div className="pc-emerald-arc-scene" aria-hidden="true">
+        <div className="pc-arc-upper"/><div className="pc-arc-lower"/><div className="pc-arc-contact"/>
+        <div className="pc-arc-reward pc-arc-reward-left"><span className="pc-arc-reward-avatar">P</span><span className="pc-arc-reward-meta">POST CIRCUIT <small>YOUTUBE · INSTAGRAM</small></span><b>Published</b><strong>One video.<br/>Three channels.</strong><i>↗</i></div>
+        <div className="pc-arc-reward pc-arc-reward-right"><span className="pc-arc-reward-avatar">✓</span><span className="pc-arc-reward-meta">PUBLISH STATUS <small>ALL DESTINATIONS</small></span><b>3 / 3 LIVE</b><strong>Ready for<br/>the next post.</strong><i>▦</i></div>
+      </div>
       <div className="pc-emerald-copy pc-golden-centered-copy">
         <div className="pc-simple-eyebrow pc-emerald-eyebrow"><span/> ONE WORKSPACE. THREE DESTINATIONS.</div>
         <h1>Create once.<br/>Publish <em>everywhere.</em></h1>
