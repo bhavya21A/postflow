@@ -54,15 +54,18 @@ function BendBackground() {
   return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Silk/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
 }
 
-function CurvedTextRibbon({ id, text }) {
-  const path = "M 24 190 C 24 86 92 22 194 22 C 296 22 364 86 364 190";
-  return <div className="pc-curved-ribbon" aria-label={text}>
-    <svg viewBox="0 0 390 220" role="img" aria-hidden="true">
-      <defs><path id={id} d={path}/></defs>
-      <path className="pc-curved-ribbon-band" d={path}/>
-      <text className="pc-curved-ribbon-type">
-        <textPath href={`#${id}`} startOffset="2%">{text}　·　{text}</textPath>
-      </text>
+function ThreadStrands() {
+  const strands = [
+    "M -12 158 C 42 150 50 62 112 48 C 170 35 177 118 225 119 C 272 120 270 48 330 27",
+    "M -10 169 C 48 160 59 76 119 61 C 174 47 183 130 232 131 C 282 132 281 61 342 39",
+    "M -8 180 C 55 171 68 91 127 74 C 181 60 191 143 240 143 C 292 144 293 74 354 51",
+    "M -6 191 C 62 181 77 105 136 87 C 188 73 199 156 248 155 C 302 156 304 87 366 63",
+    "M -4 202 C 69 192 86 119 145 100 C 195 86 207 169 256 167 C 312 168 315 100 378 75",
+    "M -2 213 C 76 202 95 133 154 113 C 202 99 215 182 264 179 C 322 180 326 113 390 87"
+  ];
+  return <div className="pc-thread-strands" aria-hidden="true">
+    <svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid meet">
+      {strands.map((d, index) => <path key={index} className={`pc-thread-strand pc-thread-strand-${index + 1}`} d={d}/>)}
     </svg>
   </div>;
 }
@@ -159,7 +162,7 @@ function Landing({ onEnter, busy, configError, loading }) {
 
 
     <section className="pc-editorial-features" id="features">
-      <CurvedTextRibbon id="pc-ribbon-features" text="UPLOAD · PREPARE · REVIEW · PUBLISH" />
+      <ThreadStrands />
       <div className="pc-editorial-feature-intro">
         <h2><span className="pc-type-bold">Less admin</span><br/><span className="pc-type-italic">between you</span><br/><span className="pc-type-bold-italic">and the upload.</span></h2>
         <p>PostCircuit brings the repeated publishing tasks together, so you can spend less time preparing the same video for different platforms.</p>
