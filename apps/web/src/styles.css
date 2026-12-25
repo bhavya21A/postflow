@@ -4103,3 +4103,47 @@ html:has(.pc-obsidian-landing) {
   .pc-curved-ribbon-band{stroke-width:19}
   .pc-curved-ribbon-type{font-size:7px;letter-spacing:.4px}
 }
+
+
+/* Fine flowing thread strands — an SVG line motif, not a solid ribbon */
+.pc-thread-strands{
+  position:absolute;
+  z-index:0;
+  top:20px;
+  right:clamp(8px,2.8vw,42px);
+  width:clamp(190px,25vw,310px);
+  height:clamp(120px,17vw,205px);
+  overflow:visible;
+  pointer-events:none;
+  opacity:.72;
+}
+.pc-thread-strands svg{display:block;width:100%;height:100%;overflow:visible}
+.pc-thread-strand{
+  fill:none;
+  stroke:#6d8b58;
+  stroke-width:1.15;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-dasharray:190 18;
+  animation:pc-thread-flow 22s linear infinite;
+}
+.pc-thread-strand-2{stroke:#8ba876;animation-duration:25s;animation-delay:-4s}
+.pc-thread-strand-3{stroke:#536f43;animation-duration:28s;animation-delay:-8s}
+.pc-thread-strand-4{stroke:#9aaf83;animation-duration:24s;animation-delay:-12s}
+.pc-thread-strand-5{stroke:#6d8b58;animation-duration:30s;animation-delay:-16s}
+.pc-thread-strand-6{stroke:#8ba876;animation-duration:26s;animation-delay:-20s}
+@keyframes pc-thread-flow{
+  from{stroke-dashoffset:0}
+  to{stroke-dashoffset:-208}
+}
+@media(max-width:760px){
+  .pc-thread-strands{top:8px;right:4px;width:168px;height:112px;opacity:.58}
+  .pc-thread-strand{stroke-width:1}
+}
+@media(max-width:520px){
+  .pc-thread-strands{top:5px;right:-5px;width:132px;height:92px;opacity:.48}
+  .pc-thread-strand{stroke-width:.9}
+}
+@media(prefers-reduced-motion:reduce){
+  .pc-thread-strand{animation:none;stroke-dasharray:none}
+}
