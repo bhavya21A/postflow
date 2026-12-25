@@ -54,35 +54,16 @@ function BendBackground() {
   return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Silk/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
 }
 
-function ThreadStrands() {
-  const strands = [
-    "M -12 158 C 42 150 50 62 112 48 C 170 35 177 118 225 119 C 272 120 270 48 330 27",
-    "M -10 169 C 48 160 59 76 119 61 C 174 47 183 130 232 131 C 282 132 281 61 342 39",
-    "M -8 180 C 55 171 68 91 127 74 C 181 60 191 143 240 143 C 292 144 293 74 354 51",
-    "M -6 191 C 62 181 77 105 136 87 C 188 73 199 156 248 155 C 302 156 304 87 366 63",
-    "M -4 202 C 69 192 86 119 145 100 C 195 86 207 169 256 167 C 312 168 315 100 378 75",
-    "M -2 213 C 76 202 95 133 154 113 C 202 99 215 182 264 179 C 322 180 326 113 390 87"
-  ];
-  return <div className="pc-thread-strands" aria-hidden="true">
-    <svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid meet">
-      <defs>
-        <linearGradient id="pc-ribbon-lime" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#d9ff91"/>
-          <stop offset=".48" stopColor="#a8d96b"/>
-          <stop offset="1" stopColor="#789c4e"/>
-        </linearGradient>
-        <linearGradient id="pc-ribbon-ivory" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f2f0d7"/>
-          <stop offset=".52" stopColor="#d8dfb7"/>
-          <stop offset="1" stopColor="#a9bd8a"/>
-        </linearGradient>
-      </defs>
-      {strands.slice(0, 5).map((d, index) => <g key={index} className={`pc-ribbon-band pc-ribbon-band-${index + 1}`}>
-        <path className="pc-ribbon-shadow" d={d}/>
-        <path className="pc-ribbon-face" d={d}/>
-        <path className="pc-ribbon-highlight" d={d}/>
-      </g>)}
+function OrbitSticker() {
+  return <div className="pc-orbit-sticker" aria-label="One video, every channel">
+    <div className="pc-orbit-sticker-image">
+      <img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=480&auto=format&fit=crop&q=85" alt="Video production setup" loading="lazy" />
+    </div>
+    <svg className="pc-orbit-sticker-ring" viewBox="0 0 220 220" aria-hidden="true">
+      <defs><path id="pc-orbit-sticker-path" d="M110,110 m-91,0 a91,91 0 1,1 182,0 a91,91 0 1,1 -182,0" /></defs>
+      <text><textPath href="#pc-orbit-sticker-path">ONE VIDEO  ·  EVERY CHANNEL  ·  READY TO PUBLISH  ·  </textPath></text>
     </svg>
+    <span className="pc-orbit-sticker-center" aria-hidden="true">PC</span>
   </div>;
 }
 
@@ -178,7 +159,7 @@ function Landing({ onEnter, busy, configError, loading }) {
 
 
     <section className="pc-editorial-features" id="features">
-      <ThreadStrands />
+      <OrbitSticker />
       <div className="pc-editorial-feature-intro">
         <h2><span className="pc-type-bold">Less admin</span><br/><span className="pc-type-italic">between you</span><br/><span className="pc-type-bold-italic">and the upload.</span></h2>
         <p>PostCircuit brings the repeated publishing tasks together, so you can spend less time preparing the same video for different platforms.</p>
