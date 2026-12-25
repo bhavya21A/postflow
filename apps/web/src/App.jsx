@@ -107,9 +107,9 @@ function Landing({ onEnter, busy, configError, loading }) {
           <span>POSTCIRCUIT</span>
         </a>
         <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
-          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Channels <ChevronDown size={13}/></a>
-          <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>Workflow <ChevronDown size={13}/></a>
-          <a href="#channels" onClick={() => setMobileMenuOpen(false)}>Publishing <ChevronDown size={13}/></a>
+          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works <ChevronDown size={13}/></a>
+          <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features <ChevronDown size={13}/></a>
+          <a href="#channels-detail" onClick={() => setMobileMenuOpen(false)}>Channels <ChevronDown size={13}/></a>
         </nav>
         <div className="pc-obsidian-nav-actions">
           <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'}</button>
@@ -122,14 +122,59 @@ function Landing({ onEnter, busy, configError, loading }) {
         <p>Make your content once. PostCircuit gets it ready for the channels where your audience is.</p>
         <div className="pc-obsidian-actions">
           <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
-          <a className="pc-obsidian-secondary" href="#channels">See the channels <ArrowRight size={15}/></a>
+          <a className="pc-obsidian-secondary" href="#how-it-works">Explore the workflow <ArrowRight size={15}/></a>
         </div>
       </div>
-      <div className="pc-obsidian-stats" id="channels">
-        <span>INSTAGRAM · REELS</span>
-        <span>YOUTUBE · VIDEOS & SHORTS</span>
-        <span>FACEBOOK · PAGE REELS</span>
+      <div className="pc-obsidian-stats">
+        <span>ONE UPLOAD</span><span>THREE CHANNELS</span><span>ONE CLEAR WORKFLOW</span>
       </div>
+    </section>
+
+    <section className="pc-story-section pc-story-intro" id="how-it-works">
+      <div className="pc-section-kicker"><span>01 / THE WORKFLOW</span><i/> FROM FILE TO FEED</div>
+      <div className="pc-story-heading">
+        <h2>Less time<br/>moving things.<br/><em>More time making.</em></h2>
+        <p>The work does not end when the edit is exported. PostCircuit brings the steps after the edit into one place, so publishing feels like part of creating — not another project.</p>
+      </div>
+      <div className="pc-workflow-rail">
+        <article><span className="pc-step-index">01</span><div className="pc-step-glyph"><UploadCloud size={25}/></div><h3>Upload once</h3><p>Start with the video you have already made. Keep your source in one workspace.</p></article>
+        <article><span className="pc-step-index">02</span><div className="pc-step-glyph"><SlidersHorizontal size={25}/></div><h3>Prepare each post</h3><p>Set the details and destination for each channel before anything goes live.</p></article>
+        <article><span className="pc-step-index">03</span><div className="pc-step-glyph"><Send size={25}/></div><h3>Publish with intent</h3><p>Choose where to publish, review the setup, and send your content out.</p></article>
+      </div>
+    </section>
+
+    <section className="pc-story-section pc-story-feature" id="features">
+      <div className="pc-feature-copy">
+        <div className="pc-section-kicker"><span>02 / THE TOOLKIT</span><i/> BUILT AROUND THE LAST MILE</div>
+        <h2>The small jobs<br/>shouldn't take<br/><em>the whole day.</em></h2>
+        <p>PostCircuit is designed around the repeatable details between finishing a video and getting it published.</p>
+        <button className="pc-story-link" onClick={openSignIn}>Get started <ArrowUpRightIcon/></button>
+      </div>
+      <div className="pc-feature-list">
+        <article><span>01</span><div><h3>One place for your video</h3><p>Keep the source upload at the centre of your publishing workflow.</p></div><ArrowUpRightIcon/></article>
+        <article><span>02</span><div><h3>Channel-aware setup</h3><p>Prepare the post for its destination instead of treating every platform the same.</p></div><ArrowUpRightIcon/></article>
+        <article><span>03</span><div><h3>AI-assisted captions</h3><p>Get a first draft for your caption, then make it sound like you.</p></div><ArrowUpRightIcon/></article>
+        <article><span>04</span><div><h3>Clear publishing status</h3><p>See what is prepared and what has actually been published.</p></div><ArrowUpRightIcon/></article>
+      </div>
+    </section>
+
+    <section className="pc-story-section pc-story-channels" id="channels-detail">
+      <div className="pc-section-kicker"><span>03 / WHERE IT GOES</span><i/> YOUR CHANNELS, IN ONE FLOW</div>
+      <div className="pc-channels-heading"><h2>One source.<br/><em>Different destinations.</em></h2><p>Prepare and publish video content across the channels you already use.</p></div>
+      <div className="pc-channel-grid">
+        <article className="pc-channel-tile pc-instagram-tile"><Instagram size={27}/><span>01 / SHORT-FORM</span><h3>Instagram</h3><p>Prepare your video for Reels and share it to your feed.</p><b>REELS</b></article>
+        <article className="pc-channel-tile pc-youtube-tile"><Youtube size={29}/><span>02 / VIDEO</span><h3>YouTube</h3><p>Publish Shorts or longer videos with the right settings.</p><b>SHORTS + VIDEO</b></article>
+        <article className="pc-channel-tile pc-facebook-tile"><Facebook size={27}/><span>03 / COMMUNITY</span><h3>Facebook</h3><p>Send your video to your Facebook Page as a Reel.</p><b>PAGE REELS</b></article>
+      </div>
+    </section>
+
+    <section className="pc-story-final" id="publishing">
+      <div className="pc-final-orbit" aria-hidden="true"><i/><i/><i/></div>
+      <div className="pc-section-kicker"><span>04 / YOUR NEXT RELEASE</span><i/> READY WHEN YOU ARE</div>
+      <h2>Make the video.<br/><em>We'll clear the way.</em></h2>
+      <p>Bring your next upload into one simpler publishing flow.</p>
+      <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
+      <footer className="pc-story-footer"><a className="pc-obsidian-brand" href="/"><span>POSTCIRCUIT</span></a><span>Make once. Move everywhere.</span><span>© 2026 PostCircuit</span></footer>
     </section>
     {signInOpen && <div className="pc-simple-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}><section className="pc-simple-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title"><button className="pc-simple-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button><span className="pc-simple-dialog-label pc-emerald-dialog-label">POSTCIRCUIT WORKSPACE</span><h2 id="pc-simple-auth-title">Sign in to continue.</h2><p>Use the Google account connected to your workspace.</p><button className="pc-simple-google" onClick={onEnter} disabled={busy}>{busy ? 'Connecting…' : 'Continue with Google'}</button>{configError && <p className="pc-simple-error" role="alert">{configError}</p>}<small>Only authorised workspace members can sign in.</small></section></div>}
     {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
