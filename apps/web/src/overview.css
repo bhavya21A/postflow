@@ -1,5 +1,52 @@
-/* PostCircuit — Overview. Scoped to the dashboard; shared mobile navigation
-   is the only layout adjustment that also applies to other workspace pages. */
+/* PostCircuit — Overview, with shared sidebar theme corrections. */
+/* Legacy light-only text and purple controls must not override the workspace
+   theme. Apply to every authenticated screen, including mobile navigation. */
+.app-shell .sidebar .workspace-switch b,
+.app-shell .sidebar .user-row .user-identity b,
+.app-shell .sidebar .help-card b {
+  color: var(--pc-text);
+}
+.app-shell .sidebar .workspace-switch small,
+.app-shell .sidebar .user-row .user-identity small,
+.app-shell .sidebar .workspace-switch > svg,
+.app-shell .sidebar .nav-caption,
+.app-shell .sidebar .workspace-tag {
+  color: var(--pc-muted);
+}
+.app-shell .sidebar .workspace-switch > div:nth-child(2) { min-width: 0; }
+.app-shell .sidebar .workspace-switch b,
+.app-shell .sidebar .workspace-switch small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-shell .sidebar .workspace-avatar,
+.app-shell .sidebar .user-avatar { flex-shrink: 0; }
+.app-shell[data-theme="light"] .sidebar .workspace-avatar,
+.app-shell[data-theme="light"] .sidebar .user-avatar {
+  background: var(--pc-accent-strong);
+  color: var(--pc-accent-ink);
+}
+.app-shell .sidebar .sidebar-collapse-button,
+.app-shell .sidebar .user-row .signout-button {
+  background: var(--pc-surface);
+  color: var(--pc-muted);
+  border-color: var(--pc-line);
+}
+.app-shell .sidebar .sidebar-collapse-button:hover,
+.app-shell .sidebar .user-row .signout-button:hover {
+  background: var(--pc-surface-soft);
+  color: var(--pc-text);
+  border-color: var(--pc-accent);
+}
+.app-shell .sidebar .channel-nav:hover,
+.app-shell .sidebar .channel-nav.active {
+  background: var(--pc-surface-soft);
+  color: var(--pc-text);
+}
+.app-shell .sidebar .channel-nav.active .platform-icon {
+  outline-color: var(--pc-accent);
+}
 .app-shell[data-page="overview"] {
   --pc-bg: #101512;
   --pc-sidebar: #151d18;
@@ -32,7 +79,7 @@
   --pc-subtle: #53675a;
   --pc-accent: #236b43;
   --pc-accent-strong: #195832;
-  --pc-accent-ink: #fff;
+  --pc-accent-ink: #ffffff;
   --ov-success: #236b43;
   --ov-warning: #875012;
   --ov-error: #a52f30;
@@ -41,7 +88,7 @@
 }
 .app-shell[data-page="overview"] .main-area { background: var(--pc-bg); color: var(--pc-text); }
 .app-shell[data-page="overview"] .sidebar,
-.app-shell[data-page="overview"] .topbar { background: var(--pc-sidebar); backdrop-filter: none; }
+.app-shell[data-page="overview"] .topbar { background: var(--pc-sidebar); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .app-shell[data-page="overview"] .topbar { height: 65px; }
 .app-shell[data-page="overview"] .topbar p { display: none; }
 .app-shell[data-page="overview"] .breadcrumb { font-size: 13px; }
@@ -50,9 +97,9 @@
 .app-shell[data-page="overview"] .sidebar .nav-caption { font-size: 10px; color: var(--pc-subtle); }
 .app-shell[data-page="overview"] .sidebar .workspace-switch { border-radius: 8px; margin-bottom: 25px; }
 .app-shell[data-page="overview"] .sidebar .workspace-switch b,
-.app-shell[data-page="overview"] .sidebar .user-row b { font-size: 13px; }
+.app-shell[data-page="overview"] .sidebar .user-row .user-identity b { font-size: 13px; }
 .app-shell[data-page="overview"] .sidebar .workspace-switch small,
-.app-shell[data-page="overview"] .sidebar .user-row small { font-size: 11px; color: var(--pc-muted); }
+.app-shell[data-page="overview"] .sidebar .user-row .user-identity small { font-size: 11px; color: var(--pc-muted); }
 .app-shell[data-page="overview"] .sidebar .nav-item,
 .app-shell[data-page="overview"] .sidebar .channel-nav { height: 42px; font-size: 13px; border-radius: 7px; }
 .app-shell[data-page="overview"] .sidebar .help-card { display: none; }
@@ -110,8 +157,10 @@
 .ov-bar-published { background: var(--ov-success); }
 .ov-bar-attention { background: var(--ov-warning); }
 .ov-bar-pending { background: var(--ov-pending); }
-.ov-chart-labels { display: flex; justify-content: space-between; min-height: 22px; align-items: flex-end; color: var(--pc-muted); font-size: 11px; }
-.ov-chart-labels span:empty { display: none; }
+.ov-chart-labels { display: grid; grid-template-columns: repeat(var(--ov-days),minmax(0,1fr)); gap: 3px; min-height: 22px; align-items: end; color: var(--pc-muted); font-size: 11px; }
+.ov-chart-labels span { justify-self: center; white-space: nowrap; }
+.ov-chart-labels span:first-child { justify-self: start; }
+.ov-chart-labels span:last-child { justify-self: end; }
 .ov-chart-empty { position: absolute; top: 44%; left: 50%; transform: translate(-50%,-50%); font-size: 13px; text-align: center; width: 85%; padding: 8px; background: var(--pc-surface); color: var(--pc-muted); }
 .ov-chart-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--pc-line); padding-top: 13px; margin-top: 17px; }
 .ov-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; color: var(--pc-muted); }
