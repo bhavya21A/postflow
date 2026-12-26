@@ -1,0 +1,189 @@
+/* A compact, consistently aligned desktop navigation rail. No changes to
+   the mobile drawer's positioning or its expanded navigation controls. */
+@media (min-width:781px) {
+  .app-shell .sidebar.collapsed {
+    --rail-width:72px;
+    --rail-control:44px;
+    position:sticky;
+    top:0;
+    align-self:flex-start;
+    width:var(--rail-width);
+    flex:0 0 var(--rail-width);
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    padding:14px 10px 12px;
+    gap:0;
+    align-items:center;
+    overflow-y:auto;
+    overflow-x:hidden;
+    scrollbar-width:thin;
+    scrollbar-color:var(--pc-line) transparent;
+    background:var(--pc-sidebar);
+    box-shadow:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+  .app-shell .sidebar.collapsed > * {flex-shrink:0}
+  /* Toggle participates in the layout instead of floating over the avatar. */
+  .app-shell .sidebar.collapsed .sidebar-brand {
+    order:-3;
+    width:100%;
+    min-height:45px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+    margin:0 0 7px;
+  }
+  .app-shell .sidebar.collapsed .sidebar-brand .brand {
+    width:auto;
+    min-height:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:0;
+    overflow:visible;
+  }
+  .app-shell .sidebar.collapsed .sidebar-brand .brand span,
+  .app-shell .sidebar.collapsed .sidebar-brand .workspace-tag {display:none}
+  .app-shell .sidebar.collapsed .sidebar-brand .brand-mark-image {
+    width:38px;
+    height:28px;
+    flex:0 0 38px;
+  }
+  .app-shell .sidebar.collapsed .sidebar-collapse-button {
+    order:-2;
+    position:static;
+    inset:auto;
+    width:var(--rail-control);
+    height:36px;
+    margin:0 auto 12px;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--pc-muted);
+    border-radius:8px;
+    box-shadow:none;
+  }
+  .app-shell .sidebar.collapsed .sidebar-collapse-button:hover {
+    color:var(--pc-text);background:var(--pc-surface-soft);border-color:var(--pc-line);
+  }
+  .app-shell .sidebar.collapsed .workspace-switch {
+    order:-1;
+    flex:0 0 auto;
+    width:var(--rail-control);
+    height:42px;
+    padding:0;
+    margin:0 auto 14px;
+    display:grid;
+    place-items:center;
+    border:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  .app-shell .sidebar.collapsed .workspace-avatar {
+    width:32px;height:32px;border-radius:10px;
+    background:var(--pc-surface-soft);
+    color:var(--pc-accent-strong);
+    border:1px solid var(--pc-line);
+    font-size:13px;
+  }
+  .app-shell .sidebar.collapsed .nav-list {
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    padding-top:12px;
+    border-top:1px solid var(--pc-line);
+  }
+  .app-shell .sidebar.collapsed :is(.nav-item,.channel-nav) {
+    position:relative;
+    width:var(--rail-control);
+    height:var(--rail-control);
+    min-height:var(--rail-control);
+    flex:0 0 var(--rail-control);
+    display:grid;
+    place-items:center;
+    margin:0 auto;
+    padding:0;
+    gap:0;
+    border:1px solid transparent;
+    border-radius:9px;
+    color:var(--pc-muted);
+    background:transparent;
+    box-shadow:none;
+  }
+  .app-shell .sidebar.collapsed .nav-item > svg {width:19px;height:19px;stroke-width:1.8}
+  .app-shell .sidebar.collapsed :is(.nav-item,.channel-nav):hover {
+    background:var(--pc-surface-soft);
+    color:var(--pc-text);
+  }
+  .app-shell .sidebar.collapsed :is(.nav-item,.channel-nav).active {
+    background:color-mix(in srgb,var(--pc-accent) 14%,var(--pc-sidebar));
+    color:var(--pc-accent-strong);
+    border-color:color-mix(in srgb,var(--pc-accent) 28%,var(--pc-line));
+  }
+  .app-shell .sidebar.collapsed :is(.nav-item,.channel-nav).active::before {
+    content:"";
+    position:absolute;
+    width:3px;
+    height:23px;
+    left:-1px;
+    top:50%;
+    transform:translateY(-50%);
+    border-radius:0 3px 3px 0;
+    background:var(--pc-accent);
+  }
+  .app-shell .sidebar.collapsed .nav-item.active > svg {color:var(--pc-accent-strong)}
+  /* Captions become clean group separators instead of leaving empty gaps. */
+  .app-shell .sidebar.collapsed .channels-caption {
+    display:block;
+    width:100%;
+    height:1px;
+    min-height:1px;
+    margin:14px 0 9px;
+    padding:0;
+    overflow:hidden;
+    font-size:0;
+    line-height:0;
+    background:var(--pc-line);
+  }
+  .app-shell .sidebar.collapsed .channel-nav {margin-bottom:4px}
+  .app-shell .sidebar.collapsed .channel-nav .platform-icon {
+    width:26px;
+    height:26px;
+    display:grid;
+    place-items:center;
+    background:transparent;
+    border:0;
+    outline:0;
+    border-radius:0;
+  }
+  .app-shell .sidebar.collapsed .channel-nav .platform-icon svg {width:19px;height:19px}
+  .app-shell .sidebar.collapsed .channel-nav.active .platform-icon {outline:none}
+  .app-shell .sidebar.collapsed .sidebar-bottom {
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    margin-top:auto;
+    padding-top:16px;
+  }
+  .app-shell .sidebar.collapsed .sidebar-bottom .nav-item {flex:0 0 var(--rail-control)}
+  .app-shell .sidebar.collapsed .user-row {
+    width:100%;
+    display:flex;
+    justify-content:center;
+    margin:10px 0 0;
+    padding:12px 0 0;
+    border-color:var(--pc-line);
+  }
+  .app-shell .sidebar.collapsed .user-avatar {
+    width:34px;height:34px;border-radius:50%;font-size:12px;
+  }
+  .app-shell .sidebar.collapsed ~ .main-area {
+    flex:1 1 0%;
+    min-width:0;
+  }
+}
