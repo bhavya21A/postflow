@@ -4339,11 +4339,16 @@ html:has(.pc-obsidian-landing) {
 @media(prefers-reduced-motion:reduce){.pc-single-card{animation:none}}
 
 
-/* Static green atmosphere behind the clean sign-in card — no particles or motion */
-.pc-single-backdrop{position:fixed;isolation:isolate;overflow:hidden;background:rgba(8,12,9,.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-.pc-auth-atmosphere{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+/* Moving green gradient atmosphere behind the clean sign-in card — no particles */
+.pc-single-backdrop{position:fixed;isolation:isolate;overflow:hidden;background:rgba(8,12,9,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.pc-auth-atmosphere{position:absolute;inset:-12%;z-index:0;overflow:hidden;pointer-events:none;isolation:isolate}
 .pc-single-card{z-index:1}
-.pc-auth-glow{position:absolute;display:block;width:clamp(260px,42vw,620px);aspect-ratio:1;border-radius:50%;filter:blur(76px);opacity:.22}
-.pc-auth-glow-one{top:-35%;left:-12%;background:radial-gradient(circle at 45% 48%,#24a65b 0,rgba(25,126,65,.56) 24%,transparent 69%)}
-.pc-auth-glow-two{right:-18%;bottom:-48%;background:radial-gradient(circle at 50% 50%,#77b98a 0,rgba(30,115,62,.48) 27%,transparent 70%)}
-.pc-auth-glow-three{top:25%;left:42%;width:clamp(180px,26vw,390px);opacity:.12;background:radial-gradient(circle,#d9f4df 0,rgba(35,130,69,.42) 24%,transparent 72%)}
+.pc-auth-glow{position:absolute;display:block;width:clamp(340px,55vw,760px);aspect-ratio:1;border-radius:50%;filter:blur(88px);opacity:.34;will-change:transform}
+.pc-auth-glow-one{top:-32%;left:-13%;background:radial-gradient(ellipse at 45% 48%,rgba(44,190,105,.9) 0,rgba(25,126,65,.58) 30%,rgba(18,92,48,.12) 58%,transparent 72%);animation:pc-auth-gradient-drift-one 18s ease-in-out infinite alternate}
+.pc-auth-glow-two{right:-20%;bottom:-42%;width:clamp(380px,62vw,850px);background:radial-gradient(ellipse at 50% 50%,rgba(117,190,133,.82) 0,rgba(30,115,62,.5) 30%,rgba(15,75,39,.12) 58%,transparent 73%);animation:pc-auth-gradient-drift-two 23s ease-in-out infinite alternate}
+.pc-auth-glow-three{top:18%;left:37%;width:clamp(260px,38vw,540px);opacity:.2;background:radial-gradient(ellipse at 50% 50%,rgba(206,244,214,.72) 0,rgba(55,153,84,.38) 31%,rgba(30,110,58,.1) 60%,transparent 74%);animation:pc-auth-gradient-drift-three 20s ease-in-out infinite alternate}
+@keyframes pc-auth-gradient-drift-one{0%{transform:translate3d(-5%,-3%,0) scale(.9)}50%{transform:translate3d(20%,15%,0) scale(1.12)}100%{transform:translate3d(34%,5%,0) scale(1.02)}}
+@keyframes pc-auth-gradient-drift-two{0%{transform:translate3d(8%,4%,0) scale(1.08)}50%{transform:translate3d(-18%,-17%,0) scale(.92)}100%{transform:translate3d(-28%,8%,0) scale(1.14)}}
+@keyframes pc-auth-gradient-drift-three{0%{transform:translate3d(-24%,-10%,0) scale(.86)}50%{transform:translate3d(15%,16%,0) scale(1.16)}100%{transform:translate3d(25%,-8%,0) scale(.96)}}
+@media(max-width:600px){.pc-auth-glow{filter:blur(68px);opacity:.28}}
+@media(prefers-reduced-motion:reduce){.pc-auth-glow{animation:none!important}}
