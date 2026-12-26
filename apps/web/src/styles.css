@@ -4073,3 +4073,130 @@ html:has(.pc-obsidian-landing) {
 @media(prefers-reduced-motion:reduce){
   .pc-orbit-sticker-ring{animation:none}
 }
+
+
+/* PostCircuit sign-in modal — cinematic split-panel treatment */
+.pc-auth-backdrop {
+  padding: 28px;
+  background: rgba(7, 7, 8, .78);
+  backdrop-filter: blur(16px) saturate(.8);
+  -webkit-backdrop-filter: blur(16px) saturate(.8);
+  animation: pc-auth-backdrop-in .28s ease both;
+}
+.pc-auth-dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr);
+  width: min(100%, 900px);
+  min-height: 570px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 22px;
+  color: #f5f1e9;
+  background: #111112;
+  box-shadow: 0 38px 130px rgba(0,0,0,.58), 0 0 0 1px rgba(255,255,255,.025);
+  animation: pc-auth-dialog-in .42s cubic-bezier(.2,.8,.2,1) both;
+}
+.pc-auth-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 34px 38px 27px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 52% 45%, rgba(201,63,39,.25), transparent 34%),
+    radial-gradient(ellipse at 8% 100%, rgba(211,116,39,.17), transparent 44%),
+    linear-gradient(145deg,#171514 0%,#101011 55%,#19110f 100%);
+}
+.pc-auth-visual::before,
+.pc-auth-visual::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+}
+.pc-auth-visual::before {
+  width: 440px;height: 440px;right: -210px;top: 72px;
+  border: 1px solid rgba(255,190,133,.13);
+  box-shadow: 0 0 70px rgba(207,76,39,.08), inset 0 0 70px rgba(207,76,39,.04);
+}
+.pc-auth-visual::after {
+  width: 320px;height: 320px;right: -150px;top: 132px;
+  border: 1px dashed rgba(255,190,133,.15);
+}
+.pc-auth-visual-top {display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;z-index:2}
+.pc-auth-visual-top .brand {color:#f7f1e8!important;font-size:19px}
+.pc-auth-visual-top .brand-mark-image {filter:brightness(0) invert(1);opacity:.92}
+.pc-auth-visual-top>span {color:#a69b91;font-size:8px;font-weight:800;letter-spacing:1.8px}
+.pc-auth-art {position:absolute;left:50%;top:43%;width:320px;height:320px;transform:translate(-50%,-50%);display:grid;place-items:center}
+.pc-auth-orbit {position:absolute;border:1px solid rgba(255,191,144,.22);border-radius:50%;transform:rotate(-24deg)}
+.pc-auth-orbit-one {width:265px;height:265px;box-shadow:0 0 55px rgba(210,74,38,.09)}
+.pc-auth-orbit-two {width:210px;height:210px;border-style:dashed;border-color:rgba(255,173,112,.22);transform:rotate(28deg)}
+.pc-auth-orbit-core {width:94px;height:94px;display:grid;place-items:center;border:1px solid rgba(255,209,174,.55);border-radius:28px;background:linear-gradient(145deg,#e76b3f,#9e3028 72%);color:#fff5e9;box-shadow:0 16px 60px rgba(194,58,37,.34),inset 0 1px 0 rgba(255,255,255,.4);transform:rotate(-8deg)}
+.pc-auth-channel {position:absolute;z-index:2;width:46px;height:46px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.15);border-radius:15px;background:rgba(27,26,25,.9);color:#f8eee3;box-shadow:0 12px 32px rgba(0,0,0,.32);backdrop-filter:blur(12px)}
+.pc-auth-channel-instagram {top:30px;right:76px;color:#ffb58c}
+.pc-auth-channel-youtube {bottom:49px;right:34px;color:#ff8173}
+.pc-auth-channel-facebook {bottom:60px;left:34px;color:#9bb8ff}
+.pc-auth-art-caption {position:absolute;top:50%;left:-13px;transform:translateY(-50%);color:rgba(246,221,201,.5);font-size:8px;line-height:1.8;letter-spacing:1.4px}
+.pc-auth-art-caption b {color:rgba(255,232,212,.8);font-weight:800}
+.pc-auth-visual-copy {position:relative;z-index:2;margin-top:auto;padding-top:270px}
+.pc-auth-kicker {color:#e99a70;font-size:8px;font-weight:800;letter-spacing:2.1px}
+.pc-auth-visual-copy>p {margin:13px 0 10px;color:#f6f0e7;font-size:clamp(31px,4vw,43px);font-weight:650;line-height:1.03;letter-spacing:-2.3px}
+.pc-auth-visual-copy>p em {color:#e89a6d;font-style:italic;font-weight:500}
+.pc-auth-visual-note {color:#a99e94;font-size:11px;line-height:1.5}
+.pc-auth-visual-bottom {position:relative;z-index:2;display:flex;align-items:center;gap:10px;margin-top:25px;color:#827a73;font-size:7px;font-weight:800;letter-spacing:1.1px;white-space:nowrap}
+.pc-auth-visual-bottom i {width:3px;height:3px;border-radius:50%;background:#d16c49}
+.pc-auth-form {position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:72px 48px 25px;background:linear-gradient(155deg,#1c1b1a,#141414 70%)}
+.pc-auth-close {top:20px;right:22px;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.1);border-radius:50%;background:rgba(255,255,255,.035);color:#c9c0b7;font-size:23px;line-height:1;transition:background .2s,border-color .2s,color .2s}
+.pc-auth-close:hover {border-color:rgba(232,154,109,.45);background:rgba(232,154,109,.1);color:#fff}
+.pc-auth-form-content {width:100%;max-width:350px;margin:auto}
+.pc-auth-form-eyebrow {display:flex;align-items:center;gap:9px;color:#d9a17f;font-size:8px;font-weight:800;letter-spacing:1.8px}
+.pc-auth-form-eyebrow i {width:6px;height:6px;border-radius:50%;background:#e47b50;box-shadow:0 0 12px rgba(228,123,80,.8)}
+.pc-auth-form h2 {margin:23px 0 14px;color:#f7f2e9;font-size:clamp(35px,4vw,45px);font-weight:600;line-height:1.02;letter-spacing:-2.2px}
+.pc-auth-form h2 em {color:#e99b70;font-family:inherit;font-weight:500}
+.pc-auth-form-description {max-width:290px;margin:0 0 31px;color:#aaa39a;font-size:13px;line-height:1.7}
+.pc-auth-google {height:54px;justify-content:center;gap:12px;border:1px solid rgba(255,255,255,.18);border-radius:11px;background:#f4f0e8;color:#1b1a18;font-size:12px;font-weight:800;letter-spacing:.1px;transition:transform .2s,background .2s,box-shadow .2s}
+.pc-auth-google:hover {border-color:#fff;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.22);transform:translateY(-2px)}
+.pc-auth-google svg {width:18px;height:18px;flex:0 0 auto}
+.pc-auth-google>svg:last-child {margin-left:auto;color:#8a4b34}
+.pc-auth-google:disabled {transform:none;box-shadow:none}
+.pc-auth-error {color:#ff9c8c!important}
+.pc-auth-security {display:flex;align-items:flex-start;gap:11px;margin-top:25px;padding:15px 0 0;border-top:1px solid rgba(255,255,255,.09);color:#d49a79}
+.pc-auth-security>svg {flex:0 0 auto;margin-top:1px}
+.pc-auth-security span {display:flex;flex-direction:column;gap:4px}
+.pc-auth-security b {color:#ded5ca;font-size:10px;font-weight:750}
+.pc-auth-security small {margin:0!important;color:#8f8982!important;font-size:10px!important;line-height:1.55!important}
+.pc-auth-form-bottom {display:flex;justify-content:space-between;gap:12px;margin-top:38px;color:#706b65;font-size:7px;font-weight:800;letter-spacing:1px}
+@keyframes pc-auth-backdrop-in {from{opacity:0}to{opacity:1}}
+@keyframes pc-auth-dialog-in {from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px) {
+  .pc-auth-backdrop {padding:14px;align-items:center}
+  .pc-auth-dialog {grid-template-columns:1fr;width:min(100%,480px);min-height:0;max-height:min(92svh,780px);overflow-y:auto;border-radius:18px}
+  .pc-auth-visual {min-height:245px;padding:22px 24px 18px}
+  .pc-auth-visual-top .brand {font-size:17px}
+  .pc-auth-art {left:auto;right:-40px;top:52%;width:235px;height:235px;transform:translateY(-50%) scale(.72);transform-origin:center}
+  .pc-auth-orbit-one {width:265px;height:265px}.pc-auth-orbit-two{width:210px;height:210px}
+  .pc-auth-art-caption {display:none}
+  .pc-auth-visual-copy {padding-top:115px}
+  .pc-auth-visual-copy>p {font-size:30px;letter-spacing:-1.5px}
+  .pc-auth-visual-note {font-size:10px}
+  .pc-auth-visual-bottom {gap:7px;margin-top:16px;font-size:6px}
+  .pc-auth-form {min-height:350px;padding:48px 27px 20px}
+  .pc-auth-form-content {max-width:none}
+  .pc-auth-form h2 {font-size:37px}
+  .pc-auth-form-bottom {margin-top:28px}
+}
+@media(max-width:390px) {
+  .pc-auth-visual {min-height:225px}
+  .pc-auth-visual-copy>p {font-size:27px}
+  .pc-auth-visual-bottom {letter-spacing:.5px}
+  .pc-auth-form {padding-right:22px;padding-left:22px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .pc-auth-backdrop,.pc-auth-dialog {animation:none}
+  .pc-auth-google,.pc-auth-close {transition:none}
+}
