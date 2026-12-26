@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+import Lenis from 'lenis';
 // Shader Core — Bend
 // https://movin.design/shaders · free with attribution
 import { Shader, Grain, Silk } from '@shader-core/react';
@@ -71,6 +72,28 @@ function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const openSignIn = () => setSignInOpen(true);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lenis = new Lenis({
+      autoRaf: false,
+      smoothWheel: true,
+      anchors: true,
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const updateScroll = (time) => lenis.raf(time * 1000);
+    gsap.ticker.add(updateScroll);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(updateScroll);
+      lenis.destroy();
+      gsap.ticker.lagSmoothing(500, 33);
+    };
+  }, []);
 
   useEffect(() => {
     const video = document.querySelector('.hero-video');
