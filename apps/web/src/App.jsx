@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
-import LandingExperience from './LandingExperience.jsx';
+import LandingExperience, { HeroMotion } from './LandingExperience.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -117,8 +117,6 @@ function Landing({ onEnter, busy, configError, loading }) {
           const section = root.querySelector(selector);
           if (section) reveal([...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')], section);
         }
-        const experience = root.querySelector('.pc-experience');
-        if (experience) reveal([experience], experience, 0);
         for (const selector of ['.pc-editorial-feature-lines', '.pc-editorial-channel-list']) {
           const group = root.querySelector(selector);
           if (group) reveal([...group.querySelectorAll('article')], group, .12);
@@ -151,45 +149,8 @@ function Landing({ onEnter, busy, configError, loading }) {
     };
   }, []);
 
-  useEffect(() => {
-    const video = document.querySelector('.hero-video');
-    if (!video) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    video.muted = true;
-    video.defaultMuted = true;
-    if (reducedMotion) {
-      video.loop = false;
-      const pauseAtFirstFrame = () => video.pause();
-      video.addEventListener('loadeddata', pauseAtFirstFrame, { once: true });
-      if (video.readyState >= 2) pauseAtFirstFrame();
-      return () => video.removeEventListener('loadeddata', pauseAtFirstFrame);
-    }
-    let disposed = false;
-    let retryListenersInstalled = false;
-    const events = ['pointerdown', 'touchstart', 'scroll', 'keydown'];
-    const attemptPlay = () => {
-      video.play().catch(() => {
-        if (disposed || retryListenersInstalled) return;
-        retryListenersInstalled = true;
-        const retry = () => { if (!disposed) attemptPlay(); };
-        events.forEach((name) => window.addEventListener(name, retry, { once: true, passive: true }));
-        video.addEventListener('loadeddata', retry, { once: true });
-      });
-    };
-    const onVisibility = () => { if (document.visibilityState === 'visible') attemptPlay(); };
-    document.addEventListener('visibilitychange', onVisibility);
-    attemptPlay();
-    return () => {
-      disposed = true;
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-
   return <main className="pc-obsidian-landing" id="top" ref={landingRef}>
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
-      <video className="hero-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
-      <div className="pc-obsidian-overlay pc-obsidian-overlay-flat" />
-      <div className="pc-obsidian-overlay pc-obsidian-overlay-gradient" />
       <header className="pc-obsidian-nav">
         <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
           <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
@@ -208,14 +169,17 @@ function Landing({ onEnter, busy, configError, loading }) {
           <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
         </div>
       </header>
-      <div className="pc-obsidian-content" id="workflow">
-        <div className="pc-obsidian-eyebrow"><i/><span>VIDEO PUBLISHING, SIMPLIFIED</span><b>·</b><strong>ONE WORKSPACE</strong></div>
-        <h1>One video.<br/><span>Everywhere.</span></h1>
-        <p>Make your content once. PostCircuit gets it ready for the channels where your audience is.</p>
-        <div className="pc-obsidian-actions">
-          <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
-          <a className="pc-obsidian-secondary" href="#channels">See the channels <ArrowRight size={15}/></a>
+      <div className="pc-motion-hero">
+        <div className="pc-obsidian-content" id="workflow">
+          <div className="pc-motion-kicker"><span/> VIDEO PUBLISHING, SIMPLIFIED</div>
+          <h1 aria-label="One video. Everywhere."><span className="pc-hero-mask"><span className="pc-hero-word">One video.</span></span><span className="pc-hero-mask"><span className="pc-hero-word pc-hero-accent">Everywhere.</span></span></h1>
+          <p>Make your content once. Prepare it for Instagram, YouTube and Facebook from one workspace.</p>
+          <div className="pc-obsidian-actions">
+            <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
+            <a className="pc-obsidian-secondary" href="#workflow-details">See how it works <ArrowDownRight size={16}/></a>
+          </div>
         </div>
+        <HeroMotion />
       </div>
       <div className="pc-obsidian-stats" id="channels">
         <span>INSTAGRAM · REELS</span>
