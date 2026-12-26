@@ -3927,7 +3927,7 @@ html:has(.pc-obsidian-landing),body:has(.pc-obsidian-landing),body:has(.pc-obsid
 
 /* Smooth in-page navigation for the landing navbar */
 html:has(.pc-obsidian-landing) {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 24px;
 }
 #workflow-details,
