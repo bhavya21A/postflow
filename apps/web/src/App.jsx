@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
-import LandingExperience, { HeroMotion } from './LandingExperience.jsx';
+import LandingExperience, { ProductShowcase } from './LandingExperience.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -58,19 +58,6 @@ function BendBackground() {
   return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Silk/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
 }
 
-function OrbitSticker() {
-  return <div className="pc-orbit-sticker" aria-label="One video, every channel">
-    <div className="pc-orbit-sticker-image">
-      <img src="/postcircuit-mark.svg" alt="" loading="lazy" />
-    </div>
-    <svg className="pc-orbit-sticker-ring" viewBox="0 0 220 220" aria-hidden="true">
-      <defs><path id="pc-orbit-sticker-path" d="M110,110 m-91,0 a91,91 0 1,1 182,0 a91,91 0 1,1 -182,0" /></defs>
-      <text><textPath href="#pc-orbit-sticker-path">ONE VIDEO  ·  EVERY CHANNEL  ·  READY TO PUBLISH  ·  </textPath></text>
-    </svg>
-    <span className="pc-orbit-sticker-center" aria-hidden="true">PC</span>
-  </div>;
-}
-
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -108,7 +95,7 @@ function Landing({ onEnter, busy, configError, loading }) {
           if (!targets.length || !trigger) return;
           gsap.fromTo(targets, { y: 28, opacity: 0 }, {
             y: 0, opacity: 1, duration: .7, stagger, ease: 'power3.out',
-            scrollTrigger: { trigger, start: 'top 86%', once: true },
+            scrollTrigger: { trigger, start: 'top 90%', once: true },
             clearProps: 'opacity,transform',
           });
         };
@@ -121,32 +108,10 @@ function Landing({ onEnter, busy, configError, loading }) {
           const group = root.querySelector(selector);
           if (group) reveal([...group.querySelectorAll('article')], group, .12);
         }
-        const sticker = root.querySelector('.pc-orbit-sticker');
-        if (sticker) {
-          const ring = sticker.querySelector('.pc-orbit-sticker-ring');
-          if (ring) gsap.to(ring, { rotation: 130, transformOrigin: '50% 50%', ease: 'none', scrollTrigger: { trigger: sticker.closest('section'), start: 'top bottom', end: 'bottom top', scrub: 1 } });
-        }
       }, landingRef);
       return () => scope.revert();
     });
     return () => motion.revert();
-  }, []);
-
-  useEffect(() => {
-    const root = landingRef.current;
-    if (!root) return;
-    const hero = root.querySelector('.pc-obsidian-hero');
-    const nav = root.querySelector('.pc-obsidian-nav');
-    if (!hero || !nav) return;
-    const update = () => nav.classList.toggle('pc-nav-after-hero', hero.getBoundingClientRect().bottom < nav.getBoundingClientRect().bottom + 12);
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-      nav.classList.remove('pc-nav-after-hero');
-    };
   }, []);
 
   return <main className="pc-obsidian-landing" id="top" ref={landingRef}>
@@ -169,67 +134,65 @@ function Landing({ onEnter, busy, configError, loading }) {
           <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
         </div>
       </header>
-      <div className="pc-motion-hero">
-        <div className="pc-obsidian-content" id="workflow">
-          <div className="pc-motion-kicker"><span/> VIDEO PUBLISHING, SIMPLIFIED</div>
+      <div className="pc-product-hero" id="workflow">
+        <div className="pc-hero-title">
           <h1 aria-label="One video. Everywhere."><span className="pc-hero-mask"><span className="pc-hero-word">One video.</span></span><span className="pc-hero-mask"><span className="pc-hero-word pc-hero-accent">Everywhere.</span></span></h1>
-          <p>Make your content once. Prepare it for Instagram, YouTube and Facebook from one workspace.</p>
+        </div>
+        <div className="pc-hero-intro">
+          <p>Publish your videos to Instagram, YouTube and Facebook without doing the same work three times.</p>
           <div className="pc-obsidian-actions">
-            <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={17}/></button>
-            <a className="pc-obsidian-secondary" href="#workflow-details">See how it works <ArrowDownRight size={16}/></a>
+            <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={18}/></button>
+            <a className="pc-obsidian-secondary" href="#workflow-details">See how it works <ArrowDownRight size={17}/></a>
           </div>
         </div>
-        <HeroMotion />
       </div>
-      <div className="pc-obsidian-stats" id="channels">
-        <span>INSTAGRAM · REELS</span>
-        <span>YOUTUBE · VIDEOS & SHORTS</span>
-        <span>FACEBOOK · PAGE REELS</span>
+      <ProductShowcase />
+      <div className="pc-platform-line" id="channels">
+        <span>Publish directly to</span>
+        <span><Instagram size={24}/> Instagram</span>
+        <span><Youtube size={26}/> YouTube</span>
+        <span><Facebook size={23}/> Facebook</span>
       </div>
     </section>
 
     <section className="pc-editorial-workflow" id="workflow-details">
       <div className="pc-editorial-section-heading">
-        <h2><span className="pc-type-bold">From finished</span> <span className="pc-type-italic">edit</span><br/><span className="pc-type-bold-italic">to published post.</span></h2>
-        <p>Keep the work after the edit in one place. Upload your video, prepare each destination and review everything before it goes live.</p>
+        <h2>From finished edit<em> to published post.</em></h2>
+        <p>One focused workflow, from bringing in your video to reviewing every destination.</p>
       </div>
       <LandingExperience />
     </section>
 
-
     <section className="pc-editorial-features" id="features">
-      <OrbitSticker />
       <div className="pc-editorial-feature-intro">
-        <h2><span className="pc-type-bold">Less admin</span><br/><span className="pc-type-italic">between you</span><br/><span className="pc-type-bold-italic">and the upload.</span></h2>
-        <p>PostCircuit brings the repeated publishing tasks together, so you can spend less time preparing the same video for different platforms.</p>
-        <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace</button>
+        <h2>Less admin.<br/><em>More creating.</em></h2>
+        <p>Keep your publishing work together and spend less time preparing the same video for different platforms.</p>
+        <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace <ArrowRight size={17}/></button>
       </div>
       <div className="pc-editorial-feature-lines">
-        <article><h3>A shared media library</h3><p>Keep your video source in one place and use it as the starting point for each post.</p></article>
-        <article><h3>Settings for each channel</h3><p>Prepare platform-specific details instead of forcing every destination into the same format.</p></article>
-        <article><h3>Caption assistance</h3><p>Generate a starting caption, then edit it until it sounds like your own work.</p></article>
-        <article><h3>Publishing history</h3><p>Check the status of your posts and see which uploads have been published.</p></article>
+        <article><Film size={24}/><div><h3>A shared media library</h3><p>Keep the source video ready for your next post.</p></div></article>
+        <article><SlidersHorizontal size={24}/><div><h3>Settings for each channel</h3><p>Prepare each destination in its own format, with its own publishing options.</p></div></article>
+        <article><WandSparkles size={24}/><div><h3>Caption assistance</h3><p>Generate a starting caption, then edit it in your own voice.</p></div></article>
+        <article><Clock3 size={24}/><div><h3>Publishing history</h3><p>See individual channel results in one place.</p></div></article>
       </div>
     </section>
 
-
     <section className="pc-editorial-channels" id="channel-destinations">
       <div className="pc-editorial-channel-heading">
-        <h2><span className="pc-type-bold">One workflow.</span><br/><span className="pc-type-italic">Three</span> <span className="pc-type-bold-italic">destinations.</span></h2>
-        <p>Prepare video content for the platforms your audience already uses.</p>
+        <h2>Where your<br/>audience is.</h2>
+        <p>Choose the destinations that make sense for your content.</p>
       </div>
       <div className="pc-editorial-channel-list">
-        <article className="pc-channel-instagram"><Instagram size={25}/><h3>Instagram</h3><p>Prepare Reels and choose whether to share them to your feed.</p></article>
-        <article className="pc-channel-youtube"><Youtube size={27}/><h3>YouTube</h3><p>Publish Shorts or longer videos with the appropriate settings.</p></article>
-        <article className="pc-channel-facebook"><Facebook size={25}/><h3>Facebook</h3><p>Publish video content to your Facebook Page as Reels.</p></article>
+        <article><Instagram size={38}/><h3>Instagram</h3><p>Reels with the option to share to your feed.</p></article>
+        <article><Youtube size={40}/><h3>YouTube</h3><p>Shorts and longer videos, with YouTube-specific settings.</p></article>
+        <article><Facebook size={38}/><h3>Facebook</h3><p>Reels on your connected Facebook Page.</p></article>
       </div>
     </section>
 
     <section className="pc-editorial-close" id="publishing">
-      <h2><span className="pc-type-bold">Your next video</span><br/><span className="pc-type-italic">is ready for its</span> <span className="pc-type-bold-italic">audience.</span></h2>
-      <p>Bring your next upload into PostCircuit and take it from file to published post.</p>
-      <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={18}/></button>
-      
+      <h2>Ready when<br/>you are.</h2>
+      <p>Make your next upload a little easier.</p>
+      <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={20}/></button>
     </section>
 
     <footer className="pc-site-footer">

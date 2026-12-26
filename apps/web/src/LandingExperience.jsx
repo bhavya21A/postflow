@@ -1,110 +1,110 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Check, CloudUpload, Facebook, Film, Instagram, Play, Youtube } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ChevronDown, Clock3, Facebook, FileVideo2, Film, Instagram, LayoutDashboard, Plus, Settings2, ShieldCheck, Youtube } from 'lucide-react';
+import samplePhoto from './landing-photo.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const steps = [
+  { name: 'Video', title: 'Bring your video.', description: 'Upload the finished edit, or choose an existing video from your media library.' },
+  { name: 'Destinations', title: 'Choose your channels.', description: 'Select Instagram, YouTube or Facebook. Use only the destinations you want.' },
+  { name: 'Content', title: 'Make it fit each platform.', description: 'Write your own captions or use caption assistance. Set the details for each channel.' },
+  { name: 'Review & publish', title: 'Review. Then publish.', description: 'Confirm the video, content and settings before publishing. Check each channel result in your history.' },
+];
 const destinations = [
-  { name: 'Instagram', format: 'Reel', icon: Instagram },
-  { name: 'YouTube', format: 'Short', icon: Youtube },
-  { name: 'Facebook', format: 'Page Reel', icon: Facebook },
+  { name: 'Instagram', detail: 'Reel · Share to feed', icon: Instagram },
+  { name: 'YouTube', detail: 'Public · Not made for kids', icon: Youtube },
+  { name: 'Facebook', detail: 'Page Reel', icon: Facebook },
+];
+const navigation = [
+  { name: 'Overview', icon: LayoutDashboard },
+  { name: 'Create post', icon: Plus },
+  { name: 'Media library', icon: Film },
+  { name: 'Publishing history', icon: Clock3 },
+  { name: 'Terms & storage', icon: ShieldCheck },
 ];
 
-// Original geometric motion artwork, built with CSS. No video requests or generated assets.
-function MotionArtwork() {
-  return <div className="pc-motion-art" aria-hidden="true">
-    <div className="pc-art-orb"/>
-    <div className="pc-art-horizon"/>
-    <div className="pc-art-caption"><span>CREATOR SERIES</span><strong>AFTER<br/>HOURS<span>.</span></strong><small>01 — MOTION STUDY</small></div>
-    <div className="pc-art-frame"/>
-  </div>;
-}
-
-export function HeroMotion() {
+// A static, sanitized product illustration based on the actual Create Post
+// review step. Never mounts the authenticated composer or calls any API.
+export function ProductShowcase() {
   const ref = useRef(null);
   useEffect(() => {
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
-      const scene = ref.current;
-      if (!scene) return;
-      const hero = scene.closest('.pc-obsidian-hero');
-      const words = hero.querySelectorAll('.pc-hero-word');
-      const context = gsap.context(() => {
-        gsap.fromTo(words, { yPercent: 110 }, { yPercent: 0, duration: .95, stagger: .15, ease: 'power4.out', clearProps: 'transform' });
-        gsap.fromTo(hero.querySelectorAll('.pc-motion-kicker,.pc-obsidian-content > p,.pc-obsidian-actions'), { opacity: 0, y: 15 }, { opacity: 1, y: 0, duration: .65, stagger: .12, delay: .28, ease: 'power2.out', clearProps: 'opacity,transform' });
-        gsap.fromTo('.pc-hero-film', { opacity: 0, scale: .88, rotate: -9 }, { opacity: 1, scale: 1, rotate: -5, delay: .13, duration: 1.1, ease: 'power3.out' });
-        gsap.fromTo('.pc-hero-platform', { opacity: 0, x: -22 }, { opacity: 1, x: 0, stagger: .14, delay: .6, duration: .7, ease: 'power3.out' });
-        gsap.fromTo('.pc-hero-beam', { scaleX: 0 }, { scaleX: 1, duration: .8, delay: .45, ease: 'power2.out' });
-        gsap.to('.pc-hero-orbit', { rotation: 24, scale: 1.12, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
-        gsap.to('.pc-hero-assembly', { y: -65, scale: .94, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
-      }, scene);
-      return () => context.revert();
-    });
-    return () => motion.revert();
-  }, []);
-  return <div className="pc-hero-visual" ref={ref} role="img" aria-label="Motion artwork showing one source video connected to Instagram, YouTube and Facebook">
-    <div className="pc-hero-orbit" aria-hidden="true"><i/><i/><i/><i/></div>
-    <div className="pc-hero-assembly" aria-hidden="true">
-      <div className="pc-hero-film">
-        <div className="pc-hero-film-top"><Film size={15}/><span>source.mp4</span><span>9:16</span></div>
-        <MotionArtwork/>
-        <div className="pc-hero-film-bottom"><Play size={13}/><i/><span>00:15</span></div>
-      </div>
-      <svg className="pc-hero-branches" viewBox="0 0 180 270" preserveAspectRatio="none" aria-hidden="true">
-        <g className="pc-hero-beam" fill="none" stroke="currentColor" strokeWidth="1.25"><path d="M0 135 H35 Q55 135 55 115 V45 Q55 25 75 25 H180"/><path d="M0 135 H180"/><path d="M0 135 H35 Q55 135 55 155 V225 Q55 245 75 245 H180"/></g>
-      </svg>
-      <div className="pc-hero-platforms">{destinations.map(d=><div className="pc-hero-platform" key={d.name}><d.icon size={23}/><div><b>{d.name}</b><small>{d.format}</small></div></div>)}</div>
-    </div>
-    <span className="pc-hero-visual-caption"><span/> ONE SOURCE / THREE DESTINATIONS</span>
-  </div>;
-}
-
-export default function LandingExperience() {
-  const stage = useRef(null);
-  useEffect(() => {
-    const motion = gsap.matchMedia();
-    motion.add('(prefers-reduced-motion: no-preference)', () => {
-      const root = stage.current;
+      const root = ref.current;
       if (!root) return;
+      const hero = root.closest('.pc-obsidian-hero');
       const context = gsap.context(() => {
-        const timeline = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
-          trigger: root, start: 'top 90%', end: 'top 18%', scrub: .45,
-        } });
-        timeline.fromTo('.pc-flow-source', { y: -35, opacity: .15, scale: .92 }, { y: 0, opacity: 1, scale: 1, duration: .25 })
-          .fromTo('.pc-flow-upload-fill', { scaleX: 0 }, { scaleX: 1, duration: .24 }, .16)
-          .fromTo('.pc-flow-upload-check', { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .12 }, .39)
-          .fromTo('.pc-flow-path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .32, stagger: .045 }, .42)
-          .fromTo('.pc-flow-preview', { y: 40, opacity: 0, scale: .94 }, { y: 0, opacity: 1, scale: 1, duration: .28, stagger: .09, ease: 'power2.out' }, .64);
+        gsap.fromTo(hero.querySelectorAll('.pc-hero-word'), { yPercent: 110 }, { yPercent: 0, duration: .95, stagger: .13, ease: 'power4.out', clearProps: 'transform' });
+        gsap.fromTo(hero.querySelectorAll('.pc-hero-intro > p, .pc-hero-intro .pc-obsidian-actions'), { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .65, delay: .2, stagger: .1, ease: 'power2.out', clearProps: 'transform,opacity' });
+        gsap.fromTo('.pc-product-window', { y: 35, clipPath: 'inset(3% 0 0 0)' }, { y: 0, clipPath: 'inset(0% 0 0 0)', duration: 1.05, delay: .16, ease: 'power3.out', clearProps: 'transform,clipPath' });
+        gsap.fromTo('.pc-product-photo img', { scale: 1.10, yPercent: -2 }, { scale: 1, yPercent: 2, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom top', scrub: .65 } });
+        gsap.to('.pc-product-window', { y: -16, ease: 'none', scrollTrigger: { trigger: root, start: 'top 20%', end: 'bottom top', scrub: .6 } });
       }, root);
       return () => context.revert();
     });
     return () => motion.revert();
   }, []);
-  return <div className="pc-flow-stage" ref={stage} aria-label="Illustration of video upload and distribution to three channels">
-    <div className="pc-flow-source">
-      <div className="pc-flow-source-thumb"><MotionArtwork/></div>
-      <div className="pc-flow-file"><div><CloudUpload size={19}/><b>Upload your video</b></div><span>after-hours.mp4 · 9:16</span><div className="pc-flow-upload"><i className="pc-flow-upload-fill"/></div></div>
-      <Check className="pc-flow-upload-check" size={22}/>
-    </div>
-    <svg className="pc-flow-lines" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.3">
-        <path className="pc-flow-track" d="M300 0 V28 Q300 40 286 40 H114 Q100 40 100 54 V100"/>
-        <path className="pc-flow-track" d="M300 0 V100"/>
-        <path className="pc-flow-track" d="M300 0 V28 Q300 40 314 40 H486 Q500 40 500 54 V100"/>
-        <path className="pc-flow-path" pathLength="1" d="M300 0 V28 Q300 40 286 40 H114 Q100 40 100 54 V100"/>
-        <path className="pc-flow-path" pathLength="1" d="M300 0 V100"/>
-        <path className="pc-flow-path" pathLength="1" d="M300 0 V28 Q300 40 314 40 H486 Q500 40 500 54 V100"/>
-      </g>
-    </svg>
-    <div className="pc-flow-destinations">{destinations.map(d=><div className="pc-flow-preview" key={d.name}>
-      <div className="pc-flow-device">
-        <div className="pc-flow-device-top"><d.icon size={19}/><span>{d.format}</span></div>
-        <MotionArtwork/>
-        <div className="pc-flow-device-bottom"><i/><i/><i/></div>
+  return <figure className="pc-product-showcase" ref={ref}>
+    <div className="pc-product-stage">
+      <div className="pc-product-window" role="img" aria-label="Illustrative PostCircuit Create post screen: review a sample video and settings for Instagram, YouTube and Facebook">
+        <aside className="pc-shot-sidebar" aria-hidden="true">
+          <div className="pc-shot-brand"><img src="/postcircuit-mark.svg" alt=""/><b>postcircuit</b></div>
+          <div className="pc-shot-workspace"><span>C</span><div><b>My workspace</b><small>Personal space</small></div><ChevronDown size={13}/></div>
+          <div className="pc-shot-nav">{navigation.map(n=><span key={n.name} className={n.name === 'Create post' ? 'active' : ''}><n.icon size={16}/>{n.name}</span>)}</div>
+          <span className="pc-shot-settings"><Settings2 size={16}/>Settings</span>
+        </aside>
+        <div className="pc-shot-main" aria-hidden="true">
+          <div className="pc-shot-top"><span>Workspace <i>/</i> <b>Create post</b></span><span className="pc-shot-draft"><Check size={14}/> Local draft</span></div>
+          <div className="pc-shot-content">
+            <div className="pc-shot-title"><h3>Create post<span>.</span></h3><p>Prepare one video for the channels you choose.</p></div>
+            <div className="pc-shot-steps">{steps.map((s,i)=><span className={i===3?'current':'done'} key={s.name}><i>{i===3?4:<Check size={13}/>}</i>{s.name}</span>)}</div>
+            <div className="pc-shot-review">
+              <div className="pc-shot-review-main">
+                <h4>Review &amp; publish</h4>
+                <p>Check your video, destinations and settings before posting.</p>
+                <div className="pc-shot-file"><FileVideo2 size={21}/><div><b>mountain-journal.mp4</b><small>Original video · 9:16</small></div><span>Edit video</span></div>
+                <div className="pc-shot-destinations">{destinations.map(d=><div key={d.name}><d.icon size={20}/><div><b>{d.name}</b><small>{d.detail}</small></div><span>Settings</span><ChevronDown size={15}/></div>)}</div>
+                <div className="pc-shot-publish"><small>Step 4 of 4</small><span>Publish to 3 channels <ArrowRight size={16}/></span></div>
+              </div>
+              <aside className="pc-shot-preview">
+                <div><b>Post preview</b><span><Instagram size={15}/> Instagram</span></div>
+                <div className="pc-product-photo"><img src={samplePhoto} alt="" loading="eager" decoding="async"/></div>
+                <p>A little time away from the city.</p>
+              </aside>
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="pc-flow-platform-label"><d.icon size={18}/><b>{d.name}</b><small>{d.format}</small></div>
-    </div>)}</div>
-    <p className="pc-flow-description">One upload. Platform-specific preparation. Review before publishing.</p>
-  </div>;
+    </div>
+    <figcaption><span>PostCircuit — Create post, illustrated with sample content.</span><span>Photo: <a href="https://unsplash.com/@samferrara" target="_blank" rel="noreferrer">Sam Ferrara / Unsplash</a></span></figcaption>
+  </figure>;
+}
+
+export default function LandingExperience() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const motion = gsap.matchMedia();
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      const root = ref.current;
+      if (!root) return;
+      const context = gsap.context(() => {
+        root.querySelectorAll('.pc-workflow-step').forEach(row => {
+          gsap.fromTo(row.querySelector('.pc-workflow-step-copy'), { opacity: .15, y: 22 }, { opacity: 1, y: 0, duration: .65, ease: 'power3.out', scrollTrigger: { trigger: row, start: 'top 86%', once: true }, clearProps: 'transform,opacity' });
+          gsap.fromTo(row.querySelector('.pc-workflow-rule'), { scaleX: 0 }, { scaleX: 1, duration: .75, ease: 'power2.out', scrollTrigger: { trigger: row, start: 'top 92%', once: true } });
+        });
+      }, root);
+      return () => context.revert();
+    });
+    return () => motion.revert();
+  }, []);
+  return <ol className="pc-workflow-editorial" ref={ref}>
+    {steps.map((s,i)=><li className="pc-workflow-step" key={s.name}>
+      <span className="pc-workflow-rule" aria-hidden="true"/>
+      <span className="pc-workflow-step-index">{String(i+1).padStart(2,'0')} <span>{s.name}</span></span>
+      <div className="pc-workflow-step-copy"><h3>{s.title}</h3><p>{s.description}</p></div>
+      {i === steps.length-1 ? <Check size={25} aria-hidden="true"/> : <ArrowDown size={25} aria-hidden="true"/>}
+    </li>)}
+  </ol>;
 }
