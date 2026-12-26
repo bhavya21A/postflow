@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
-import LandingExperience, { ProductShowcase } from './LandingExperience.jsx';
+import LandingExperience, { HeroMotion } from './LandingExperience.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -106,7 +106,7 @@ function Landing({ onEnter, busy, configError, loading }) {
         }
         for (const selector of ['.pc-editorial-feature-lines', '.pc-editorial-channel-list']) {
           const group = root.querySelector(selector);
-          if (group) reveal([...group.querySelectorAll('article')], group, .12);
+          if (group) for (const row of group.querySelectorAll('article')) reveal([row], row, 0);
         }
       }, landingRef);
       return () => scope.revert();
@@ -116,12 +116,9 @@ function Landing({ onEnter, busy, configError, loading }) {
 
   return <main className="pc-obsidian-landing" id="top" ref={landingRef}>
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
+      <HeroMotion />
       <header className="pc-obsidian-nav">
         <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
-          <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
-            <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="currentColor" strokeWidth="1.35"/>
-            <path d="m17 9.3 7.1 7.7-7.1 7.7-7.1-7.7L17 9.3Z" fill="currentColor"/>
-          </svg>
           <span>POSTCIRCUIT</span>
         </a>
         <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
@@ -134,7 +131,7 @@ function Landing({ onEnter, busy, configError, loading }) {
           <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
         </div>
       </header>
-      <div className="pc-product-hero" id="workflow">
+      <div className="pc-cinematic-hero" id="workflow">
         <div className="pc-hero-title">
           <h1 aria-label="One video. Everywhere."><span className="pc-hero-mask"><span className="pc-hero-word">One video.</span></span><span className="pc-hero-mask"><span className="pc-hero-word pc-hero-accent">Everywhere.</span></span></h1>
         </div>
@@ -146,12 +143,9 @@ function Landing({ onEnter, busy, configError, loading }) {
           </div>
         </div>
       </div>
-      <ProductShowcase />
       <div className="pc-platform-line" id="channels">
-        <span>Publish directly to</span>
-        <span><Instagram size={24}/> Instagram</span>
-        <span><Youtube size={26}/> YouTube</span>
-        <span><Facebook size={23}/> Facebook</span>
+        <div><span>Publish directly to</span><span><Instagram size={22}/> Instagram</span><span><Youtube size={24}/> YouTube</span><span><Facebook size={21}/> Facebook</span></div>
+        <a className="pc-hero-scroll" href="#workflow-details" aria-label="Scroll to how it works"><ArrowDownRight size={23}/></a>
       </div>
     </section>
 
@@ -199,10 +193,6 @@ function Landing({ onEnter, busy, configError, loading }) {
       <div className="pc-site-footer-main">
         <div className="pc-site-footer-brand">
           <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
-            <svg className="pc-obsidian-mark" viewBox="0 0 34 34" aria-hidden="true">
-              <path d="M17 2.8 30.2 10.4v13.2L17 31.2 3.8 23.6V10.4L17 2.8Z" fill="none" stroke="currentColor" strokeWidth="1.35"/>
-              <path d="m17 9.3 7.1 7.7-7.1 7.7-7.1-7.7L17 9.3Z" fill="currentColor"/>
-            </svg>
             <span>POSTCIRCUIT</span>
           </a>
           <p>One place to prepare, manage and publish video content across your channels.</p>
@@ -228,7 +218,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
       <div className="pc-site-footer-bottom">
         <span>© 2026 PostCircuit</span>
-        <span>Make once. Publish across your channels.</span>
+        <span>Photography: <a href="https://unsplash.com/photos/aerial-view-of-road-near-body-of-water-during-daytime-6er7GR_nseQ" target="_blank" rel="noreferrer">Riley</a> &amp; <a href="https://unsplash.com/@samferrara" target="_blank" rel="noreferrer">Sam Ferrara</a> / Unsplash</span>
         <a href="#top">Back to top ↑</a>
       </div>
     </footer>
