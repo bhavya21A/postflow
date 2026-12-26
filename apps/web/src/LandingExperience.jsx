@@ -69,7 +69,7 @@ export default function LandingExperience() {
       if (!root) return;
       const context = gsap.context(() => {
         const timeline = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
-          trigger: root, start: 'top 82%', end: 'bottom 62%', scrub: .65,
+          trigger: root, start: 'top 90%', end: 'top 18%', scrub: .45,
         } });
         timeline.fromTo('.pc-flow-source', { y: -35, opacity: .15, scale: .92 }, { y: 0, opacity: 1, scale: 1, duration: .25 })
           .fromTo('.pc-flow-upload-fill', { scaleX: 0 }, { scaleX: 1, duration: .24 }, .16)

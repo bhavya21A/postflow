@@ -18,7 +18,7 @@ test('scroll illustration is not an interactive demo or actual publishing',()=>{
 test('motion is scoped, cleaned up, responsive and reduced motion leaves all content visible',()=>{
   assert.match(motion,/gsap\.matchMedia\(\)/);
   assert.match(motion,/prefers-reduced-motion: no-preference/);
-  assert.match(motion,/scrub: \.65/);
+  assert.match(motion,/start: 'top 90%', end: 'top 18%', scrub: \.45/);
   assert.match(motion,/return \(\) => context.revert\(\)/);
   assert.match(motion,/return \(\) => motion.revert\(\)/);
   assert.match(app,/autoRaf: false/);
