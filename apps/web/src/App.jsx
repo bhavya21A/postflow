@@ -254,40 +254,48 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
     </footer>
 
-    {signInOpen && <div className="pc-simple-backdrop pc-auth-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
-      <section className="pc-simple-dialog pc-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title">
-        <div className="pc-auth-visual">
-          <div className="pc-auth-visual-top"><Brand light/><span>CREATOR WORKSPACE</span></div>
-          <div className="pc-auth-art" aria-hidden="true">
-            <div className="pc-auth-orbit pc-auth-orbit-one"/>
-            <div className="pc-auth-orbit pc-auth-orbit-two"/>
-            <div className="pc-auth-orbit-core"><Play size={24} fill="currentColor"/></div>
-            <span className="pc-auth-channel pc-auth-channel-instagram"><Instagram size={19}/></span>
-            <span className="pc-auth-channel pc-auth-channel-youtube"><Youtube size={20}/></span>
-            <span className="pc-auth-channel pc-auth-channel-facebook"><Facebook size={19}/></span>
-            <span className="pc-auth-art-caption">ONE VIDEO<br/><b>THREE DESTINATIONS</b></span>
+    {signInOpen && <div className="pc-simple-backdrop pc-auth-backdrop pc-news-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
+      <section className="pc-simple-dialog pc-auth-dialog pc-news-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title">
+        <div className="pc-news-paper">
+          <div className="pc-news-masthead">
+            <Brand/>
+            <span className="pc-news-edition">THE CREATOR EDITION <i/> VOL. 01 — 2026</span>
           </div>
-          <div className="pc-auth-visual-copy">
-            <span className="pc-auth-kicker">YOUR CONTENT, IN MOTION</span>
-            <p>Make once.<br/><em>Publish everywhere.</em></p>
-            <span className="pc-auth-visual-note">A calmer way to show up on every channel.</span>
+          <div className="pc-news-rule"><span>THE DAILY CIRCUIT</span><span>MAKE ONCE. PUBLISH EVERYWHERE.</span></div>
+          <div className="pc-news-headline">
+            <span className="pc-news-kicker"><i/> A NEW WAY TO PUBLISH</span>
+            <h3>One story.<br/><em>Everywhere.</em></h3>
+            <p>Your next post deserves more than one destination.</p>
           </div>
-          <div className="pc-auth-visual-bottom"><span>INSTAGRAM REELS</span><i/><span>YOUTUBE</span><i/><span>FACEBOOK REELS</span></div>
+          <div className="pc-news-graphic" aria-hidden="true">
+            <div className="pc-news-signal pc-news-signal-a"/>
+            <div className="pc-news-signal pc-news-signal-b"/>
+            <div className="pc-news-core"><Play size={25} fill="currentColor"/></div>
+            <span className="pc-news-platform pc-news-instagram"><Instagram size={18}/></span>
+            <span className="pc-news-platform pc-news-youtube"><Youtube size={19}/></span>
+            <span className="pc-news-platform pc-news-facebook"><Facebook size={18}/></span>
+            <span className="pc-news-graphic-note">01 VIDEO / 03 CHANNELS</span>
+          </div>
+          <div className="pc-news-bottom">
+            <span>INSTAGRAM REELS</span><i/><span>YOUTUBE</span><i/><span>FACEBOOK REELS</span>
+          </div>
+          <div className="pc-news-ticker" aria-hidden="true"><span>CREATE ONCE&nbsp; ✳ &nbsp;PUBLISH EVERYWHERE&nbsp; ✳ &nbsp;CREATE ONCE&nbsp; ✳ &nbsp;PUBLISH EVERYWHERE&nbsp; ✳ &nbsp;</span><span>CREATE ONCE&nbsp; ✳ &nbsp;PUBLISH EVERYWHERE&nbsp; ✳ &nbsp;CREATE ONCE&nbsp; ✳ &nbsp;PUBLISH EVERYWHERE&nbsp; ✳ &nbsp;</span></div>
         </div>
-        <div className="pc-auth-form">
-          <button className="pc-simple-close pc-auth-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button>
+        <div className="pc-auth-form pc-news-form">
+          <button className="pc-simple-close pc-auth-close pc-news-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button>
+          <div className="pc-news-form-top"><span>POSTCIRCUIT / ACCESS</span><span>EST. 2026</span></div>
           <div className="pc-auth-form-content">
             <span className="pc-auth-form-eyebrow"><i/> YOUR WORKSPACE AWAITS</span>
             <h2 id="pc-simple-auth-title">Good to have<br/>you <em>back.</em></h2>
             <p className="pc-auth-form-description">Sign in to pick up where your next post begins.</p>
-            <button className="pc-simple-google pc-auth-google" onClick={onEnter} disabled={busy}>
+            <button className="pc-simple-google pc-auth-google pc-news-google" onClick={onEnter} disabled={busy}>
               <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9l6.9-5.2Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>
               <span>{busy ? 'Connecting…' : 'Continue with Google'}</span><ArrowRight size={16}/>
             </button>
             {configError && <p className="pc-simple-error pc-auth-error" role="alert">{configError}</p>}
-            <div className="pc-auth-security"><ShieldCheck size={17}/><span><b>Secure Google sign-in</b><small>Only authorised workspace members can access this space.</small></span></div>
+            <div className="pc-auth-security pc-news-security"><ShieldCheck size={17}/><span><b>Secure Google sign-in</b><small>Only authorised workspace members can access this space.</small></span></div>
           </div>
-          <div className="pc-auth-form-bottom"><span>POSTCIRCUIT © 2026</span><span>MAKE ONCE. PUBLISH EVERYWHERE.</span></div>
+          <div className="pc-news-form-footer"><span>PRIVATE WORKSPACE ACCESS</span><span>POSTCIRCUIT © 2026</span></div>
         </div>
       </section>
     </div>}
