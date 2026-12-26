@@ -7,11 +7,12 @@ import { Shader, Grain, Silk } from '@shader-core/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
+import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
   Clock3, CloudUpload, Command, FileVideo2, Film, Gauge, Instagram, LayoutDashboard,
   Link2, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles,
-  Youtube, Facebook, X, Play, Upload, WandSparkles, LogOut, SlidersHorizontal, Sun, Moon
+  Youtube, Facebook, X, Play, Upload, WandSparkles, LogOut, SlidersHorizontal, Sun, Moon, ChevronRight, RefreshCw, AlertCircle, Circle, HardDrive
 } from 'lucide-react';
 
 const navItems = [
@@ -286,80 +287,191 @@ function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose 
   return <><div className={`sidebar-backdrop ${collapsed ? "" : "visible"}`} onClick={onClose}/><aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
     <button className="sidebar-collapse-button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Menu size={17}/></button>
     <div className="sidebar-brand"><Brand/><span className="workspace-tag">WORKSPACE</span></div>
-    <div className="workspace-switch"><div className="workspace-avatar">B</div><div><b>My workspace</b><small>Personal space</small></div><ChevronDown size={15}/></div>
+    <div className="workspace-switch"><div className="workspace-avatar">{(user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "U")[0].toUpperCase()}</div><div><b>My workspace</b><small>Personal space</small></div><ChevronDown size={15}/></div>
     <div className="nav-caption">WORKSPACE</div>
-    <div className="nav-list">{navItems.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => { setPage(item.id); onClose(); }}><item.icon size={17}/><span>{item.label}</span>{item.id === 'create' && <kbd>⌘ K</kbd>}</button>)}</div>
-    <div className="nav-caption channels-caption">CHANNEL SETTINGS <span className="tiny-plus">+</span></div>
-    {platforms.map(p => <button className={`channel-nav ${page === "channel-" + p.id ? "active" : ""}`} key={p.id} onClick={() => { setPage("channel-" + p.id); onClose(); }} title={p.name + " settings"}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span><i className="connection-off"/></button>)}
-    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className="nav-item" onClick={() => setPage('settings')}><Settings2 size={17}/> Settings</button><div className="user-row"><div className="user-avatar">{((user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "U").split(/\s+/).map(part => part[0]).slice(0,2).join('')).toUpperCase()}</div><div className="user-identity"><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || "Your account"}</b><small>{user?.email || "Signed-in account"}</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><LogOut size={15}/></button></div></div>
+    <div className="nav-list">{navItems.map(item => <button key={item.id} title={item.label} aria-current={page === item.id ? "page" : undefined} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => { setPage(item.id); onClose(); }}><item.icon size={17}/><span>{item.label}</span></button>)}</div>
+    <div className="nav-caption channels-caption">CHANNEL SETTINGS </div>
+    {platforms.map(p => <button className={`channel-nav ${page === "channel-" + p.id ? "active" : ""}`} key={p.id} onClick={() => { setPage("channel-" + p.id); onClose(); }} title={p.name + " settings"}><span className={`platform-icon ${p.tone}`}><p.icon size={15}/></span><span>{p.name}</span></button>)}
+    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Get help setting up your channels.</p><button onClick={() => setPage('accounts')}>View setup guide <ArrowRight size={13}/></button></div><button className={`nav-item ${page === "settings" ? "active" : ""}`} title="Settings" onClick={() => { setPage('settings'); onClose(); }}><Settings2 size={17}/><span>Settings</span></button><div className="user-row"><div className="user-avatar">{((user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "U").split(/\s+/).map(part => part[0]).slice(0,2).join('')).toUpperCase()}</div><div className="user-identity"><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || "Your account"}</b><small>{user?.email || "Signed-in account"}</small></div><button className="signout-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><LogOut size={15}/></button></div></div>
   </aside></>;
 }
 
-function Topbar({ title, subtitle, onCreate, theme, onToggleTheme }) {
-  return <header className="topbar"><div className="topbar-heading"><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button><button className="icon-button theme-toggle" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button></div></header>;
+function Topbar({ title, subtitle, onCreate, theme, onToggleTheme, overview, collapsed, onToggleSidebar }) {
+  return <header className="topbar"><div className="topbar-heading"><button className="ov-mobile-menu" onClick={onToggleSidebar} aria-label={collapsed ? "Open navigation" : "Close navigation"} aria-expanded={!collapsed}><Menu size={21}/></button><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div></div><div className="top-actions">{!overview && <><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button></>}<button className="icon-button theme-toggle" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>{!overview && <button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button>}</div></header>;
 }
 
-function StatCard({ label, value, note, icon: Icon, accent }) {
-  return <div className="stat-card"><div className="stat-head"><span>{label}</span><span className={`stat-icon ${accent || ''}`}><Icon size={16}/></span></div><strong>{value}</strong><small>{note}</small></div>;
+const OVERVIEW_STATUS = {
+  published: 'Published', partial: 'Partially published', failed: 'Failed',
+  pending: 'In progress', draft: 'Draft', unknown: 'Not reported',
+};
+
+function OverviewStatus({ status }) {
+  return <span className={'ov-status ov-status-' + status}><i/>{OVERVIEW_STATUS[status] || OVERVIEW_STATUS.unknown}</span>;
 }
 
-function Overview({ setPage, userId }) {
+function OverviewAction({ onClick, children }) {
+  return <button className="ov-link" onClick={onClick}>{children}<ArrowRight size={15} aria-hidden="true"/></button>;
+}
+
+function StatCard({ label, value, note, icon: Icon, onClick }) {
+  return <button type="button" className="ov-stat" onClick={onClick}>
+    <span className="ov-stat-head"><span>{label}</span><Icon size={19} strokeWidth={1.7} aria-hidden="true"/></span>
+    <strong>{value}</strong>
+    <span className="ov-stat-foot">{note}<ArrowRight size={15} aria-hidden="true"/></span>
+  </button>;
+}
+
+function OverviewEmpty({ icon: Icon, title, description, action, onAction }) {
+  return <div className="ov-empty"><span className="ov-empty-icon"><Icon size={22} strokeWidth={1.7}/></span><div><b>{title}</b><p>{description}</p></div>{action && <OverviewAction onClick={onAction}>{action}</OverviewAction>}</div>;
+}
+
+function PublishingActivity({ history, loading, setPage }) {
+  const [days, setDays] = useState(14);
+  const buckets = activityBuckets(history || [], days);
+  const totals = buckets.reduce((sum, bucket) => ({
+    published: sum.published + bucket.published, attention: sum.attention + bucket.attention, pending: sum.pending + bucket.pending,
+  }), { published: 0, attention: 0, pending: 0 });
+  const total = totals.published + totals.attention + totals.pending;
+  const max = Math.max(4, Math.ceil(Math.max(...buckets.map(b => b.published + b.attention + b.pending)) / 4) * 4);
+  const tickIndexes = new Set([0, Math.round((days - 1) / 3), Math.round((days - 1) * 2 / 3), days - 1]);
+  const shortDate = date => date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return <section className="ov-panel ov-activity" aria-labelledby="ov-activity-title">
+    <div className="ov-panel-head"><div><h2 id="ov-activity-title">Publishing activity</h2><p>Daily results from your latest publishing records</p></div><div className="ov-period" role="group" aria-label="Activity period">{[14, 30].map(value => <button key={value} aria-pressed={days === value} onClick={() => setDays(value)}>{value}D</button>)}</div></div>
+    {loading ? <OverviewEmpty icon={Activity} title="Loading publishing activity…" description="Fetching saved publishing records."/> : history === null ? <OverviewEmpty icon={Activity} title="Activity unavailable" description="Refresh the overview to try again."/> : <>
+      <div className="ov-activity-summary"><strong>{totals.published}</strong><div><b>Published</b><span>Last {days} days · {total} {total === 1 ? 'record' : 'records'}</span></div></div>
+      <div className="ov-chart" role="group" aria-label={'Publishing activity for the last ' + days + ' days'}>
+        <div className="ov-chart-axis" aria-hidden="true">{[max, max * .75, max * .5, max * .25, 0].map(tick => <span key={tick}>{tick}</span>)}</div>
+        <div className="ov-chart-body">
+          <div className="ov-chart-grid" aria-hidden="true">{[0, 1, 2, 3, 4].map(tick => <i key={tick}/>)}</div>
+          <div className="ov-chart-bars" style={{ '--ov-days': days }}>{buckets.map(bucket => <div key={bucket.date.toISOString()} className="ov-chart-day" role="img" aria-label={shortDate(bucket.date) + ': ' + bucket.published + ' published, ' + bucket.attention + ' need attention, ' + bucket.pending + ' in progress'} title={shortDate(bucket.date) + ' • ' + bucket.published + ' published · ' + bucket.attention + ' need attention · ' + bucket.pending + ' in progress'}>
+            <div className="ov-bar-stack">{bucket.pending > 0 && <i className="ov-bar-pending" style={{ height: bucket.pending / max * 100 + '%' }}/>} {bucket.attention > 0 && <i className="ov-bar-attention" style={{ height: bucket.attention / max * 100 + '%' }}/>} {bucket.published > 0 && <i className="ov-bar-published" style={{ height: bucket.published / max * 100 + '%' }}/>}</div>
+          </div>)}</div>
+          {!total && <div className="ov-chart-empty">No publishing activity in this period.</div>}
+          <div className="ov-chart-labels" style={{ '--ov-days': days }} aria-hidden="true">{buckets.map((bucket, index) => <span key={index}>{tickIndexes.has(index) ? shortDate(bucket.date) : ''}</span>)}</div>
+        </div>
+      </div>
+      <div className="ov-chart-footer"><div className="ov-legend"><span><i className="ov-bar-published"/>Published</span><span><i className="ov-bar-attention"/>Needs attention</span><span><i className="ov-bar-pending"/>In progress</span></div><OverviewAction onClick={() => setPage('history')}>History</OverviewAction></div>
+    </>}
+  </section>;
+}
+
+function Overview({ setPage, user }) {
   const { apiBase, getHeaders } = useApiSession();
+  const userId = user.id;
   const [stats, setStats] = useState({ media: null, history: null, accounts: null });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [draftCount, setDraftCount] = useState(null);
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
+    setLoading(true);
+    setErrors([]);
+    setStats({ media: null, history: null, accounts: null });
     (async () => {
-      setLoading(true); setError('');
       try {
         const headers = await getHeaders();
-        const results = await Promise.all([
-          fetch(apiBase + '/api/media', { headers }),
-          fetch(apiBase + '/api/history', { headers }),
-          fetch(apiBase + '/api/accounts', { headers }),
-        ]);
-        const payloads = await Promise.all(results.map(response => response.json().catch(() => ({}))));
-        const failed = results.findIndex(response => !response.ok);
-        if (failed >= 0) throw new Error(payloads[failed].message || payloads[failed].error || 'Some workspace information could not be loaded.');
-        if (active) setStats({ media: payloads[0], history: payloads[1], accounts: payloads[2] });
-      } catch (err) { if (active) setError(err.message || 'Could not load workspace overview.'); }
-      finally { if (active) setLoading(false); }
+        const endpoints = ['media', 'history', 'accounts'];
+        const results = await Promise.allSettled(endpoints.map(async key => {
+          const response = await fetch(apiBase + '/api/' + key, { headers, signal: controller.signal });
+          const payload = await response.json();
+          // The media API may return the user's library even if the bucket usage scan fails.
+          if (key === 'media' && !response.ok && Array.isArray(payload.media) && payload.error === 'storage_usage_unavailable') {
+            return { media: payload.media, storage: null };
+          }
+          if (!response.ok || !Array.isArray(payload[key])) throw new Error(key + ' unavailable');
+          return payload;
+        }));
+        if (!active) return;
+        const next = {};
+        const failed = [];
+        results.forEach((result, index) => {
+          const key = endpoints[index];
+          next[key] = result.status === 'fulfilled' ? result.value : null;
+          if (result.status === 'rejected') failed.push(({media: 'media library', history: 'publishing history', accounts: 'channel connections'})[key]);
+          else if (key === 'media' && !validStorage(result.value.storage)) failed.push('storage usage');
+        });
+        setStats(next);
+        setErrors(failed);
+      } catch {
+        if (active) setErrors(['workspace data']);
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
-    return () => { active = false; };
-  }, [apiBase, userId]);
-  const mediaItems = stats.media?.media || [];
-  const historyItems = stats.history?.history || [];
-  const accounts = (stats.accounts?.accounts || []).filter(account => ['connected','active','ready'].includes(String(account.status || '').toLowerCase()));
-  const drafts = (() => { try { const d = JSON.parse(localStorage.getItem('postcircuit:create-draft:' + userId) || '{}'); return d.title || d.caption || d.instagramCaption || d.facebookCaption || d.uploadedMediaId ? 1 : 0; } catch { return 0; } })();
-  const steps = [accounts.length > 0, mediaItems.length > 0, historyItems.length > 0 || drafts > 0];
-  const complete = steps.filter(Boolean).length;
-  const recent = historyItems.slice(0, 4);
-  const fmtDate = value => value ? new Date(value).toLocaleString() : 'Date unavailable';
-  return <div className="page-content">
-    <div className="welcome-row"><div><span className="eyebrow">{new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span><h1>Your content,<br className="mobile-break"/> at a glance<span className="accent-dot">.</span></h1><p>A live view of your publishing workspace.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={17}/> Create a post</button></div>
-    {error && <div className="inline-notice wide-notice" role="alert">{error} <button className="text-button" onClick={() => window.location.reload()}>Retry</button></div>}
-    <div className="stat-grid">
-      <StatCard label="Videos in library" value={loading ? '…' : mediaItems.length} note={loading ? 'Loading R2 storage' : (stats.media?.storage ? formatBytes(stats.media.storage.used_bytes) + ' used in R2' : 'Stored in your media library')} icon={FileVideo2}/>
-      <StatCard label="Published posts" value={loading ? '…' : historyItems.filter(post => post.status === 'published' || (post.platforms || []).some(p => p.job?.status === 'published')).length} note={loading ? 'Loading publishing history' : 'Saved publishing records'} icon={Activity} accent="warm"/>
-      <StatCard label="Connected channels" value={loading ? '…' : accounts.length + ' / 3'} note={loading ? 'Checking connections' : 'Active social accounts'} icon={Link2}/>
-      <StatCard label="Drafts" value={loading ? '…' : drafts} note="Saved on this device" icon={Clock3}/>
-    </div>
-    <div className="dashboard-grid">
-      <section className="panel getting-started"><div className="panel-heading"><div><span className="eyebrow">YOUR WORKSPACE PROGRESS</span><h2>{complete === 3 ? 'Your workspace is ready.' : 'Keep building your workspace.'}</h2></div><span className="step-count">{loading ? '…' : complete + ' of 3'}</span></div><div className="progress-track"><span style={{width:(complete/3*100)+'%'}}/></div>
-        <div className="setup-step"><span className="step-number">01</span><div><b>{steps[0] ? 'Channel connected' : 'Connect a channel'}</b><p>{steps[0] ? accounts.length + ' active connection(s).' : 'Choose where you want your videos to go.'}</p></div><button onClick={() => setPage('accounts')}>{steps[0] ? 'Manage' : 'Connect'} <ArrowRight size={14}/></button></div>
-        <div className="setup-step"><span className="step-number">02</span><div><b>{steps[1] ? 'Video added' : 'Add your first video'}</b><p>{steps[1] ? mediaItems.length + ' video(s) stored in R2.' : 'Upload a video to your private media library.'}</p></div><button onClick={() => setPage(steps[1] ? 'library' : 'create')}>{steps[1] ? 'View library' : 'Upload'} <ArrowRight size={14}/></button></div>
-        <div className="setup-step"><span className="step-number">03</span><div><b>{steps[2] ? 'Post activity found' : 'Prepare your first post'}</b><p>{steps[2] ? 'Your saved post activity is available.' : 'Customize the details for each platform.'}</p></div><button onClick={() => setPage(steps[2] ? 'history' : 'create')}>{steps[2] ? 'View history' : 'Get started'} <ArrowRight size={14}/></button></div>
+    return () => { active = false; controller.abort(); };
+  }, [apiBase, userId, refreshKey]);
+
+  useEffect(() => {
+    let active = true;
+    const draftKey = 'postcircuit:create-draft:' + userId;
+    const readDraft = async () => {
+      try {
+        const metadata = JSON.parse(localStorage.getItem(draftKey) || '{}');
+        const count = hasDraftMetadata(metadata) ? 1 : (await loadDraftVideo(draftKey) ? 1 : 0);
+        if (active) setDraftCount(count);
+      } catch {
+        if (active) setDraftCount(null);
+      }
+    };
+    readDraft();
+    window.addEventListener('focus', readDraft);
+    window.addEventListener('storage', readDraft);
+    return () => { active = false; window.removeEventListener('focus', readDraft); window.removeEventListener('storage', readDraft); };
+  }, [userId, refreshKey]);
+
+  const media = stats.media?.media ?? null;
+  const history = stats.history?.history ?? null;
+  const accounts = stats.accounts?.accounts ?? null;
+  const published = history?.filter(post => postOutcome(post) === 'published').length;
+  const connected = accounts === null ? null : platforms.filter(platform => accounts.some(account => account.platform === platform.id && isConnectedAccount(account))).length;
+  const recent = recentPosts(history || []).slice(0, 5);
+  const storage = validStorage(stats.media?.storage) ? stats.media.storage : null;
+  const usage = storage ? storage.used_bytes / storage.limit_bytes * 100 : null;
+  const draftNote = draftCount === null ? 'Saved draft not yet available' : draftCount ? 'Continue your saved post' : 'No saved draft on this device';
+  const firstName = (user.user_metadata?.full_name || user.user_metadata?.name || '').trim().split(/\s+/)[0];
+  const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const fmtDate = post => postDate(post)?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) || 'Date unavailable';
+  const statValue = value => loading ? '…' : value ?? '—';
+  const onboarding = [
+    { done: connected > 0, label: 'Connect a channel', copy: 'Choose a publishing destination.', page: 'accounts', action: 'Connect' },
+    { done: (media?.length || 0) > 0 || draftCount > 0 || (history?.length || 0) > 0, label: 'Prepare a video', copy: 'Upload a video or create a draft.', page: 'create', action: 'Create' },
+    { done: published > 0, label: 'Publish your first post', copy: 'Send a video to a connected channel.', page: 'create', action: 'Publish' },
+  ];
+  const canShowOnboarding = !loading && accounts !== null && media !== null && history !== null && draftCount !== null;
+  const complete = onboarding.filter(step => step.done).length;
+  return <div className="page-content ov-page" aria-busy={loading}>
+    <div className="ov-welcome"><div><div className="ov-date">{dateLabel}</div><h1>{firstName ? 'Welcome back, ' + firstName : 'Your publishing workspace'}<span>.</span></h1><p>Track your videos, connected channels and publishing results.</p></div><div className="ov-welcome-actions"><button type="button" className="ov-refresh" onClick={() => setRefreshKey(key => key + 1)} disabled={loading} title="Refresh overview" aria-label="Refresh overview"><RefreshCw size={17}/></button><button className="button button-primary ov-create" onClick={() => setPage('create')}><Plus size={19}/> Create post</button></div></div>
+    {errors.length > 0 && <div className="ov-notice" role="alert"><AlertCircle size={19}/><span>Could not load {errors.join(', ')}. Other available data is shown below.</span><OverviewAction onClick={() => setRefreshKey(key => key + 1)}>Retry</OverviewAction></div>}
+    <section className="ov-stats" aria-label="Workspace totals">
+      <StatCard label="Videos in library" value={statValue(media?.length)} note={media === null ? (loading ? 'Loading library' : 'Library unavailable') : 'Ready in your library'} icon={FileVideo2} onClick={() => setPage('library')}/>
+      <StatCard label="Published posts" value={statValue(published)} note={history === null ? (loading ? 'Loading history' : 'History unavailable') : history.length >= 100 ? 'Latest 100 records' : 'Successfully published'} icon={Activity} onClick={() => setPage('history')}/>
+      <StatCard label="Connected channels" value={connected === null ? statValue(null) : connected + ' / ' + platforms.length} note={accounts === null ? (loading ? 'Checking connections' : 'Connections unavailable') : 'Publishing destinations'} icon={Link2} onClick={() => setPage('accounts')}/>
+      <StatCard label="Drafts" value={draftCount ?? '—'} note={draftNote} icon={Clock3} onClick={() => setPage('create')}/>
+    </section>
+    {canShowOnboarding && complete < onboarding.length && <section className="ov-panel ov-onboarding" aria-label="Getting started"><div className="ov-panel-head"><div><h2>Get ready to publish</h2><p>{complete} of {onboarding.length} steps complete</p></div><span className="ov-setup-progress" aria-label={complete + ' of 3 steps complete'}>{onboarding.map(step => <i className={step.done ? 'done' : ''} key={step.label}/>)}</span></div><div className="ov-setup-steps">{onboarding.map(step => <div className="ov-setup-step" key={step.label}><span className={'ov-step-icon ' + (step.done ? 'done' : '')}>{step.done ? <Check size={15}/> : <Circle size={15}/>}</span><div><b>{step.label}</b><p>{step.copy}</p></div>{!step.done && <OverviewAction onClick={() => setPage(step.page)}>{step.action}</OverviewAction>}</div>)}</div></section>}
+    <div className="ov-main-grid">
+      <PublishingActivity history={history} loading={loading} setPage={setPage}/>
+      <section className="ov-panel ov-channels" aria-labelledby="ov-channels-title"><div className="ov-panel-head"><div><h2 id="ov-channels-title">Connected channels</h2><p>Manage your publishing destinations</p></div><OverviewAction onClick={() => setPage('accounts')}>Manage</OverviewAction></div>
+        <div className="ov-channel-list">{platforms.map(platform => {
+          const matching = accounts?.filter(account => account.platform === platform.id) || [];
+          const active = matching.filter(isConnectedAccount);
+          const account = active[0] || matching[0];
+          const name = account?.display_name || (account?.username ? (account.username.startsWith('@') ? account.username : '@' + account.username) : '');
+          const status = accounts === null ? (loading ? 'Checking…' : 'Unavailable') : active.length ? 'Connected' : matching.length ? 'Needs attention' : 'Not connected';
+          return <button type="button" className="ov-channel" key={platform.id} onClick={() => setPage('channel-' + platform.id)}><span className={'ov-platform-icon ' + platform.tone}><platform.icon size={22} strokeWidth={1.8}/></span><span className="ov-channel-copy"><b>{platform.name}</b><small title={name}>{name || platform.detail}{active.length > 1 ? ' +' + (active.length - 1) : ''}</small></span><span className={'ov-channel-state ' + (active.length ? 'ov-connected' : matching.length ? 'ov-needs-attention' : '')}><i/>{status}</span><ChevronRight size={15} className="ov-channel-arrow" aria-hidden="true"/></button>;
+        })}</div>
+        <div className="ov-channel-footer"><Link2 size={16}/><span>{accounts === null ? 'Connection status is not yet available.' : connected === platforms.length ? 'All supported platforms are connected.' : connected + ' of ' + platforms.length + ' platforms connected.'}</span></div>
       </section>
-      <section className="panel activity-panel"><div className="panel-heading"><div><span className="eyebrow">WHAT'S HAPPENING</span><h2>Recent activity</h2></div><button className="text-button" onClick={() => setPage('history')}>View all <ArrowRight size={14}/></button></div>
-        {loading ? <div className="empty-activity"><div className="loading-orbit"/><b>Loading activity…</b><p>Checking your recent publishing records.</p></div> : recent.length ? <div className="overview-recent-list">{recent.map(post => <article className="overview-recent-card" key={post.id}>
-          <div className="overview-recent-card-top"><div className="overview-recent-file"><span className="overview-file-icon"><FileVideo2 size={16}/></span><div><b title={post.media?.filename || 'Video post'}>{post.media?.filename || 'Video post'}</b><small>{fmtDate(post.published_at || post.created_at)}</small></div></div><span className={'history-status status-' + (post.status || 'unknown')}>{(post.status || 'saved').replace(/_/g,' ')}</span></div>
-          <div className="overview-platform-chips">{(post.platforms || []).length ? post.platforms.map(platform => {const Icon=platforms.find(item=>item.id===platform.platform)?.icon || Film;return <span className="overview-platform-chip" key={platform.id}><Icon size={12}/>{platform.platform}</span>;}) : <span className="overview-platform-chip"><Film size={12}/>Post record</span>}</div>
-          <div className="overview-recent-card-foot"><span>{(post.platforms || []).length} platform {(post.platforms || []).length === 1 ? 'destination' : 'destinations'}</span><button className="text-button" onClick={() => setPage('history')}>View details <ArrowRight size={12}/></button></div>
-        </article>)}</div> : <div className="empty-activity"><div className="activity-art"><div className="activity-orbit"/><Clock3 size={24}/></div><b>It's quiet in here.</b><p>Your publishing activity will show up here once a post has been saved.</p></div>}
-      </section>
     </div>
-    <div className="bottom-note"><Sparkles size={15}/><span>{loading ? 'Syncing your workspace data…' : 'Overview is connected to your R2 storage, publishing records and social account connections.'}</span><button onClick={() => setPage('library')}>View media <ArrowRight size={13}/></button></div>
+    <section className="ov-panel ov-recent" aria-labelledby="ov-recent-title"><div className="ov-panel-head"><div><h2 id="ov-recent-title">Recent posts</h2><p>Latest publishing records and platform results</p></div><OverviewAction onClick={() => setPage('history')}>View history</OverviewAction></div>
+      {loading ? <OverviewEmpty icon={Film} title="Loading posts…" description="Fetching your publishing history."/> : history === null ? <OverviewEmpty icon={Film} title="Publishing history unavailable" description="Refresh to load your recent posts."/> : recent.length ? <div className="ov-post-list"><div className="ov-post-table-head" aria-hidden="true"><span>Post</span><span>Destinations</span><span>Status</span><span>Date</span><span/></div>{recent.map(post => {
+        const title = post.platforms?.find(destination => destination.title?.trim())?.title || post.media?.filename || 'Video post';
+        return <article className="ov-post-row" key={post.id}><div className="ov-post-name"><span className="ov-file-icon"><FileVideo2 size={21} strokeWidth={1.7}/></span><div><b title={title}>{title}</b><small>{post.media?.filename && post.media.filename !== title ? post.media.filename : 'Video post'}</small></div></div><div className="ov-post-platforms">{(post.platforms || []).length ? post.platforms.map(destination => { const platform = platforms.find(p => p.id === destination.platform); const Icon = platform?.icon || Film; const status = destinationOutcome(destination); const label = platform?.name || destination.platform || 'Platform'; return <span className={'ov-destination ov-destination-' + status} key={destination.id} title={label + ' · ' + OVERVIEW_STATUS[status]}><Icon size={15}/><span>{label}</span><i aria-hidden="true"/><span className="ov-destination-state">{OVERVIEW_STATUS[status]}</span></span>; }) : <span className="ov-muted">Not reported</span>}</div><OverviewStatus status={postOutcome(post)}/><time className="ov-post-date" dateTime={postDate(post)?.toISOString()}>{fmtDate(post)}</time><button className="ov-post-detail" title="Open publishing history" aria-label={'View publishing history for ' + title} onClick={() => setPage('history')}><ChevronRight size={17}/></button></article>;
+      })}</div> : <OverviewEmpty icon={Film} title="No posts yet" description="Your publishing history will appear here after your first publishing attempt." action="Create a post" onAction={() => setPage('create')}/>}
+    </section>
+    {storage && <section className="ov-panel ov-storage" aria-label="Shared media storage"><span className="ov-storage-icon"><HardDrive size={23}/></span><div className="ov-storage-copy"><h2>Shared R2 storage</h2><p>{formatBytes(storage.used_bytes)} of {formatBytes(storage.limit_bytes)} used across workspaces</p></div><div className="ov-storage-meter"><div><span>{usage > 0 && usage < .1 ? '<0.1' : usage.toFixed(1)}% used</span><span>{formatBytes(Math.max(0, storage.limit_bytes - storage.used_bytes))} available</span></div><div className="ov-storage-track" role="progressbar" aria-label="Shared R2 storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, usage)}><i style={{ width: Math.min(100, usage) + '%' }}/></div></div><OverviewAction onClick={() => setPage('library')}>Media library</OverviewAction></section>}
   </div>;
 }
 
@@ -1489,5 +1601,5 @@ export default function App() {
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading || !user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError} loading={authLoading}/>;
-  return <div className="app-shell" data-theme={theme}><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
