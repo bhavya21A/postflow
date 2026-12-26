@@ -4,6 +4,7 @@ import App from './App.jsx';
 import './styles.css';
 import './editorial-type.css';
 import './overview.css';
+import './workspace-topbar.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><App /></React.StrictMode>
