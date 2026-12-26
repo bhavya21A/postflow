@@ -1362,20 +1362,22 @@ function MediaLibrary({ setPage, focusedItem }) {
     } catch (err) { setError(err.message || 'Could not delete this video.'); }
     finally { setDeleting(''); }
   };
-  const used = Number(storage?.used_bytes || 0);
-  const limit = Number(storage?.limit_bytes || 10 * 1024 * 1024 * 1024);
-  const percent = Math.min(100, limit ? used / limit * 100 : 0);
+  const hasStorage = validStorage(storage);
+  const used = hasStorage ? storage.used_bytes : null;
+  const limit = hasStorage ? storage.limit_bytes : null;
+  const percent = hasStorage ? Math.min(100, used / limit * 100) : null;
   return <div className="page-content">
     <div className="page-intro"><div><span className="eyebrow">PRIVATE VIDEO STORAGE</span><h1>Media library<span className="accent-dot">.</span></h1><p>Your uploaded videos, stored in your private PostCircuit R2 bucket.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload video</button></div>
     <section className="panel media-storage-panel">
-      <div className="media-storage-top"><div><span className="eyebrow">SHARED R2 STORAGE</span><h2>{formatBytes(used)} <small>of {formatBytes(limit)} used</small></h2><p>Storage is shared across PostCircuit workspaces. Deleting a video releases its space for future uploads.</p></div><div className="storage-usage-number">{percent.toFixed(1)}<small>% used</small></div></div>
-      <div className="storage-meter-track"><span style={{ width: percent + '%' }}/></div>
-      <div className="storage-meter-labels"><span>{storage ? (storage.object_count + ' objects in bucket') : 'Storage usage unavailable'}</span><b>{formatBytes(Math.max(0, limit - used))} available</b></div>
+      <div className="media-storage-top"><div><span className="eyebrow">SHARED R2 STORAGE</span><h2>{hasStorage ? <>{formatBytes(used)} <small>of {formatBytes(limit)} used</small></> : loading ? 'Checking storage…' : 'Storage usage unavailable'}</h2><p>Storage is shared across PostCircuit workspaces. Deleting a video releases its space for future uploads.</p></div>{hasStorage && <div className="storage-usage-number">{percent.toFixed(1)}<small>% used</small></div>}</div>
+      {hasStorage && <><div className="storage-meter-track" role="progressbar" aria-label="Shared storage used" aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: percent + '%' }}/></div>
+      <div className="storage-meter-labels"><span>{typeof storage.object_count === 'number' ? storage.object_count + ' objects in bucket' : 'Shared bucket usage'}</span><b>{formatBytes(Math.max(0, limit - used))} available</b></div></>}
     </section>
     {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
     <div className="media-library-heading"><div><h2>Your videos</h2><p>{media.length} stored video{media.length === 1 ? '' : 's'} in your library</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
     {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading your R2 library…</h3><p>Checking your saved videos and bucket usage.</p></section> :
       media.length ? <div className="media-library-grid">{media.map(item => <article className="panel media-library-item" id={'media-result-' + item.id} tabIndex={-1} key={item.id}><div className="media-file-icon"><FileVideo2 size={23}/></div><div className="media-file-info"><h3 title={item.filename}>{item.filename}</h3><p>{formatBytes(item.size_bytes)} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Upload date unavailable'}</p><span className="media-ready-label"><i/> Stored in R2</span></div><button className="icon-button media-delete" title="Remove from media library" aria-label={'Remove ' + item.filename + ' from media library'} onClick={() => remove(item)} disabled={deleting === item.id}>{deleting === item.id ? '…' : <X size={16}/>}</button></article>)}</div> :
+      error ? <section className="panel library-empty"><div className="empty-graphic"><AlertCircle size={27}/></div><h3>Could not load your videos.</h3><p>Try refreshing the library.</p><button className="button button-outline" onClick={load}><RefreshCw size={15}/> Try again</button></section> :
       <section className="panel library-empty"><div className="empty-graphic"><Film size={27}/></div><h3>Your media library is empty.</h3><p>Upload a video from Create post. It will appear here once safely stored in R2.</p><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload your first video</button></section>}
   </div>;
 }
@@ -1403,12 +1405,13 @@ function PublishingHistory({ setPage, focusedItem }) {
       if (element) { element.scrollIntoView({ block: 'center' }); element.focus({ preventScroll: true }); }
     }
   }, [loading, focusedItem, history]);
-  const statusLabel = status => ({ published: 'Published', failed: 'Failed', uploading: 'Uploading', processing: 'Processing', publishing: 'Publishing', queued: 'Queued' }[status] || status || 'Unknown');
+  const statusLabel = status => ({ published: 'Published', failed: 'Failed', uploading: 'Uploading', processing: 'Processing', publishing: 'Publishing', queued: 'Queued', pending: 'Pending', draft: 'Draft', partial: 'Partially published', partially_published: 'Partially published', partial_success: 'Partially published' }[status] || status || 'Unknown');
   return <div className="page-content">
     <div className="page-intro"><div><span className="eyebrow">PUBLISHING ACTIVITY</span><h1>Publishing history<span className="accent-dot">.</span></h1><p>Every saved post and its individual platform result.</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
     {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
     {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading publishing history…</h3><p>Collecting your publishing records.</p></section> :
       history.length ? <div className="publishing-history-list">{history.map(post => <article className="panel history-post" id={'post-result-' + post.id} tabIndex={-1} key={post.id}><div className="history-post-heading"><div><span className="eyebrow">POST · {post.id.slice(0, 8)}</span><h3>{post.media?.filename || 'Video post'}</h3><p>{post.published_at ? 'Published ' + new Date(post.published_at).toLocaleString() : 'Created ' + new Date(post.created_at).toLocaleString()}</p></div><span className={'history-status status-' + (post.status || 'unknown')}>{statusLabel(post.status)}</span></div><div className="history-platform-list">{post.platforms.map(platform => {const Icon = platforms.find(item => item.id === platform.platform)?.icon || Film;const job=platform.job || {};return <div className="history-platform-row" key={platform.id}><span className={'platform-icon ' + (platform.platform || '')}><Icon size={16}/></span><div className="history-platform-copy"><b>{platform.platform.charAt(0).toUpperCase()+platform.platform.slice(1)}</b><span>{platform.title || platform.caption || 'Platform post'}</span>{job.error_message && <small>{job.error_message}</small>}</div><span className={'history-status status-' + (job.status || post.status || 'unknown')}>{statusLabel(job.status || post.status)}</span>{job.provider_post_url && <a className="text-button" href={job.provider_post_url} target="_blank" rel="noreferrer">Open <ArrowRight size={13}/></a>}</div>;})}</div></article>)}</div> :
+      error ? <section className="panel library-empty"><div className="empty-graphic"><AlertCircle size={27}/></div><h3>Could not load publishing history.</h3><p>Try refreshing your publishing records.</p><button className="button button-outline" onClick={load}><RefreshCw size={15}/> Try again</button></section> :
       <section className="panel library-empty"><div className="empty-graphic"><Clock3 size={27}/></div><h3>No publishing history yet.</h3><p>Once a post is published, its platform results will appear here.</p><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Create a post</button></section>}
   </div>;
 }
@@ -1424,7 +1427,7 @@ function TermsAndStorage() {
     <div className="page-intro"><div><span className="eyebrow">WORKSPACE POLICY</span><h1>Terms & storage<span className="accent-dot">.</span></h1><p>How PostCircuit handles videos, shared storage and deletion requests.</p></div></div>
     <section className="panel storage-policy-hero">
       <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>10 GB application limit</h2><p>PostCircuit will enforce a shared 10 GB active-storage cap across all users, This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
-      <div className="storage-meter"><div className="storage-meter-track"><span/></div><div className="storage-meter-labels"><span>Usage tracking will appear here</span><b>10 GB max</b></div></div>
+      <div className="storage-meter"><HardDrive size={24}/><div><b>10 GB max</b><p>Application limit · Live usage is available in Media library when reported by the backend.</p></div></div>
     </section>
     <div className="policy-grid">
       <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostCircuit users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>

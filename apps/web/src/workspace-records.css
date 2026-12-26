@@ -1,0 +1,168 @@
+/* Media library, publishing history, and in-app storage policy.
+   The palette is shared directly with Overview in overview.css. */
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) {
+  color-scheme: dark;
+  background: var(--pc-bg);
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"])[data-theme="light"] { color-scheme: light; }
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .main-area {
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) :is(.sidebar,.topbar) {
+  background: var(--pc-sidebar);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content {
+  width:100%; max-width:1500px; padding: clamp(24px,3.2vw,48px) clamp(18px,3.2vw,54px) 48px;
+  color:var(--pc-text);
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-intro {
+  align-items:center; margin-bottom:28px; gap:16px;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-intro h1 {
+  font-size:clamp(29px,3.3vw,43px); line-height:1.12; margin:8px 0;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-intro p {
+  color:var(--pc-muted);font-size:14px;line-height:1.6;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .eyebrow {
+  color:var(--pc-muted);font-size:11px;letter-spacing:1.1px;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .panel {
+  background:var(--pc-surface);color:var(--pc-text);border:1px solid var(--pc-line);
+  border-radius:12px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .button {
+  border-radius:8px;min-height:42px;padding:10px 15px;font-size:13px;box-shadow:none;transform:none;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .button-outline {
+  background:var(--pc-surface);color:var(--pc-text);border-color:var(--pc-line);
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .button-outline:hover {
+  background:var(--pc-surface-soft);border-color:var(--pc-accent);
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .button-primary:hover {
+  background:var(--pc-accent-strong);border-color:var(--pc-accent-strong);color:var(--pc-accent-ink);
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content button:disabled {opacity:.55;cursor:not-allowed}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .sidebar :is(.nav-item,.channel-nav) {
+  height:42px;font-size:13px;border-radius:7px;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .sidebar :is(.workspace-switch,.user-identity) b {font-size:13px}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .sidebar :is(.workspace-switch,.user-identity) small {font-size:11px;color:var(--pc-muted)}
+/* Legacy global white form backgrounds and blue focus borders are forced
+   with !important. Apply a narrowly scoped override; leave landing/auth alone. */
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
+  background:var(--pc-surface)!important;color:var(--pc-text)!important;
+  border:1px solid var(--pc-line)!important;border-radius:8px!important;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content :is(input,textarea,select):focus {
+  border-color:var(--pc-accent)!important;outline:2px solid var(--pc-accent);outline-offset:2px;
+}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content :is(input,textarea)::placeholder {color:var(--pc-subtle);opacity:1}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content select option {background:var(--pc-surface);color:var(--pc-text)}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content :is(input[type="checkbox"],input[type="radio"]) {accent-color:var(--pc-accent)}
+/* Media library */
+.app-shell[data-page="library"] .media-storage-panel {padding:22px;margin-bottom:26px}
+.app-shell[data-page="library"] .media-storage-top {align-items:center;gap:16px;margin-bottom:16px}
+.app-shell[data-page="library"] .media-storage-top h2 {color:var(--pc-text);font-size:clamp(21px,2.4vw,28px);margin:8px 0}
+.app-shell[data-page="library"] .media-storage-top h2 small,
+.app-shell[data-page="library"] .media-storage-top p,
+.app-shell[data-page="library"] .storage-usage-number small {color:var(--pc-muted);font-size:13px}
+.app-shell[data-page="library"] .storage-usage-number {color:var(--pc-accent-strong);font-size:26px}
+.app-shell[data-page="library"] .media-storage-panel .storage-meter-track,
+.app-shell[data-page="terms"] .storage-meter-track {background:var(--pc-line);height:8px;border-radius:99px}
+.app-shell[data-page="library"] .media-storage-panel .storage-meter-track span {background:var(--pc-accent);border-radius:99px}
+.app-shell:is([data-page="library"],[data-page="terms"]) .storage-meter-labels {color:var(--pc-muted);font-size:12px;line-height:1.5}
+.app-shell:is([data-page="library"],[data-page="terms"]) .storage-meter-labels b {color:var(--pc-text)}
+.app-shell[data-page="library"] .media-library-heading {margin:24px 0 14px}
+.app-shell[data-page="library"] .media-library-heading h2 {font-size:21px;color:var(--pc-text)}
+.app-shell[data-page="library"] .media-library-heading p {font-size:13px;color:var(--pc-muted)}
+.app-shell[data-page="library"] .media-library-grid {gap:12px}
+.app-shell[data-page="library"] .media-library-item {gap:13px;padding:18px;min-width:0}
+.app-shell[data-page="library"] .media-file-icon {width:48px;height:48px;background:var(--pc-surface-soft);color:var(--pc-accent-strong);border-radius:8px}
+.app-shell[data-page="library"] .media-file-info h3 {font-size:15px;color:var(--pc-text);line-height:1.35;letter-spacing:-.02em!important}
+.app-shell[data-page="library"] .media-file-info p {font-size:12px;color:var(--pc-muted);line-height:1.5}
+.app-shell[data-page="library"] .media-ready-label {
+  display:inline-flex;background:transparent;color:var(--ov-success);font-size:12px;gap:6px;line-height:1.5;
+}
+.app-shell[data-page="library"] .media-ready-label i {background:currentColor;width:6px;height:6px}
+.app-shell[data-page="library"] .icon-button.media-delete {
+  flex-shrink:0;background:var(--pc-surface-soft);color:var(--pc-muted);border:1px solid var(--pc-line);border-radius:8px;
+}
+.app-shell[data-page="library"] .icon-button.media-delete:hover {color:var(--ov-error);border-color:var(--ov-error)}
+/* Publishing history */
+.app-shell[data-page="history"] .publishing-history-list {gap:14px}
+.app-shell[data-page="history"] .history-post {padding:20px}
+.app-shell[data-page="history"] .history-post-heading {border-color:var(--pc-line);gap:12px;padding-bottom:15px}
+.app-shell[data-page="history"] .history-post-heading > div {min-width:0}
+.app-shell[data-page="history"] .history-post-heading h3 {font-size:18px;color:var(--pc-text);margin:5px 0;overflow-wrap:anywhere;letter-spacing:-.025em!important}
+.app-shell[data-page="history"] .history-post-heading p {color:var(--pc-muted);font-size:12px;line-height:1.5}
+.app-shell[data-page="history"] .history-platform-row {border-color:var(--pc-line);gap:12px;padding:14px 0;align-items:center}
+.app-shell[data-page="history"] .history-platform-row:last-child {padding-bottom:0}
+.app-shell[data-page="history"] .history-platform-row .platform-icon {
+  width:34px;height:34px;background:var(--pc-surface-soft);color:var(--pc-muted);border-radius:7px;flex-shrink:0;
+}
+.app-shell[data-page="history"] .history-platform-row .platform-icon.youtube {color:var(--ov-error)}
+.app-shell[data-page="history"] .history-platform-row .platform-icon.facebook {color:var(--ov-pending)}
+.app-shell[data-page="history"] .history-platform-row .platform-icon.instagram {color:var(--ov-warning)}
+.app-shell[data-page="history"] .history-platform-copy b {color:var(--pc-text);font-size:14px;line-height:1.4}
+.app-shell[data-page="history"] .history-platform-copy span {color:var(--pc-muted);font-size:13px;line-height:1.5}
+.app-shell[data-page="history"] .history-platform-copy small {color:var(--ov-error);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.app-shell[data-page="history"] .history-status {
+  background:var(--pc-surface-soft);color:var(--pc-muted);border:1px solid var(--pc-line);border-radius:6px;
+  font-size:12px;font-weight:650;letter-spacing:0;padding:5px 9px;white-space:nowrap;flex-shrink:0;
+}
+.app-shell[data-page="history"] .history-status.status-published {color:var(--ov-success)}
+.app-shell[data-page="history"] .history-status.status-failed {color:var(--ov-error)}
+.app-shell[data-page="history"] .history-status:is(.status-partial,.status-partially_published,.status-partial_success) {color:var(--ov-warning)}
+.app-shell[data-page="history"] .history-status:is(.status-uploading,.status-processing,.status-publishing,.status-queued,.status-pending) {color:var(--ov-pending)}
+.app-shell[data-page="history"] .history-platform-row .text-button {color:var(--pc-accent-strong);font-size:13px;white-space:nowrap}
+.app-shell[data-page="history"] .history-platform-row .text-button:hover {text-decoration:underline}
+/* Terms & storage: existing early-access policy, formatted for reading. */
+.app-shell[data-page="terms"] .storage-policy-hero {padding:24px;gap:24px;margin-bottom:18px}
+.app-shell[data-page="terms"] .storage-policy-hero h2 {font-size:clamp(22px,2.8vw,30px);color:var(--pc-text);line-height:1.2;margin:8px 0}
+.app-shell[data-page="terms"] .storage-policy-hero p,
+.app-shell[data-page="terms"] .policy-card p {font-size:14px;line-height:1.75;color:var(--pc-muted)!important}
+.app-shell[data-page="terms"] .storage-meter {
+  display:flex;align-items:center;gap:14px;background:var(--pc-surface-soft);border:1px solid var(--pc-line);border-radius:9px;padding:17px;
+}
+.app-shell[data-page="terms"] .storage-meter > svg {color:var(--pc-accent-strong);flex-shrink:0}
+.app-shell[data-page="terms"] .storage-meter b {color:var(--pc-text);font-size:16px}
+.app-shell[data-page="terms"] .storage-meter p {margin:4px 0 0;font-size:12px;line-height:1.5}
+.app-shell[data-page="terms"] .policy-grid {gap:14px}
+.app-shell[data-page="terms"] .policy-card {padding:22px}
+.app-shell[data-page="terms"] .policy-card h3 {font-size:18px;color:var(--pc-text);line-height:1.35}
+.app-shell[data-page="terms"] .inline-notice.wide-notice {display:flex;align-items:flex-start;gap:10px;padding:14px 16px;color:var(--pc-muted)}
+.app-shell[data-page="terms"] .inline-notice.wide-notice > svg {color:var(--pc-accent-strong);flex-shrink:0}
+/* Shared loading, empty and error states */
+.app-shell:is([data-page="library"],[data-page="history"]) .library-empty {padding:48px 18px;gap:12px}
+.app-shell:is([data-page="library"],[data-page="history"]) .library-empty h3 {color:var(--pc-text);font-size:19px;line-height:1.4}
+.app-shell:is([data-page="library"],[data-page="history"]) .library-empty p {color:var(--pc-muted);font-size:14px;line-height:1.6}
+.app-shell:is([data-page="library"],[data-page="history"]) .empty-graphic {background:var(--pc-surface-soft);color:var(--pc-accent-strong);border-color:var(--pc-line);border-radius:12px}
+.app-shell:is([data-page="library"],[data-page="history"]) .loading-orbit {border-color:var(--pc-line);border-top-color:var(--pc-accent)}
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-content .inline-notice {background:var(--pc-surface-soft);border-color:var(--pc-line);font-size:13px;line-height:1.55;color:var(--pc-muted);overflow-wrap:anywhere}
+.app-shell:is([data-page="library"],[data-page="history"]) .page-content .inline-notice[role="alert"] {color:var(--ov-error);border-left:3px solid var(--ov-error)}
+@media(max-width:900px) {
+  .app-shell[data-page="library"] .media-library-grid {grid-template-columns:1fr}
+  .app-shell[data-page="terms"] .storage-policy-hero {grid-template-columns:1fr}
+}
+@media(max-width:650px) {
+  .app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]) .page-intro {align-items:flex-start;flex-direction:column}
+  .app-shell[data-page="library"] .media-storage-panel,.app-shell[data-page="history"] .history-post,.app-shell[data-page="terms"] .storage-policy-hero,.app-shell[data-page="terms"] .policy-card {padding:16px}
+  .app-shell[data-page="library"] .media-storage-top {align-items:flex-start;gap:10px}
+  .app-shell[data-page="library"] .storage-usage-number {font-size:22px}
+  .app-shell[data-page="library"] .media-library-item {padding:13px;gap:10px}
+  .app-shell[data-page="library"] .media-file-icon {width:38px;height:38px}
+  .app-shell[data-page="history"] .history-post-heading {flex-wrap:wrap}
+  .app-shell[data-page="history"] .history-platform-row {display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px}
+  .app-shell[data-page="history"] .history-platform-copy {min-width:0}
+  .app-shell[data-page="history"] .history-platform-row .history-status {grid-column:2;justify-self:start}
+  .app-shell[data-page="history"] .history-platform-row .text-button {grid-column:2;justify-self:start}
+  .app-shell[data-page="terms"] .policy-grid {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell:is([data-page="library"],[data-page="history"]) .loading-orbit {animation:none}
+}

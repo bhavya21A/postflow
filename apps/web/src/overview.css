@@ -47,6 +47,7 @@
 .app-shell .sidebar .channel-nav.active .platform-icon {
   outline-color: var(--pc-accent);
 }
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]),
 .app-shell[data-page="overview"] {
   --pc-bg: #101512;
   --pc-sidebar: #151d18;
@@ -67,6 +68,7 @@
   --ov-grid: #39483d;
   background: var(--pc-bg);
 }
+.app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"])[data-theme="light"],
 .app-shell[data-page="overview"][data-theme="light"] {
   --pc-bg: #f3f5f1;
   --pc-sidebar: #f9fbf8;
