@@ -4319,3 +4319,21 @@ html:has(.pc-obsidian-landing) {
 @keyframes pc-single-ticker{to{transform:translateX(-100%)}}
 @media(max-width:520px){.pc-single-backdrop{padding:14px}.pc-single-card{width:min(100%,430px);padding:20px 21px 0}.pc-single-content{padding:15px 0 19px}.pc-single-art{width:98px;height:98px}.pc-single-ring-a{width:91px;height:91px}.pc-single-ring-b{width:68px;height:68px}.pc-single-content h2{font-size:39px}.pc-single-ticker{margin:0 -21px}.pc-single-masthead .brand{font-size:18px}.pc-single-masthead>span{font-size:6px}}
 @media(prefers-reduced-motion:reduce){.pc-single-card:after,.pc-single-ring,.pc-single-play,.pc-single-ticker span{animation:none!important}}
+
+
+/* Clean, static sign-in card */
+.pc-single-backdrop{background:rgba(10,14,11,.48);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.pc-single-card{width:min(100%,390px);padding:34px 32px 30px;min-height:0;border:1px solid #e4e7e2;border-radius:12px;background:#fff;color:#171a17;box-shadow:0 18px 55px rgba(0,0,0,.16);animation:none;isolation:auto}
+.pc-single-card:before,.pc-single-card:after{display:none}
+.pc-single-close{top:13px;right:13px;width:30px;height:30px;border:0;background:transparent;color:#737973;font-size:23px}
+.pc-single-close:hover{border:0;background:#f1f4f0;color:#177b42}
+.pc-clean-auth-content{display:flex;flex-direction:column;align-items:stretch;width:100%;padding:8px 0 0;text-align:left}
+.pc-clean-auth-content h2{margin:0 0 8px;color:#171a17;font:650 25px/1.2 'DM Sans',sans-serif;letter-spacing:-.8px}
+.pc-clean-auth-content>p{margin:0 0 24px;color:#707770;font:400 13px/1.6 'DM Sans',sans-serif}
+.pc-clean-google{height:48px;justify-content:center;gap:10px;padding:0 16px;border:1px solid #dfe4df;border-radius:7px;background:#fff;color:#202520;font:600 13px 'DM Sans',sans-serif;box-shadow:none;transition:background .16s,border-color .16s}
+.pc-clean-google:hover{border-color:#188044;background:#f5faf6;color:#17251b;box-shadow:none;transform:none}
+.pc-clean-google>svg:last-child{display:none}
+.pc-clean-google svg{width:18px;height:18px}
+.pc-clean-auth-content small{margin-top:18px;color:#858c85;font:400 11px/1.5 'DM Sans',sans-serif;text-align:center}
+@media(max-width:480px){.pc-single-backdrop{padding:18px}.pc-single-card{padding:32px 24px 25px}}
+@media(prefers-reduced-motion:reduce){.pc-single-card{animation:none}}
