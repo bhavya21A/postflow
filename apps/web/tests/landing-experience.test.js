@@ -12,12 +12,13 @@ test('photographic hero preserves account entry and removes product mockup and b
   for (const name of ['pc-coast.webp','pc-mountain.webp']) assert.ok(existsSync(new URL('../public/'+name,import.meta.url)));
 });
 test('opening aperture is time-bounded, decorative and cannot block input',()=>{
-  assert.match(motion,/pc-opening-iris/);
-  assert.match(motion,/duration: 1\.05/);
+  assert.match(motion,/pc-opening-cutout/);
+  assert.match(motion,/duration: 1\.15/);
+  assert.match(motion,/2\.8\)/);
   assert.match(motion,/autoAlpha: 0/);
-  assert.match(css,/\.pc-opening-iris \{[^}]*pointer-events:none/s);
-  assert.match(css,/mask-image:radial-gradient/);
-  assert.match(css,/pc-liquid-morph/);
+  assert.match(css,/\.pc-opening-cutout \{[^}]*pointer-events:none/s);
+  assert.match(motion,/polygon\(evenodd/);
+  assert.doesNotMatch(motion + css,/pc-liquid-lens|pc-liquid-wrap|pc-liquid-morph/);
   assert.doesNotMatch(motion,/fetch\(|supabase|\/api\//);
 });
 test('scroll-driven photo motion is scoped, reduced-motion accessible and responsive',()=>{

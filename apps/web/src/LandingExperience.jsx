@@ -12,7 +12,10 @@ const steps = [
   { name: 'Review & publish', title: 'Review. Then publish.', description: 'Confirm the video, content and settings before publishing. Check each channel result in your history.' },
 ];
 
-// Pure presentation: the opening aperture is an abstract shape, not a logo.
+// A chamfered frame opens from the center like a cinematic crop, not a logo.
+// Matching polygon vertices make the animated cutout interpolate smoothly.
+const aperture = (left, top, right, bottom, chamferX, chamferY) => 
+  `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${left}% ${top}%, ${right-chamferX}% ${top}%, ${right}% ${top+chamferY}%, ${right}% ${bottom}%, ${left+chamferX}% ${bottom}%, ${left}% ${bottom-chamferY}%, ${left}% ${top}%, 0% 0%)`;
 // Landscape imagery is served locally using optimized WebP assets.
 export function HeroMotion() {
   const ref = useRef(null);
@@ -21,51 +24,30 @@ export function HeroMotion() {
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
       const scene = ref.current;
-      const iris = introRef.current;
-      if (!scene || !iris) return;
+      const cutout = introRef.current;
+      if (!scene || !cutout) return;
       const hero = scene.closest('.pc-obsidian-hero');
       if (!hero) return;
-      let removePointerMotion = () => {};
       const context = gsap.context(() => {
         const words = hero.querySelectorAll('.pc-hero-word');
         const introText = hero.querySelectorAll('.pc-hero-intro > p, .pc-hero-intro .pc-obsidian-actions, .pc-platform-line');
         const initial = window.scrollY < 60 && !window.location.hash;
-        // This is a bounded entrance transition, not a loading gate.
-        // It cannot block clicks, wheel or keyboard, even if an image fails.
+        // A paced, three-beat entrance: hold, open the crop, then reveal the page.
+        // It never intercepts input, waits for network resources or plays on deep links.
         const sequence = gsap.timeline();
         if (initial) {
-          gsap.set(iris, { autoAlpha: 1, '--iris-x': '11px', '--iris-y': '11px' });
-          sequence.to(iris, { '--iris-x': Math.ceil(window.innerWidth * .93) + 'px', '--iris-y': Math.ceil(window.innerHeight * .93) + 'px', duration: 1.05, ease: 'power4.inOut' }, 0.06)
-            .to(iris, { autoAlpha: 0, duration: .12 }, 1.04);
+          gsap.set(cutout, { autoAlpha: 1, clipPath: aperture(46, 43, 54, 57, 1.3, 2) });
+          sequence.to(cutout, { clipPath: aperture(34, 28, 66, 72, 4, 6), duration: .85, ease: 'power3.inOut' }, .55)
+            .to(cutout, { clipPath: aperture(-25, -25, 125, 125, 8, 12), duration: 1.15, ease: 'power3.inOut' }, 1.65)
+            .to(cutout, { autoAlpha: 0, duration: .15 }, 2.8);
         }
-        sequence.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 1.1, stagger: .15, ease: 'power4.out', clearProps: 'transform' }, initial ? .34 : 0)
-          .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .7, stagger: .11, ease: 'power3.out', clearProps: 'transform,opacity' }, initial ? .62 : .18)
-          .fromTo(scene.querySelector('.pc-liquid-lens'), { scale: .75, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.05, ease: 'power3.out' }, initial ? .48 : .12);
+        sequence.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 1.1, stagger: .17, ease: 'power4.out', clearProps: 'transform' }, initial ? 1.72 : 0)
+          .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .75, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }, initial ? 2.18 : .18);
         gsap.fromTo('.pc-hero-photo-track', { yPercent: 0, scale: 1 }, { yPercent: 9, scale: 1.18, ease: 'none',
           scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
         gsap.to('.pc-hero-title', { y: -38, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .75 } });
-        gsap.to('.pc-liquid-wrap', { yPercent: -18, rotate: -13, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .85 } });
-        if (window.matchMedia('(pointer: fine)').matches) {
-          const lens = scene.querySelector('.pc-liquid-lens');
-          const xTo = gsap.quickTo(lens, 'x', { duration: .85, ease: 'power3.out' });
-          const yTo = gsap.quickTo(lens, 'y', { duration: .85, ease: 'power3.out' });
-          const move = event => {
-            const bounds = hero.getBoundingClientRect();
-            xTo(((event.clientX - bounds.left) / bounds.width - .5) * 42);
-            yTo(((event.clientY - bounds.top) / bounds.height - .5) * 36);
-          };
-          const reset = () => { xTo(0); yTo(0); };
-          hero.addEventListener('pointermove', move, { passive: true });
-          hero.addEventListener('pointerleave', reset);
-          removePointerMotion = () => {
-            hero.removeEventListener('pointermove', move);
-            hero.removeEventListener('pointerleave', reset);
-            xTo.tween.kill();
-            yTo.tween.kill();
-          };
-        }
       }, hero);
-      return () => { removePointerMotion(); context.revert(); };
+      return () => context.revert();
     });
     return () => motion.revert();
   }, []);
@@ -73,10 +55,9 @@ export function HeroMotion() {
     <div className="pc-hero-scene" ref={ref} aria-hidden="true">
       <div className="pc-hero-photo-track"><img src="/pc-coast.webp" alt="" fetchPriority="high" decoding="async"/></div>
       <div className="pc-hero-scrim"/>
-      <div className="pc-liquid-wrap"><div className="pc-liquid-lens"/></div>
       <div className="pc-hero-grain"/>
     </div>
-    <div className="pc-opening-iris" ref={introRef} aria-hidden="true"/>
+    <div className="pc-opening-cutout" ref={introRef} aria-hidden="true"/>
   </>;
 }
 

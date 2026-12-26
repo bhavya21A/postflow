@@ -49,44 +49,44 @@
 }
 .app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"]),
 .app-shell[data-page="overview"] {
-  --pc-bg: #101512;
-  --pc-sidebar: #151d18;
-  --pc-surface: #1d2821;
-  --pc-surface-strong: #26332a;
-  --pc-surface-soft: #26332a;
-  --pc-line: #39483d;
-  --pc-text: #f4f7f4;
-  --pc-muted: #b3c0b6;
-  --pc-subtle: #a0afa4;
-  --pc-accent: #72c995;
-  --pc-accent-strong: #91dfad;
-  --pc-accent-ink: #101512;
+  --pc-bg: #151619;
+  --pc-sidebar: #1b1d20;
+  --pc-surface: #24262a;
+  --pc-surface-strong: #2d3034;
+  --pc-surface-soft: #2d3034;
+  --pc-line: #42454a;
+  --pc-text: #f4f3ef;
+  --pc-muted: #bdbdc0;
+  --pc-subtle: #a7a9ae;
+  --pc-accent: #d4b078;
+  --pc-accent-strong: #e3c38e;
+  --pc-accent-ink: #24221e;
   --ov-success: #8bdaa6;
-  --ov-warning: #edbd80;
+  --ov-warning: #efaa83;
   --ov-error: #f4a29b;
   --ov-pending: #a6b7cb;
-  --ov-grid: #39483d;
+  --ov-grid: #42454a;
   background: var(--pc-bg);
 }
 .app-shell:is([data-page="library"],[data-page="history"],[data-page="terms"])[data-theme="light"],
 .app-shell[data-page="overview"][data-theme="light"] {
-  --pc-bg: #f3f5f1;
-  --pc-sidebar: #f9fbf8;
+  --pc-bg: #f4f2ee;
+  --pc-sidebar: #faf9f6;
   --pc-surface: #ffffff;
-  --pc-surface-strong: #ecf2eb;
-  --pc-surface-soft: #eaf0e9;
-  --pc-line: #d5ded5;
-  --pc-text: #19251c;
-  --pc-muted: #46594b;
-  --pc-subtle: #53675a;
-  --pc-accent: #236b43;
-  --pc-accent-strong: #195832;
+  --pc-surface-strong: #eeece7;
+  --pc-surface-soft: #ece9e3;
+  --pc-line: #d8d4cc;
+  --pc-text: #232428;
+  --pc-muted: #55565a;
+  --pc-subtle: #606166;
+  --pc-accent: #79531f;
+  --pc-accent-strong: #624418;
   --pc-accent-ink: #ffffff;
   --ov-success: #236b43;
   --ov-warning: #875012;
   --ov-error: #a52f30;
   --ov-pending: #435d78;
-  --ov-grid: #e0e7df;
+  --ov-grid: #dedbd4;
 }
 .app-shell[data-page="overview"] .main-area { background: var(--pc-bg); color: var(--pc-text); }
 .app-shell[data-page="overview"] .sidebar,
