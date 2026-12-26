@@ -4352,3 +4352,256 @@ html:has(.pc-obsidian-landing) {
 @keyframes pc-auth-gradient-drift-three{0%{transform:translate3d(-24%,-10%,0) scale(.86)}50%{transform:translate3d(15%,16%,0) scale(1.16)}100%{transform:translate3d(25%,-8%,0) scale(.96)}}
 @media(max-width:600px){.pc-auth-glow{filter:blur(68px);opacity:.28}}
 @media(prefers-reduced-motion:reduce){.pc-auth-glow{animation:none!important}}
+
+
+/* PostCircuit dashboard visual system — green, editorial typography, restrained glass */
+.app-shell {
+  --pc-bg: #101510;
+  --pc-sidebar: rgba(18, 25, 19, .84);
+  --pc-surface: rgba(28, 37, 29, .78);
+  --pc-surface-strong: #202b21;
+  --pc-surface-soft: rgba(43, 58, 43, .58);
+  --pc-line: rgba(184, 211, 177, .14);
+  --pc-text: #f2f5ef;
+  --pc-muted: #aab6a6;
+  --pc-subtle: #82907f;
+  --pc-accent: #9bd477;
+  --pc-accent-strong: #b8ed98;
+  --pc-accent-ink: #142014;
+  min-height: 100vh;
+  color: var(--pc-text);
+  background:
+    radial-gradient(ellipse at 78% 0%, rgba(101, 153, 83, .13), transparent 34%),
+    var(--pc-bg);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  letter-spacing: -.01em;
+  transition: background .28s ease, color .28s ease;
+}
+.app-shell[data-theme="light"] {
+  --pc-bg: #f2f5ef;
+  --pc-sidebar: rgba(255, 255, 255, .82);
+  --pc-surface: rgba(255, 255, 255, .78);
+  --pc-surface-strong: #ffffff;
+  --pc-surface-soft: rgba(235, 242, 231, .9);
+  --pc-line: rgba(47, 75, 42, .13);
+  --pc-text: #182218;
+  --pc-muted: #52604f;
+  --pc-subtle: #687764;
+  --pc-accent: #4f8d3c;
+  --pc-accent-strong: #39752c;
+  --pc-accent-ink: #ffffff;
+  background:
+    radial-gradient(ellipse at 78% 0%, rgba(119, 169, 97, .12), transparent 36%),
+    var(--pc-bg);
+}
+.app-shell, .app-shell * { font-family: 'DM Sans', sans-serif; }
+.app-shell h1, .app-shell h2, .app-shell h3, .app-shell .brand,
+.app-shell .stat-card strong, .app-shell .panel-heading h2,
+.app-shell .section-title h3, .app-shell .account-card h3,
+.app-shell .settings-panel h3, .app-shell .large-empty h3 {
+  font-family: 'Space Grotesk', 'DM Sans', sans-serif !important;
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+.app-shell .welcome-row h1, .app-shell .page-intro h1 {
+  color: var(--pc-text);
+  font-size: clamp(36px, 4vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -.065em;
+  font-weight: 700;
+}
+.app-shell .welcome-row p, .app-shell .page-intro p,
+.app-shell .section-title p, .app-shell .account-card > p,
+.app-shell .settings-panel p, .app-shell .policy-card p,
+.app-shell .storage-policy-hero p {
+  color: var(--pc-muted);
+  line-height: 1.7;
+}
+.app-shell .eyebrow, .app-shell .breadcrumb { color: var(--pc-muted); }
+.app-shell .accent-dot, .app-shell .help-icon,
+.app-shell .stat-icon.warm, .app-shell .nav-item.active svg { color: var(--pc-accent); }
+.app-shell .sidebar {
+  background: var(--pc-sidebar);
+  border-color: var(--pc-line);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+.app-shell .sidebar-brand .brand { color: var(--pc-text); }
+.app-shell .workspace-tag, .app-shell .workspace-switch small,
+.app-shell .user-row small { color: var(--pc-subtle); }
+.app-shell .workspace-switch {
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
+}
+.app-shell .workspace-avatar, .app-shell .user-avatar {
+  background: var(--pc-accent);
+  color: var(--pc-accent-ink);
+}
+.app-shell .nav-caption { color: var(--pc-subtle); }
+.app-shell .nav-item { color: var(--pc-muted); }
+.app-shell .nav-item:hover { background: var(--pc-surface-soft); color: var(--pc-text); }
+.app-shell .nav-item.active {
+  background: color-mix(in srgb, var(--pc-accent) 17%, transparent);
+  color: var(--pc-text);
+}
+.app-shell .nav-item kbd {
+  color: var(--pc-muted);
+  background: var(--pc-surface-soft);
+}
+.app-shell .channel-nav { color: var(--pc-muted); }
+.app-shell .platform-icon.instagram,
+.app-shell .platform-icon.youtube,
+.app-shell .platform-icon.facebook {
+  background: var(--pc-surface-soft);
+}
+.app-shell .help-card {
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
+  color: var(--pc-text);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.app-shell .help-card p { color: var(--pc-muted); }
+.app-shell .help-card button, .app-shell .text-button,
+.app-shell .setup-step button { color: var(--pc-accent-strong); }
+.app-shell .user-row { border-color: var(--pc-line); }
+.app-shell .topbar {
+  background: var(--pc-sidebar);
+  border-color: var(--pc-line);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.app-shell .breadcrumb { color: var(--pc-text); }
+.app-shell .topbar p { color: var(--pc-muted); }
+.app-shell .icon-button {
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
+  color: var(--pc-muted);
+}
+.app-shell .icon-button:hover { color: var(--pc-accent-strong); border-color: var(--pc-accent); }
+.app-shell .theme-toggle { color: var(--pc-accent-strong); }
+.app-shell .button-primary {
+  background: var(--pc-accent);
+  border-color: var(--pc-accent);
+  color: var(--pc-accent-ink);
+  font-weight: 800;
+}
+.app-shell .button-primary:hover { background: var(--pc-accent-strong); }
+.app-shell .stat-card, .app-shell .panel, .app-shell .account-card,
+.app-shell .settings-panel {
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-line);
+  color: var(--pc-text);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .08);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+.app-shell .stat-head { color: var(--pc-muted); }
+.app-shell .stat-card strong { color: var(--pc-text); font-size: 29px; }
+.app-shell .stat-card small { color: var(--pc-subtle); }
+.app-shell .stat-icon {
+  background: var(--pc-surface-soft);
+  color: var(--pc-accent-strong);
+}
+.app-shell .panel-heading h2, .app-shell .section-title h3,
+.app-shell .account-card h3, .app-shell .settings-panel h3,
+.app-shell .policy-card h3, .app-shell .storage-policy-hero h2 { color: var(--pc-text); }
+.app-shell .step-count, .app-shell .draft-pill, .app-shell .preview-tag {
+  color: var(--pc-accent-strong);
+  background: color-mix(in srgb, var(--pc-accent) 15%, transparent);
+}
+.app-shell .progress-track { background: var(--pc-surface-soft); }
+.app-shell .progress-track span { background: var(--pc-accent); }
+.app-shell .setup-step { border-color: var(--pc-line); }
+.app-shell .step-number { color: var(--pc-accent-strong); }
+.app-shell .setup-step p { color: var(--pc-muted); }
+.app-shell .empty-activity b, .app-shell .large-empty h3 { color: var(--pc-text); }
+.app-shell .empty-activity p, .app-shell .large-empty p { color: var(--pc-muted); }
+.app-shell .activity-art, .app-shell .empty-graphic {
+  border-color: var(--pc-line);
+  color: var(--pc-accent-strong);
+}
+.app-shell .activity-orbit, .app-shell .empty-graphic div { border-color: var(--pc-accent); opacity: .42; }
+.app-shell .bottom-note, .app-shell .inline-notice {
+  background: var(--pc-surface-soft);
+  border-color: var(--pc-line);
+  color: var(--pc-muted);
+}
+.app-shell .bottom-note button { color: var(--pc-accent-strong); }
+.app-shell .composer-section, .app-shell .preview-panel, .app-shell .publish-panel {
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
+}
+.app-shell .section-index {
+  border-color: var(--pc-line);
+  color: var(--pc-accent-strong);
+}
+.app-shell .upload-zone {
+  background: var(--pc-surface-soft);
+  border-color: color-mix(in srgb, var(--pc-accent) 42%, var(--pc-line));
+  color: var(--pc-text);
+}
+.app-shell .upload-zone:hover { border-color: var(--pc-accent); }
+.app-shell .upload-symbol, .app-shell .file-symbol {
+  background: color-mix(in srgb, var(--pc-accent) 18%, transparent);
+  color: var(--pc-accent-strong);
+}
+.app-shell .upload-zone span, .app-shell .upload-zone small { color: var(--pc-muted); }
+.app-shell .destination-option {
+  background: var(--pc-surface-soft);
+  border-color: var(--pc-line);
+  color: var(--pc-text);
+}
+.app-shell .destination-option.selected {
+  border-color: var(--pc-accent);
+  background: color-mix(in srgb, var(--pc-accent) 13%, var(--pc-surface));
+}
+.app-shell .check-box { border-color: var(--pc-line); }
+.app-shell .selected .check-box {
+  background: var(--pc-accent);
+  border-color: var(--pc-accent);
+  color: var(--pc-accent-ink);
+}
+.app-shell .field-label { color: var(--pc-text); }
+.app-shell .field-label > span { color: var(--pc-muted); }
+.app-shell .field-label input, .app-shell .field-label textarea {
+  background: var(--pc-bg);
+  border-color: var(--pc-line);
+  color: var(--pc-text);
+}
+.app-shell .field-label input::placeholder, .app-shell .field-label textarea::placeholder { color: var(--pc-subtle); }
+.app-shell .phone-frame { background: var(--pc-surface-strong); border-color: var(--pc-line); }
+.app-shell .phone-top span { background: var(--pc-subtle); }
+.app-shell .phone-media { background: var(--pc-surface-soft); }
+.app-shell .phone-placeholder { color: var(--pc-muted); }
+.app-shell .phone-copy p, .app-shell .phone-copy small { color: var(--pc-muted); }
+.app-shell .preview-platforms { border-color: var(--pc-line); }
+.app-shell .preview-platforms span {
+  background: var(--pc-surface-soft);
+  color: var(--pc-text);
+}
+.app-shell .publish-status { color: var(--pc-accent-strong); }
+.app-shell .account-requirement, .app-shell .security-points { color: var(--pc-muted); }
+.app-shell .not-connected { color: var(--pc-muted); }
+.app-shell .account-help { background: var(--pc-surface); border-color: var(--pc-line); }
+.app-shell .setup-label { color: var(--pc-accent-strong); background: var(--pc-surface-soft); }
+.app-shell .policy-card p, .app-shell .policy-card li,
+.app-shell .storage-policy-hero p { color: var(--pc-muted) !important; }
+.app-shell .policy-card h3 { font-size: 17px; font-weight: 700; }
+.app-shell .storage-meter-track { background: var(--pc-surface-soft); }
+.app-shell .storage-meter-labels { color: var(--pc-muted); }
+.app-shell .large-empty .button { color: var(--pc-accent-ink); }
+.app-shell .sidebar-collapse-button { color: var(--pc-muted); }
+.app-shell .connection-off { background: var(--pc-subtle); }
+.app-shell .page-content { color: var(--pc-text); }
+.app-shell .page-content button:not(.button) { transition: color .18s ease, background .18s ease, border-color .18s ease; }
+.app-shell :focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+.app-shell .panel, .app-shell .stat-card, .app-shell .account-card,
+.app-shell .settings-panel { border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell, .app-shell * { transition-duration: .01ms !important; }
+}
