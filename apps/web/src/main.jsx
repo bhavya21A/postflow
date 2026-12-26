@@ -8,6 +8,7 @@ import './workspace-topbar.css';
 import './create-post.css';
 import './workspace-records.css';
 import './sidebar-rail.css';
+import './landing-experience.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><App /></React.StrictMode>

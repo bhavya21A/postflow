@@ -8,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
+import LandingExperience from './LandingExperience.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -60,7 +61,7 @@ function BendBackground() {
 function OrbitSticker() {
   return <div className="pc-orbit-sticker" aria-label="One video, every channel">
     <div className="pc-orbit-sticker-image">
-      <img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=480&auto=format&fit=crop&q=85" alt="Video production setup" loading="lazy" />
+      <img src="/postcircuit-mark.svg" alt="" loading="lazy" />
     </div>
     <svg className="pc-orbit-sticker-ring" viewBox="0 0 220 220" aria-hidden="true">
       <defs><path id="pc-orbit-sticker-path" d="M110,110 m-91,0 a91,91 0 1,1 182,0 a91,91 0 1,1 -182,0" /></defs>
@@ -73,6 +74,7 @@ function OrbitSticker() {
 function Landing({ onEnter, busy, configError, loading }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const landingRef = useRef(null);
   const openSignIn = () => setSignInOpen(true);
 
   useEffect(() => {
@@ -94,6 +96,58 @@ function Landing({ onEnter, busy, configError, loading }) {
       gsap.ticker.remove(updateScroll);
       lenis.destroy();
       gsap.ticker.lagSmoothing(500, 33);
+    };
+  }, []);
+
+  useEffect(() => {
+    const motion = gsap.matchMedia();
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      if (!landingRef.current) return;
+      const scope = gsap.context(() => {
+        const reveal = (targets, trigger, stagger = 0.08) => {
+          if (!targets.length || !trigger) return;
+          gsap.fromTo(targets, { y: 28, opacity: 0 }, {
+            y: 0, opacity: 1, duration: .7, stagger, ease: 'power3.out',
+            scrollTrigger: { trigger, start: 'top 86%', once: true },
+            clearProps: 'opacity,transform',
+          });
+        };
+        const root = landingRef.current;
+        for (const selector of ['.pc-editorial-section-heading', '.pc-editorial-feature-intro', '.pc-editorial-channel-heading', '.pc-editorial-close']) {
+          const section = root.querySelector(selector);
+          if (section) reveal([...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')], section);
+        }
+        const experience = root.querySelector('.pc-experience');
+        if (experience) reveal([experience], experience, 0);
+        for (const selector of ['.pc-editorial-feature-lines', '.pc-editorial-channel-list']) {
+          const group = root.querySelector(selector);
+          if (group) reveal([...group.querySelectorAll('article')], group, .12);
+        }
+        const sticker = root.querySelector('.pc-orbit-sticker');
+        if (sticker) {
+          const ring = sticker.querySelector('.pc-orbit-sticker-ring');
+          if (ring) gsap.to(ring, { rotation: 130, transformOrigin: '50% 50%', ease: 'none', scrollTrigger: { trigger: sticker.closest('section'), start: 'top bottom', end: 'bottom top', scrub: 1 } });
+        }
+      }, landingRef);
+      return () => scope.revert();
+    });
+    return () => motion.revert();
+  }, []);
+
+  useEffect(() => {
+    const root = landingRef.current;
+    if (!root) return;
+    const hero = root.querySelector('.pc-obsidian-hero');
+    const nav = root.querySelector('.pc-obsidian-nav');
+    if (!hero || !nav) return;
+    const update = () => nav.classList.toggle('pc-nav-after-hero', hero.getBoundingClientRect().bottom < nav.getBoundingClientRect().bottom + 12);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      nav.classList.remove('pc-nav-after-hero');
     };
   }, []);
 
@@ -131,7 +185,7 @@ function Landing({ onEnter, busy, configError, loading }) {
     };
   }, []);
 
-  return <main className="pc-obsidian-landing" id="top">
+  return <main className="pc-obsidian-landing" id="top" ref={landingRef}>
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
       <video className="hero-video" src="https://media.kolpusites.com/obsydian/obsedian%20background%20video.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex="-1" />
       <div className="pc-obsidian-overlay pc-obsidian-overlay-flat" />
@@ -175,11 +229,7 @@ function Landing({ onEnter, busy, configError, loading }) {
         <h2><span className="pc-type-bold">From finished</span> <span className="pc-type-italic">edit</span><br/><span className="pc-type-bold-italic">to published post.</span></h2>
         <p>Keep the work after the edit in one place. Upload your video, prepare each destination and review everything before it goes live.</p>
       </div>
-      <div className="pc-editorial-workflow-rows">
-        <article><h3>Bring in your video</h3><p>Start with the file you have already finished. Your source stays at the centre of the workflow.</p></article>
-        <article><h3>Prepare each destination</h3><p>Set captions and publishing details for the channel where the video will appear.</p></article>
-        <article><h3>Review and publish</h3><p>Check the details, choose your channels and publish when the post is ready.</p></article>
-      </div>
+      <LandingExperience />
     </section>
 
 
@@ -205,16 +255,16 @@ function Landing({ onEnter, busy, configError, loading }) {
         <p>Prepare video content for the platforms your audience already uses.</p>
       </div>
       <div className="pc-editorial-channel-list">
-        <article><Instagram size={25}/><h3>Instagram</h3><p>Prepare Reels and choose whether to share them to your feed.</p></article>
-        <article><Youtube size={27}/><h3>YouTube</h3><p>Publish Shorts or longer videos with the appropriate settings.</p></article>
-        <article><Facebook size={25}/><h3>Facebook</h3><p>Publish video content to your Facebook Page as Reels.</p></article>
+        <article className="pc-channel-instagram"><Instagram size={25}/><h3>Instagram</h3><p>Prepare Reels and choose whether to share them to your feed.</p></article>
+        <article className="pc-channel-youtube"><Youtube size={27}/><h3>YouTube</h3><p>Publish Shorts or longer videos with the appropriate settings.</p></article>
+        <article className="pc-channel-facebook"><Facebook size={25}/><h3>Facebook</h3><p>Publish video content to your Facebook Page as Reels.</p></article>
       </div>
     </section>
 
     <section className="pc-editorial-close" id="publishing">
       <h2><span className="pc-type-bold">Your next video</span><br/><span className="pc-type-italic">is ready for its</span> <span className="pc-type-bold-italic">audience.</span></h2>
       <p>Bring your next upload into PostCircuit and take it from file to published post.</p>
-      <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'}</button>
+      <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={18}/></button>
       
     </section>
 
