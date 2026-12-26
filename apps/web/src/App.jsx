@@ -255,6 +255,14 @@ function Landing({ onEnter, busy, configError, loading }) {
     </footer>
 
     {signInOpen && <div className="pc-simple-backdrop pc-auth-backdrop pc-single-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
+      <div className="pc-auth-atmosphere" aria-hidden="true">
+        <span className="pc-auth-glow pc-auth-glow-one" />
+        <span className="pc-auth-glow pc-auth-glow-two" />
+        <span className="pc-auth-glow pc-auth-glow-three" />
+        <span className="pc-auth-particles">
+          {Array.from({ length: 14 }, (_, i) => <i key={i} />)}
+        </span>
+      </div>
       <section className="pc-simple-dialog pc-single-card" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title">
         <button className="pc-simple-close pc-single-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button>
         <div className="pc-clean-auth-content">
