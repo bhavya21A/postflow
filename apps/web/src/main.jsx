@@ -5,6 +5,7 @@ import './styles.css';
 import './editorial-type.css';
 import './overview.css';
 import './workspace-topbar.css';
+import './create-post.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><App /></React.StrictMode>

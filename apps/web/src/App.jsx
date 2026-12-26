@@ -492,6 +492,8 @@ function readComposerDraft(key) {
       instagramShareToFeed: typeof value.instagramShareToFeed === 'boolean' ? value.instagramShareToFeed : true,
       instagramGraduationStrategy: value.instagramGraduationStrategy || 'manual',
       uploadedMediaId: value.uploadedMediaId || '',
+      publishResults: Array.isArray(value.publishResults) ? value.publishResults.filter(result => typeof result === 'string') : [],
+      youtubeTags: Array.isArray(value.youtubeTags) ? value.youtubeTags : [],
     };
   } catch {
     return { title: '', caption: '', instagramCaption: '', facebookCaption: '', selected: ['instagram', 'youtube'], privacyStatus: 'public', youtubeMadeForKids: false, youtubeSyntheticMedia: 'ask', youtubePaidPromotion: false, instagramReelType: 'normal', instagramShareToFeed: true, instagramGraduationStrategy: 'manual', uploadedMediaId: '' };
@@ -661,6 +663,8 @@ async function renderAdaptedVideo(file, mode, rotation) {
 function CreatePost({ setPage, userId }) {
   const draftKey = 'postcircuit:create-draft:' + (userId || 'local');
   const initialDraft = readComposerDraft(draftKey);
+  const [step, setStep] = useState(initialDraft.publishResults?.length ? 3 : 0);
+  const [completed, setCompleted] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [file, setFile] = useState(null);
   const [publishing, setPublishing] = useState(false);
@@ -685,7 +689,7 @@ function CreatePost({ setPage, userId }) {
   const [facebookCaption, setFacebookCaption] = useState(initialDraft.facebookCaption || '');
   const [activeContentTab, setActiveContentTab] = useState('instagram');
   const [title, setTitle] = useState(initialDraft.title);
-  const [youtubeTags, setYoutubeTags] = useState([]);
+  const [youtubeTags, setYoutubeTags] = useState(initialDraft.youtubeTags || []);
   const [previewUrl, setPreviewUrl] = useState('');
   const [videoInfo, setVideoInfo] = useState(null);
   const [adaptMode, setAdaptMode] = useState('original');
@@ -701,6 +705,20 @@ function CreatePost({ setPage, userId }) {
   const [writingTone, setWritingTone] = useState('natural');
   const [analyseVideoWithGemini, setAnalyseVideoWithGemini] = useState(true);
   const [aiProvider, setAiProvider] = useState('');
+  const [publishResults, setPublishResults] = useState(initialDraft.publishResults || []);
+  const stepHeading = useRef(null);
+  const busy = publishing || processingVideo || aiGenerating;
+  const availableTabs = platforms.filter(platform => selected.includes(platform.id));
+  const contentTab = selected.includes(activeContentTab) ? activeContentTab : availableTabs[0]?.id || 'instagram';
+  const steps = ['Video', 'Destinations', 'Content', 'Review & publish'];
+  const connected = id => connectedAccounts.find(account => account.platform === id && account.status === 'connected');
+  const allConnected = selected.length > 0 && selected.every(id => connected(id));
+  const canAdvance = draftReady && !busy && (step === 0 ? Boolean(file) : step === 1 ? !accountsLoading && allConnected : true);
+  const goToStep = next => {
+    setStep(next);
+    requestAnimationFrame(() => stepHeading.current?.focus());
+  };
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -789,11 +807,12 @@ function CreatePost({ setPage, userId }) {
       localStorage.setItem(draftKey, JSON.stringify({
         title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId,
         fileName: file?.name || '', fileSize: file?.size || 0, fileType: file?.type || '',
+        publishResults: completed ? [] : publishResults, youtubeTags,
       }));
     } catch (error) {
       console.error('Could not save the composer draft:', error);
     }
-  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file]);
+  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file, completed, publishResults, youtubeTags]);
 
   const requestPublish = () => {
     if (selected.length === 1 && selected[0] === 'instagram') {
@@ -806,7 +825,8 @@ function CreatePost({ setPage, userId }) {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
     if (!selected.length) { setPublishMessage('Select at least one destination.'); return; }
     const publishFile = processedFile || file;
-    setPublishing(true); setPublishMessage('Preparing your video…'); setPublishedUrl('');
+    setPublishing(true); setPublishResults([]); setPublishMessage('Preparing your video…'); setPublishedUrl('');
+    const outcomes = []; let firstUrl = ''; let attemptedDestination = false;
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
@@ -824,20 +844,21 @@ function CreatePost({ setPage, userId }) {
         mediaId = uploadData.media.id; setUploadedMediaId(mediaId);
       }
       const cleanTitle = title.trim() || publishFile.name.split('.').slice(0, -1).join('.').slice(0, 100) || 'Video';
-      const outcomes = []; let firstUrl = '';
       for (const platform of selected) {
         const account = availableAccounts.find(item => item.platform === platform && item.status === 'connected');
         if (!account) { outcomes.push(platform + ': skipped (connect an account first)'); continue; }
         const route = platform === 'youtube' ? '/api/youtube/publish' : platform === 'instagram' ? '/api/instagram/reels/publish' : '/api/facebook/page-reels/publish';
         const body = platform === 'youtube' ? { media_id: mediaId, connected_account_id: account.id, title: cleanTitle, description: caption, tags: youtubeTags, privacy_status: privacyStatus, selfDeclaredMadeForKids: youtubeMadeForKids, youtubeSyntheticMediaMode: youtubeSyntheticMedia, containsSyntheticMedia: youtubeSyntheticMedia === 'ask' ? null : youtubeSyntheticMedia === 'yes', paidProductPlacementDetails: { hasPaidProductPlacement: youtubePaidPromotion } } : platform === 'instagram' ? { media_id: mediaId, connected_account_id: account.id, caption: instagramCaption, share_to_feed: instagramShareToFeed, reel_type: reelType } : { media_id: mediaId, connected_account_id: account.id, title: cleanTitle, caption: facebookCaption };
         setPublishMessage('Publishing to ' + (platform === 'instagram' ? 'Instagram Reels' : platform === 'facebook' ? 'Facebook Page Reels' : 'YouTube') + '…');
+        attemptedDestination = true;
         const response = await fetch(apiBase + route, { method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) outcomes.push(platform + ': failed — ' + (result.message || result.error || 'publishing failed'));
         else { outcomes.push(platform + ': published'); if (result.url && !firstUrl) firstUrl = result.url; }
       }
       setPublishedUrl(firstUrl);
-      setPublishMessage(outcomes.join(' · '));
+      setPublishResults(outcomes);
+      setPublishMessage(outcomes.every(outcome => outcome.endsWith(': published')) ? 'Your post has been published.' : 'Review the individual destination results below.');
 
       // Keep the draft available unless every selected destination confirms success.
       // A video upload alone is not a completed post.
@@ -858,13 +879,21 @@ function CreatePost({ setPage, userId }) {
         setPreviewUrl('');
         setUploadedMediaId('');
         setTitle('');
+        setYoutubeTags([]);
         setCaption('');
         setInstagramCaption('');
         setFacebookCaption('');
         setSelected(['instagram', 'youtube']);
         setDraftReady(true);
+        setCompleted(true);
       }
-    } catch (error) { setPublishMessage(error.message || 'Publishing failed. Please try again.'); }
+    } catch (error) {
+      setPublishMessage(error.message || 'Publishing failed. Please try again.');
+      if (attemptedDestination || outcomes.length) {
+        setPublishedUrl(firstUrl);
+        setPublishResults([...outcomes, ...selected.filter(id => !outcomes.some(result => result.startsWith(id + ':'))).map(id => id + ': not confirmed — check publishing history before retrying')]);
+      }
+    }
     finally { setPublishing(false); }
   };
   const toggle = id => setSelected(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
@@ -875,6 +904,7 @@ function CreatePost({ setPage, userId }) {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     e.target.value = '';
     setFile(next); setProcessedFile(null); setAdaptMode('original'); setRotation(0);
+    setCompleted(false); setPublishResults([]); setPublishMessage(''); setPublishedUrl('');
     setUploadedMediaId(''); setPreviewUrl(URL.createObjectURL(next));
     saveDraftVideo(draftKey, next).catch(error => console.error('Could not save the selected video:', error));
   };
@@ -969,19 +999,28 @@ function CreatePost({ setPage, userId }) {
     setAdaptMode('original'); setRotation(0); setProcessedFile(null);
     setUploadedMediaId(''); setPublishMessage('');
   };
-  return <div className="page-content create-page">
-    <div className="page-intro"><div><span className="eyebrow">THE COMPOSER</span><h1>Make a new post<span className="accent-dot">.</span></h1><p>One video, with room to make every platform feel native.</p></div><span className="draft-pill"><span/> AUTO-SAVED DRAFT</span></div>
-    <div className="composer-layout"><div className="composer-main">
-      <section className="panel composer-section"><div className="section-title"><span className="section-index">01</span><div><h3>Your video</h3><p>Start with the piece of content you want to share.</p></div></div>
-        <div className={`upload-zone ${file ? 'has-file' : 'empty-upload-zone'}`}>
-          <input id="post-video-input" className="video-file-input" type="file" accept="video/*" onChange={onFile}/>
-          {file ? <><div className="file-symbol"><FileVideo2 size={23}/></div><div className="file-details"><b title={file.name}>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · Ready to publish</small></div><label className="replace-file" htmlFor="post-video-input"><Upload size={13}/> Replace video</label></> : <><div className="upload-symbol"><CloudUpload size={24}/></div><b>Choose a video to get started</b><span>MP4, MOV and other supported video files</span><label className="choose-video-button" htmlFor="post-video-input"><Upload size={14}/> Browse files</label><small>Choose a video from your device. You can replace it anytime.</small></>}
-        </div>
-        {previewUrl && <video className="local-video" src={previewUrl} controls/>}
-        {processedPreviewUrl && <div className="processed-preview"><div><b>ADAPTED PREVIEW</b><span>Separate publishing copy</span></div><video className="local-video" src={processedPreviewUrl} controls/></div>}
-        {videoInfo && <div className="video-editor">
-          <div className="video-editor-heading"><b>VIDEO ADAPTATION</b><span>Creates a separate 9:16 publishing copy</span></div>
-          <label className="field-label">Vertical layout
+  const previewCaption = contentTab === 'youtube' ? caption : contentTab === 'facebook' ? facebookCaption : instagramCaption;
+  const previewPlatform = platforms.find(p => p.id === contentTab);
+  const previewSource = processedPreviewUrl || previewUrl;
+  const failedPlatforms = publishResults.filter(result => !result.endsWith(': published') && !result.includes(': not confirmed')).map(result => result.split(':')[0]);
+  const selectedSummary = selected.map(id => platforms.find(p => p.id === id)?.name).filter(Boolean).join(', ');
+  return <div className="page-content create-page cp-page">
+    <header className="cp-header"><div><h1>Create post<span className="accent-dot">.</span></h1><p>Prepare one video for the channels you choose.</p></div><span className="cp-draft"><Check size={15}/>{completed ? 'Published' : !draftReady ? 'Restoring draft…' : 'Local draft'}</span></header>
+    <nav className="cp-steps" aria-label="Publishing steps">{steps.map((label, index) => <button key={label} type="button" className={index === step ? 'current' : index < step ? 'done' : ''} aria-current={index === step ? 'step' : undefined} disabled={busy || completed || publishResults.length > 0 || index > step} onClick={() => goToStep(index)}><span className="cp-step-number">{index < step ? <Check size={15}/> : index + 1}</span><span>{label}</span>{index < steps.length - 1 && <ChevronRight className="cp-step-arrow" size={16}/>}</button>)}</nav>
+    <div className="cp-layout">
+      <div className="cp-work">
+        {completed ? <section className="cp-section"><div className="cp-success"><Check size={28}/></div><h2 ref={stepHeading} tabIndex={-1}>You're published!</h2><p>Your selected destinations confirmed success. Your publishing history is preserved.</p>
+          <div className="cp-results">{publishResults.map(result => <div key={result}><Check size={17}/><span>{platforms.find(p => p.id === result.split(':')[0])?.name || result.split(':')[0]}</span><b>Published</b></div>)}</div>
+          <div className="cp-actions"><button className="button button-primary" onClick={() => { setCompleted(false); setPublishResults([]); setPublishMessage(''); setPublishedUrl(''); goToStep(0); }}>Create another post <Plus size={16}/></button><button className="button button-quiet" onClick={() => setPage('history')}>View history</button></div>
+          {publishedUrl && <a className="cp-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}
+        </section> : <>
+        {step === 0 && <section className="cp-section">
+          <h2 ref={stepHeading} tabIndex={-1}>Choose your video</h2><p>Start with the original video. You can adjust the format if needed.</p>
+          <input id="post-video-input" className="cp-file-input" type="file" accept="video/*" onChange={onFile} disabled={!draftReady || busy}/>
+          {file ? <div className="cp-file-row"><span className="cp-file-icon"><FileVideo2 size={24}/></span><div><b title={file.name}>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB{videoInfo ? ' · ' + videoInfo.width + ' × ' + videoInfo.height + ' · ' + formatVideoDuration(videoInfo.duration) : ''}</small></div><label className={'cp-replace' + (busy ? ' disabled' : '')} htmlFor="post-video-input"><Upload size={15}/> Replace</label></div> : <div className="cp-upload"><CloudUpload size={32}/><h3>Upload a video</h3><p>MP4, MOV and other supported video files</p><label className="button button-primary" htmlFor="post-video-input">Browse files <Upload size={15}/></label></div>}
+          {videoInfo && <div className="cp-format"><Film size={18}/><div><b>{videoInfo.orientation === 'landscape' || videoInfo.duration > 180 ? 'Regular YouTube video recommended' : 'YouTube Shorts eligible'}</b><small>{videoInfo.orientation === 'portrait' ? 'Vertical video detected for Reels.' : 'Consider a vertical copy for Reels.'} YouTube makes the final Shorts classification.</small></div></div>}
+          {videoInfo && <details className="cp-disclosure"><summary><SlidersHorizontal size={17}/> Adapt video <span>Optional</span><ChevronDown size={16}/></summary><div className="cp-disclosure-body"><p>Create a separate 9:16 publishing copy. The original stays saved.</p>
+<label className="field-label">Vertical layout
             <select value={adaptMode} onChange={e => { const nextMode = e.target.value; setAdaptMode(nextMode); if (nextMode === 'rotate' && rotation === 0) setRotation(90); setProcessedFile(null); setUploadedMediaId(''); }} disabled={processingVideo}>
               <option value="original">Original video</option>
               <option value="fit">Fit — show the whole video</option>
@@ -995,54 +1034,61 @@ function CreatePost({ setPage, userId }) {
               <option value={0}>No rotation</option><option value={90}>Rotate 90° clockwise</option><option value={180}>Rotate 180°</option><option value={270}>Rotate 90° counter-clockwise</option>
             </select>
           </label>
-          <div className="video-editor-actions">
+          <div className="cp-actions">
             <button className="button button-primary" type="button" onClick={prepareAdaptedVideo} disabled={processingVideo || (adaptMode === 'original' && rotation === 0)}>
               {processingVideo ? 'Rendering video…' : processedFile ? 'Render again' : 'Create adapted copy'}
             </button>
             <button className="button button-quiet" type="button" onClick={resetVideoAdaptation} disabled={processingVideo}>Reset</button>
           </div>
-          {processedFile && <div className="inline-notice"><ShieldCheck size={15}/><span>Adapted copy ready ({(processedFile.size / 1024 / 1024).toFixed(1)} MB). Publishing uses this copy; the original remains saved.</span></div>}
-        </div>}
-        {videoInfo && <div className="video-analysis">
-          <div><span>VIDEO DETAILS</span><b>{videoInfo.width} × {videoInfo.height}</b><small>{formatVideoDuration(videoInfo.duration)} · {videoInfo.orientation}</small></div>
-          <div><span>YOUTUBE FORMAT</span><b>{videoInfo.orientation === 'landscape' || videoInfo.duration > 180 ? 'Regular video recommended' : 'Shorts eligible format'}</b><small>{videoInfo.orientation === 'landscape' ? 'A vertical version would need adapting first.' : videoInfo.duration > 180 ? 'This video is longer than the current Shorts duration limit.' : 'YouTube makes the final Shorts classification.'}</small></div>
-          <div><span>REELS FORMAT</span><b>{videoInfo.orientation === 'portrait' ? 'Vertical source detected' : '9:16 adaptation recommended'}</b><small>The original file stays unchanged.</small></div>
-        </div>}
-      </section>
-      <section className="panel composer-section content-section"><div className="section-title content-section-title"><span className="section-index">02</span><div><h3>Content studio</h3><p>Create and edit platform-specific content.</p></div></div>
-        <div className="destination-inline"><div className="destination-inline-label"><b>Publish to</b><span>{selected.length} selected</span></div>
-          <div className="destination-picker" role="group" aria-label="Choose publishing destinations">{platforms.map(p => { const connected = connectedAccounts.some(item => item.platform === p.id && item.status === "connected"); return <button type="button" key={p.id} className={`destination-icon-button ${p.tone} ${selected.includes(p.id) ? 'selected' : ''}`} onClick={() => toggle(p.id)} aria-pressed={selected.includes(p.id)} aria-label={`${p.name}, ${selected.includes(p.id) ? 'selected' : 'not selected'}`} title={`${p.name} · ${connected ? 'Connected' : 'Not connected'} · ${selected.includes(p.id) ? 'Selected' : 'Not selected'}`}><p.icon size={19}/><span className="destination-selected-mark">{selected.includes(p.id) && <Check size={11}/>}</span></button>; })}</div>
-          <div className="destination-connection-row">{accountsLoading ? <span className="connection-summary">Checking channels…</span> : platforms.map(p => { const connected = connectedAccounts.some(item => item.platform === p.id && item.status === "connected"); return <span className={`connection-summary ${connected ? 'is-connected' : ''}`} key={p.id}><i/>{p.name}</span>; })}</div>
-        </div>
-        <div className="ai-generator">
-          <div className="video-editor-heading"><b><Sparkles size={15}/> CONTENT STUDIO</b><span>One idea, tailored for every platform.</span></div>
-          <label className="ai-video-toggle"><input type="checkbox" checked={analyseVideoWithGemini} onChange={e => setAnalyseVideoWithGemini(e.target.checked)}/> Analyse the uploaded video with Gemini</label>
-          <small className="ai-mode-hint">{analyseVideoWithGemini ? 'Video analysis is on. Gemini can use the video and its audio.' : 'Video analysis is off. Generate from your Wispr Flow notes and other details only.'}</small>
-          <label className="field-label">What should the AI know? <span>OPTIONAL</span><textarea rows="3" value={voiceDescription} onChange={e => setVoiceDescription(e.target.value)} placeholder="Use Wispr Flow to describe what is happening, the context, product, or message in the video."/></label>
-          <label className="field-label">Target audience <span>OPTIONAL</span><input value={targetAudience} onChange={e => setTargetAudience(e.target.value)} placeholder="e.g. beginner creators, food lovers, students"/></label>
-          <label className="field-label">Writing style<select value={writingTone} onChange={e => setWritingTone(e.target.value)}><option value="natural">Natural and conversational</option><option value="energetic">Energetic and engaging</option><option value="professional">Professional and informative</option><option value="playful">Playful and witty</option><option value="educational">Educational and clear</option></select></label>
-          <button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!voiceDescription.trim() && (!file || !analyseVideoWithGemini))}>{aiGenerating ? 'Creating your content…' : 'Generate platform content'} <WandSparkles size={15}/></button>
-          <small className="publish-disclaimer">Hashtags are selected for content relevance, audience and platform fit. They are not verified live trends. When video analysis is on, the video is sent to Google Gemini; Google's free-tier data-use terms apply. Turn analysis off to use your notes only. If Gemini is unavailable, PostCircuit may use its text-only fallback when notes are provided.</small>
-          {aiMessage && <div className="inline-notice publish-feedback" role="status">{aiMessage}</div>}
-          <div className="ai-results">
-            {aiResults && <div className="ai-summary"><b>{aiProvider === 'cloudflare-workers-ai' ? 'Text-only generation' : 'Content strategy'}</b><p>{aiResults.video_summary || 'Content prepared from your input.'}</p>{aiProvider === 'cloudflare-workers-ai' && <small>Created from your notes only — the video itself was not analysed.</small>}</div>}
-            <div className="platform-content-tabs" role="tablist" aria-label="Platform content">
-              <button type="button" role="tab" aria-selected={activeContentTab === 'instagram'} className={activeContentTab === 'instagram' ? 'active' : ''} onClick={() => setActiveContentTab('instagram')}><Instagram size={15}/> Instagram</button>
-              <button type="button" role="tab" aria-selected={activeContentTab === 'youtube'} className={activeContentTab === 'youtube' ? 'active' : ''} onClick={() => setActiveContentTab('youtube')}><Youtube size={15}/> YouTube</button>
-              <button type="button" role="tab" aria-selected={activeContentTab === 'facebook'} className={activeContentTab === 'facebook' ? 'active' : ''} onClick={() => setActiveContentTab('facebook')}><Facebook size={15}/> Facebook</button>
-            </div>
-            <div className="platform-content-panel" role="tabpanel">
-              {activeContentTab === 'youtube' ? <><div className="platform-panel-heading"><b>YouTube</b><span>Video title + description</span></div><label className="field-label">Video title<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Write a searchable YouTube title"/></label><label className="field-label">Description + hashtags<textarea rows="7" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Your YouTube description and hashtags..."/></label><small className="platform-tags">Search tags: {youtubeTags.join(', ') || 'No extra tags generated'}</small></> :
-              activeContentTab === 'instagram' ? <><div className="platform-panel-heading"><b>Instagram Reel</b><span>Caption + hashtags</span></div><label className="field-label">Reel caption<textarea rows="7" value={instagramCaption} onChange={e => setInstagramCaption(e.target.value)} placeholder="Your Instagram Reel caption and hashtags..."/></label></> :
-              <><div className="platform-panel-heading"><b>Facebook</b><span>Post caption + hashtags</span></div><label className="field-label">Post caption<textarea rows="7" value={facebookCaption} onChange={e => setFacebookCaption(e.target.value)} placeholder="Your Facebook post caption and hashtags..."/></label></>}
-              {aiResults && <button className="text-button" type="button" onClick={() => applyAiVersion(activeContentTab)}>Reapply generated version</button>}
-            </div>
+          {processedFile && <div className="cp-notice"><ShieldCheck size={15}/><span>Adapted copy ready ({(processedFile.size / 1024 / 1024).toFixed(1)} MB). Publishing uses this copy; the original remains saved.</span></div>}
+
+          </div></details>}
+        </section>}
+        {step === 1 && <section className="cp-section">
+          <h2 ref={stepHeading} tabIndex={-1}>Where are you publishing?</h2><p>Choose the connected channels for this post.</p>
+          <div className="cp-destinations" role="group" aria-label="Publishing destinations">{platforms.map(p => { const account = connected(p.id); return <div className={'cp-destination' + (selected.includes(p.id) ? ' selected' : '')} key={p.id}><label><span className={'cp-platform-icon '+p.tone}><p.icon size={21}/></span><span className="cp-dest-copy"><b>{p.name}</b><small>{p.detail} · {accountsLoading ? 'Checking connection…' : account ? 'Connected' + (account.display_name || account.username ? ' · ' + (account.display_name || account.username) : '') : 'Not connected'}</small></span><input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} disabled={busy}/></label></div>; })}</div>
+          <div className="cp-destination-footer"><span>{selected.length} selected</span><button type="button" className="cp-link" onClick={() => setPage('accounts')}>Manage channels <ArrowRight size={15}/></button></div>
+          {!accountsLoading && selected.length > 0 && !allConnected && <p className="cp-warning" role="status">Connect or deselect unavailable channels to continue.</p>}
+        </section>}
+        {step === 2 && <section className="cp-section">
+          <h2 ref={stepHeading} tabIndex={-1}>Write your content</h2><p>Write captions yourself or generate a version for each platform.</p>
+          <div className="cp-ai"><div className="cp-ai-heading"><Sparkles size={20}/><div><b>Generate with AI</b><small>Tailor your video to each platform.</small></div><button className="button button-primary" type="button" onClick={generateWithGemini} disabled={aiGenerating || (!voiceDescription.trim() && (!file || !analyseVideoWithGemini))}>{aiGenerating ? 'Generating…' : 'Generate'} <WandSparkles size={15}/></button></div>
+            <label className="cp-check"><input type="checkbox" checked={analyseVideoWithGemini} onChange={e => setAnalyseVideoWithGemini(e.target.checked)} disabled={aiGenerating}/> Analyse video and audio with Gemini</label>
+            <details className="cp-disclosure cp-ai-details"><summary>AI instructions <span>Optional</span><ChevronDown size={16}/></summary><div className="cp-disclosure-body">
+              <label className="field-label">What should AI know?<textarea rows="3" value={voiceDescription} onChange={e => setVoiceDescription(e.target.value)} placeholder="Describe the context, message or product."/></label>
+              <label className="field-label">Target audience<input value={targetAudience} onChange={e => setTargetAudience(e.target.value)} placeholder="e.g. beginner creators, students"/></label>
+              <label className="field-label">Writing style<select value={writingTone} onChange={e => setWritingTone(e.target.value)}><option value="natural">Natural and conversational</option><option value="energetic">Energetic and engaging</option><option value="professional">Professional and informative</option><option value="playful">Playful and witty</option><option value="educational">Educational and clear</option></select></label>
+            </div></details>
+            <small className="cp-note">With video analysis enabled, your video is sent to Google Gemini; Google's free-tier data-use terms apply. Hashtags are suggested, not verified trends. When unavailable, a text-only fallback may use your notes.</small>
+            {aiMessage && <div className="cp-notice" role="status">{aiMessage}</div>}
+            {aiResults && <p className="cp-note">{aiProvider === 'cloudflare-workers-ai' ? 'Text-only generation: video was not analysed. ' : ''}{aiResults.video_summary}</p>}
           </div>
-        </div>
-        <div className="composer-footer"><span>{(activeContentTab === 'youtube' ? caption : activeContentTab === 'instagram' ? instagramCaption : facebookCaption).length} characters in this platform draft</span></div>
-      </section>
+          <div className="cp-tabs" role="group" aria-label="Edit platform content">{availableTabs.map(p => <button type="button" key={p.id} className={contentTab === p.id ? 'active' : ''} aria-pressed={contentTab === p.id} onClick={() => setActiveContentTab(p.id)}><p.icon size={16}/>{p.name}</button>)}</div>
+          <div className="cp-editor">
+            {contentTab === 'youtube' ? <><label className="field-label">Video title<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Write a searchable YouTube title"/></label><label className="field-label">Description and hashtags<textarea rows="7" value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write a description…"/></label><small className="cp-note">Search tags: {youtubeTags.join(', ') || 'No extra tags generated'}</small></> : contentTab === 'instagram' ? <label className="field-label">Reel caption<textarea rows="7" value={instagramCaption} onChange={e => setInstagramCaption(e.target.value)} placeholder="Write a caption and hashtags…"/></label> : <label className="field-label">Post caption<textarea rows="7" value={facebookCaption} onChange={e => setFacebookCaption(e.target.value)} placeholder="Write a caption and hashtags…"/></label>}
+            <div className="cp-editor-footer"><small>{previewCaption.length} characters</small>{aiResults && <button className="cp-link" type="button" onClick={() => applyAiVersion(contentTab)}>Reapply generated version</button>}</div>
+          </div>
+        </section>}
+        {step === 3 && <section className="cp-section">
+          <h2 ref={stepHeading} tabIndex={-1}>Review & publish</h2><p>Check your video, destinations and publishing settings before posting.</p>
+          <div className="cp-review-video"><FileVideo2 size={20}/><div><b>{(processedFile || file)?.name || 'No video selected'}</b><small>{processedFile ? 'Adapted copy' : 'Original video'} · {selectedSummary}</small></div><button className="cp-link" disabled={busy || publishResults.length > 0} onClick={() => goToStep(0)}>Edit video</button></div>
+          <div className="cp-review-list">{availableTabs.map(p => <details className="cp-disclosure" key={p.id}><summary><p.icon size={20}/><span className="cp-review-name">{p.name}<small>{p.id === 'youtube' ? privacyStatus + (youtubeMadeForKids ? ' · Made for kids' : ' · Not made for kids') : p.id === 'instagram' ? 'Reel · ' + (instagramShareToFeed ? 'Share to feed' : 'Reels only') : 'Page Reel'}</small></span><span className="cp-review-edit">Settings</span><ChevronDown size={16}/></summary><div className="cp-disclosure-body">
+          {p.id === 'youtube' ? <><label className="field-label">Visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)} disabled={busy}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label><label className="cp-check"><input type="checkbox" checked={youtubeMadeForKids} onChange={e => setYoutubeMadeForKids(e.target.checked)} disabled={busy}/> Made for kids</label><label className="field-label">Realistic altered or synthetic content<select value={youtubeSyntheticMedia} onChange={e => setYoutubeSyntheticMedia(e.target.value)} disabled={busy}><option value="ask">Ask me when relevant</option><option value="yes">Yes</option><option value="no">No</option></select></label><label className="cp-check"><input type="checkbox" checked={youtubePaidPromotion} onChange={e => setYoutubePaidPromotion(e.target.checked)} disabled={busy}/> Includes paid promotion</label></> : p.id === 'instagram' ? <><label className="cp-check"><input type="checkbox" checked={instagramShareToFeed} onChange={e => setInstagramShareToFeed(e.target.checked)} disabled={busy}/> Also share to feed</label><p>{selected.length === 1 ? 'Choose Normal or Trial Reel when publishing.' : 'Normal Reel will be published.'}</p></> : <p>Publishes to your connected Facebook Page as a Reel.</p>}
+          <div className="cp-review-caption"><b>{p.id === 'youtube' || p.id === 'facebook' ? title || 'Title from filename' : 'Caption'}</b><p>{(p.id === 'youtube' ? caption : p.id === 'instagram' ? instagramCaption : facebookCaption) || 'No caption added.'}</p><button type="button" className="cp-link" disabled={busy || publishResults.length > 0} onClick={() => { setActiveContentTab(p.id); goToStep(2); }}>Edit content <ArrowRight size={14}/></button></div></div></details>)}</div>
+          <p className="cp-note">Settings apply to this post only. Each destination reports its own result.</p>
+          {publishResults.length > 0 && <div className="cp-results" role="status">{publishResults.map(result => { const [id, ...status] = result.split(':'); const success = result.endsWith(': published'); return <div key={id} className={success ? 'success' : 'warning'}>{success ? <Check size={17}/> : <AlertCircle size={17}/>}<span>{platforms.find(p => p.id === id)?.name || id}</span><b>{status.join(':').trim()}</b></div>; })}{failedPlatforms.length > 0 && !publishResults.some(result => result.includes(': not confirmed')) && <button type="button" className="cp-link" onClick={() => { setSelected(failedPlatforms); setPublishResults([]); setPublishMessage('Only unsuccessful destinations are selected for retry.'); goToStep(1); }}>Select unsuccessful destinations for retry <ArrowRight size={14}/></button>}{publishResults.some(result => result.includes(': not confirmed')) && <><button type="button" className="cp-link" onClick={() => setPage('history')}>Check publishing history <ArrowRight size={14}/></button><button type="button" className="cp-link" onClick={() => { setSelected(failedPlatforms); setPublishResults([]); setPublishMessage('Only select destinations you have confirmed need a retry.'); goToStep(1); }}>Choose destinations after checking history</button></>}</div>}
+          {publishedUrl && <a className="cp-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}
+        </section>}
+        {publishMessage && <div className="cp-notice" role="status">{publishMessage}</div>}
+        <footer className="cp-footer"><button className="button button-quiet" type="button" onClick={() => goToStep(step - 1)} disabled={busy || step === 0 || publishResults.length > 0}>Back</button><span>Step {step + 1} of {steps.length}</span>{step < 3 ? <button className="button button-primary" type="button" disabled={!canAdvance} onClick={() => goToStep(step + 1)}>Continue <ArrowRight size={17}/></button> : <button className="button button-primary" type="button" onClick={requestPublish} disabled={busy || !file || !allConnected || accountsLoading || publishResults.length > 0}>{publishing ? 'Publishing…' : 'Publish to ' + selected.length + ' channel' + (selected.length === 1 ? '' : 's')} <ArrowRight size={17}/></button>}</footer>
+        </>}
+      </div>
+      {!completed && <aside className="cp-preview" aria-label="Video and post preview"><div className="cp-preview-heading"><h3>{step === 0 ? 'Video preview' : 'Post preview'}</h3>{step > 0 && previewPlatform && <span><previewPlatform.icon size={15}/>{previewPlatform.name}</span>}</div>
+        <div className="cp-preview-media">{previewSource ? <video key={previewSource} src={previewSource} controls playsInline preload="metadata"/> : <div className="cp-preview-empty"><Film size={30}/><span>Your video will appear here</span></div>}</div>
+        {step > 0 && <div className="cp-preview-copy">{(contentTab === 'youtube' || contentTab === 'facebook') && title && <b>{title}</b>}<p>{previewCaption || 'Your caption will appear here.'}</p>{availableTabs.length > 1 && <div className="cp-preview-tabs" role="group" aria-label="Preview platform">{availableTabs.map(p => <button type="button" key={p.id} aria-pressed={contentTab === p.id} onClick={() => setActiveContentTab(p.id)} title={p.name}><p.icon size={16}/>{p.name}</button>)}</div>}</div>}
+        {step === 0 && file && <p className="cp-note">{processedFile ? 'Adapted publishing copy' : 'Original video'}</p>}
+      </aside>}
     </div>
-    
     {showInstagramReelPrompt && <div className="publish-choice-backdrop" role="presentation">
       <section className="publish-choice-modal" role="dialog" aria-modal="true" aria-labelledby="instagram-reel-choice-title">
         <button type="button" className="publish-choice-close" onClick={() => setShowInstagramReelPrompt(false)} aria-label="Close"><X size={18}/></button>
@@ -1060,8 +1106,6 @@ function CreatePost({ setPage, userId }) {
         <button type="button" className="text-button publish-choice-cancel" onClick={() => setShowInstagramReelPrompt(false)}>Cancel</button>
       </section>
     </div>}
-    <aside className="composer-aside"><section className="panel preview-panel"><div className="panel-heading"><div><span className="eyebrow">LIVE COMPOSER</span><h3>Post preview</h3></div><span className="preview-tag">PREVIEW</span></div><div className="phone-frame"><div className="phone-top"><span/><span/></div><div className="phone-media">{previewUrl ? <video src={previewUrl} muted/> : <div className="phone-placeholder"><Film size={27}/><span>Your video<br/>will appear here</span></div>}</div><div className="phone-copy"><b>{title || 'Your post title'}</b><p>{caption || 'Your caption will appear here as you write it.'}</p><small>{selected.length} destination{selected.length === 1 ? '' : 's'} selected</small></div></div><div className="preview-platforms">{selected.length ? selected.map(id => { const p = platforms.find(x => x.id === id); return <span key={id}><p.icon size={14}/>{p.name}</span>; }) : <small>No destinations selected</small>}</div></section>
-      <section className="panel publish-panel"><div className="publish-status"><span className="status-dot"/> MULTI-CHANNEL WORKFLOW</div><b>One video. Separate channel results.</b><p>Publish videos to your connected YouTube channel, Instagram Professional account as Reels, and Facebook Page Reels. Each destination reports its own result. YouTube uploads are public by default.</p><div className="publishing-settings-group"><div className="publishing-settings-heading"><b>Publishing settings</b><span>Changes apply to this post only.</span></div>{selected.includes('youtube') && <div className="publishing-platform-settings"><div className="platform-panel-heading"><b><Youtube size={14}/> YouTube</b><span>Post-specific options</span></div><label className="field-label">Visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label><label className="settings-toggle"><input type="checkbox" checked={youtubeMadeForKids} onChange={e => setYoutubeMadeForKids(e.target.checked)}/> Made for kids</label><label className="field-label">Realistic altered or synthetic content<select value={youtubeSyntheticMedia} onChange={e => setYoutubeSyntheticMedia(e.target.value)}><option value="ask">Ask me when relevant</option><option value="yes">Yes</option><option value="no">No</option></select></label><label className="settings-toggle"><input type="checkbox" checked={youtubePaidPromotion} onChange={e => setYoutubePaidPromotion(e.target.checked)}/> Includes paid promotion</label></div>}{selected.includes('instagram') && <div className="publishing-platform-settings"><div className="platform-panel-heading"><b><Instagram size={14}/> Instagram</b><span>Reel options</span></div><p className="settings-help-copy">You'll choose Normal Reel or Trial Reel each time you publish.</p><label className="settings-toggle"><input type="checkbox" checked={instagramShareToFeed} onChange={e => setInstagramShareToFeed(e.target.checked)}/> Also share to feed</label></div>}{selected.includes('facebook') && <div className="publishing-platform-settings"><div className="platform-panel-heading"><b><Facebook size={14}/> Facebook</b><span>Destination</span></div><p className="settings-help-copy">Choose from your connected Facebook Pages when reviewing destinations. Page selection remains tied to your connected channel.</p></div>}</div><button className="button button-primary full-button" onClick={requestPublish} disabled={publishing || processingVideo || !file || !selected.length}>{publishing ? 'Publishing…' : 'Publish selected channels'} <ArrowRight size={15}/></button><button className="button button-quiet full-button" onClick={() => setPage('accounts')}>Manage channels</button>{publishMessage && <div className="inline-notice publish-feedback" role="status">{publishMessage}</div>}{publishedUrl && <a className="text-button published-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}<small className="publish-disclaimer">Only selected channels with connected accounts are attempted. Instagram publishes as a Reel; Facebook publishes as a Page Reel. Review each platform's result above.</small></section></aside></div>
   </div>;
 }
 
