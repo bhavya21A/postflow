@@ -11,7 +11,7 @@ import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
   Clock3, CloudUpload, Command, FileVideo2, Film, Gauge, Instagram, LayoutDashboard,
   Link2, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles,
-  Youtube, Facebook, X, Play, Upload, WandSparkles, LogOut, SlidersHorizontal
+  Youtube, Facebook, X, Play, Upload, WandSparkles, LogOut, SlidersHorizontal, Sun, Moon
 } from 'lucide-react';
 
 const navItems = [
@@ -295,8 +295,8 @@ function Sidebar({ page, setPage, user, onSignOut, collapsed, onToggle, onClose 
   </aside></>;
 }
 
-function Topbar({ title, subtitle, onCreate }) {
-  return <header className="topbar"><div className="topbar-heading"><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button><button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button></div></header>;
+function Topbar({ title, subtitle, onCreate, theme, onToggleTheme }) {
+  return <header className="topbar"><div className="topbar-heading"><div><div className="breadcrumb">Workspace <span>/</span> {title}</div><p>{subtitle}</p></div></div><div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={17}/></button><button className="icon-button notification" aria-label="Notifications"><Bell size={17}/></button><button className="icon-button theme-toggle" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="button button-primary top-create" onClick={onCreate}><Plus size={16}/> New post</button></div></header>;
 }
 
 function StatCard({ label, value, note, icon: Icon, accent }) {
@@ -1365,6 +1365,11 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth <= 780);
   const [focusChannel, setFocusChannel] = useState('');
+  const [theme, setTheme] = useState(() => window.localStorage.getItem('postcircuit:theme') === 'light' ? 'light' : 'dark');
+
+  useEffect(() => {
+    window.localStorage.setItem('postcircuit:theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -1484,5 +1489,5 @@ export default function App() {
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
   if (authLoading || !user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError} loading={authLoading}/>;
-  return <div className="app-shell"><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell" data-theme={theme}><Sidebar page={page} setPage={go} user={user} onSignOut={signOut} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => setSidebarCollapsed(window.innerWidth <= 780)}/><main className="main-area"><Topbar title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview setPage={go} userId={user.id}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go}/> : page === 'history' ? <PublishingHistory setPage={go}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
