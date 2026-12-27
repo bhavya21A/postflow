@@ -9,6 +9,7 @@ gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
 import LandingExperience, { HeroMotion, EditorialStamp, ChannelFormatStory } from './LandingExperience.jsx';
+import { StaticRibbon, EditorialFilmSection, PublishingContrast, AudienceManifesto, LandingInteractions } from './LandingStorySections.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -115,6 +116,12 @@ function Landing({ onEnter, busy, configError, loading }) {
             scrollTrigger: { trigger: typeLine, start: 'top 68%', end: 'bottom 24%', scrub: .6 }
           });
         }
+        root.querySelectorAll('[data-transition-from][data-transition-to]').forEach((section) => {
+          gsap.fromTo(section, { backgroundColor: section.dataset.transitionFrom }, {
+            backgroundColor: section.dataset.transitionTo, ease: 'none',
+            scrollTrigger: { trigger: section, start: 'top 86%', end: 'top 28%', scrub: .7 }
+          });
+        });
         const progress = root.querySelector('.pc-landing-scroll-progress');
         if (progress) gsap.fromTo(progress, { scaleX: 0 }, {
           scaleX: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: .25 }
@@ -138,6 +145,7 @@ function Landing({ onEnter, busy, configError, loading }) {
   return <main className="pc-obsidian-landing pc-studio-landing" id="top" ref={landingRef}>
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
       <HeroMotion />
+      <LandingInteractions />
       <header className="pc-obsidian-nav">
         <span className="pc-landing-scroll-progress" aria-hidden="true"/>
         <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
@@ -186,6 +194,9 @@ function Landing({ onEnter, busy, configError, loading }) {
       <div><WandSparkles size={27}/><span>AI caption assistance</span></div>
     </div>
 
+    <StaticRibbon />
+    <EditorialFilmSection />
+
     <section className="pc-editorial-workflow" id="workflow-details">
       <div className="pc-editorial-section-heading">
         <h2>From finished edit<em> to published post.</em></h2>
@@ -193,6 +204,8 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
       <LandingExperience />
     </section>
+
+    <PublishingContrast />
 
     <section className="pc-editorial-features pc-craft-features" id="features">
       <div className="pc-editorial-feature-intro">
@@ -208,6 +221,8 @@ function Landing({ onEnter, busy, configError, loading }) {
         <article><Clock3 size={24}/><div><h3>Publishing history</h3><p>See individual channel results in one place.</p></div></article>
       </div>
     </section>
+
+    <AudienceManifesto />
 
     <div className="pc-studio-type-line" aria-hidden="true"><span>Upload</span><i>✦</i><span>Prepare</span><i>✦</i><span>Publish</span></div>
 
