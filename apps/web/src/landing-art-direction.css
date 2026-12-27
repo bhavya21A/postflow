@@ -137,3 +137,29 @@ body:has(.pc-studio-landing){background:var(--pc-paper)!important}
 @media(prefers-reduced-motion:reduce){
  .pc-studio-landing .pc-film-frame,.pc-studio-landing .pc-film-poster,.pc-studio-landing .pc-workflow-photo,.pc-studio-landing .pc-workflow-photo img{transform:none!important;clip-path:none!important}
 }
+
+
+/* Composition refinement: make the ribbon marks feel anchored, not like floating section decorations. */
+.pc-studio-landing .pc-film-copy{position:relative;padding-top:clamp(24px,3vw,42px)}
+.pc-studio-landing .pc-film-ribbon{
+  position:absolute;top:0;right:0;width:clamp(76px,9vw,116px);
+  margin:0;opacity:.92;transform:rotate(7deg);transform-origin:center;
+}
+.pc-studio-landing .pc-craft-feature-stamp{
+  grid-column:1;grid-row:2;justify-self:start;align-self:start;
+  width:clamp(92px,10vw,132px);margin:8px 0 0 2px;opacity:.9;
+}
+.pc-studio-landing .pc-craft-features .pc-editorial-feature-lines{grid-row:3}
+.pc-studio-landing .pc-cinematic-hero{
+  padding-top:clamp(88px,9vw,120px);
+}
+@media(max-width:850px){
+  .pc-studio-landing .pc-film-copy{padding-top:32px}
+  .pc-studio-landing .pc-film-ribbon{width:82px;top:0;right:2px}
+  .pc-studio-landing .pc-craft-feature-stamp{grid-column:1;grid-row:auto;width:88px;margin-top:0}
+  .pc-studio-landing .pc-craft-features .pc-editorial-feature-lines{grid-row:auto}
+  .pc-studio-landing .pc-cinematic-hero{padding-top:88px}
+}
+@media(max-width:600px){
+  .pc-studio-landing .pc-cinematic-hero{padding-top:76px}
+}
