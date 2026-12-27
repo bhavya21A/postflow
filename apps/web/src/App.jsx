@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
 import ApnaFlowLanding from './ApnaFlowLanding.jsx';
@@ -1278,8 +1278,114 @@ function LegalPage({ type }) {
   </main>;
 }
 
+// A single entrance animation for the public homepage. Never delay an OAuth
+// return, a legal route, an existing workspace session or reduced-motion users.
+const APNAFLOW_REVEAL_KEY = 'apnaflow:expansion-reveal:v1';
+
+function shouldPlayApnaFlowReveal() {
+  if (window.location.pathname !== '/' || window.location.search || window.location.hash) return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try {
+    if (window.sessionStorage.getItem(APNAFLOW_REVEAL_KEY) === '1') return false;
+    // Supabase uses this key pattern for persisted sessions. Check key names
+    // only, so returning workspace users aren't shown the public intro.
+    if (Object.keys(window.localStorage).some(key => /^sb-.+-auth-token$/.test(key))) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ApnaFlowExpansionReveal({ onDone }) {
+  const overlayRef = useRef(null);
+  const tileRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    const tile = tileRef.current;
+    const landing = overlay?.parentElement?.querySelector('.af-landing');
+    const root = document.documentElement;
+    const originalOverflow = root.style.overflow;
+    const originalInert = landing?.inert;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animation;
+    let timeout;
+    let done = false;
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      onDone(false);
+    };
+    const skipOnEscape = (event) => {
+      if (event.key === 'Escape') finish();
+    };
+    const skipIfReduced = (event) => {
+      if (event.matches) finish();
+    };
+
+    if (!overlay || !tile || motion.matches || typeof tile.animate !== 'function') {
+      finish();
+      return;
+    }
+
+    // Keep the underlying page from scrolling or receiving focus while covered.
+    root.style.overflow = 'hidden';
+    if (landing) landing.inert = true;
+    document.addEventListener('keydown', skipOnEscape);
+    window.addEventListener('resize', finish);
+    motion.addEventListener?.('change', skipIfReduced);
+
+    try {
+      window.sessionStorage.setItem(APNAFLOW_REVEAL_KEY, '1');
+      const { width, height } = overlay.getBoundingClientRect();
+      const scale = Math.ceil(Math.hypot(width, height) / tile.offsetWidth * 1.18);
+      animation = tile.animate([
+        { transform: 'scale(1)', offset: 0, easing: 'linear' },
+        { transform: 'scale(1)', offset: .21, easing: 'cubic-bezier(.66,.04,.22,1)' },
+        { transform: 'scale(' + scale + ')', offset: 1 },
+      ], { duration: 1650, fill: 'both' });
+      animation.onfinish = finish;
+      // A hard cut: unmount the entire overlay when it covers the viewport.
+      timeout = window.setTimeout(finish, 1850);
+    } catch {
+      finish();
+    }
+
+    return () => {
+      done = true;
+      animation?.cancel();
+      window.clearTimeout(timeout);
+      document.removeEventListener('keydown', skipOnEscape);
+      window.removeEventListener('resize', finish);
+      motion.removeEventListener?.('change', skipIfReduced);
+      root.style.overflow = originalOverflow;
+      if (landing) landing.inert = originalInert;
+    };
+  }, [onDone]);
+
+  return <div ref={overlayRef} className="af-expansion-reveal" style={{
+    position: 'fixed', inset: 0, zIndex: 2147483000, background: '#F5F2ED',
+    display: 'grid', placeItems: 'center', overflow: 'hidden', touchAction: 'none',
+  }}>
+    <style>{'.af-expansion-skip{position:absolute;right:24px;bottom:24px;z-index:1;background:#F5F2ED;color:#111111;border:1px solid #111111;border-radius:999px;padding:12px 16px;opacity:0;pointer-events:none}.af-expansion-skip:focus-visible{opacity:1;pointer-events:auto;outline:3px solid #F34B32;outline-offset:3px}'}</style>
+    <div ref={tileRef} aria-hidden="true" style={{
+      width: 'clamp(80px, 6vw, 88px)', aspectRatio: 1, transformOrigin: 'center', willChange: 'transform',
+    }}>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="100%" height="100%" style={{ display: 'block' }}>
+        <rect width="256" height="256" rx="58" fill="#111111" />
+        <g transform="translate(52.715 50.51) scale(0.63)" fill="#F34B32">
+          <path d="M 0,58 C 0,29 23,5 53,5 C 75,5 88,17 100,27 C 115,40 130,38 145,22 C 157,8 172,0 189,0 C 216,0 239,21 239,49 C 239,76 219,94 194,94 C 175,94 163,84 150,72 C 137,60 125,54 112,58 C 96,62 85,73 85,87 C 85,104 100,113 124,117 C 146,120 162,127 162,143 C 162,157 151,165 136,165 C 117,165 107,174 107,194 C 107,223 88,246 61,246 C 35,246 15,226 15,202 C 15,175 37,156 62,156 C 70,156 77,158 86,158 C 100,158 108,151 108,141 C 108,126 91,122 68,119 C 30,115 0,93 0,58 Z" />
+        </g>
+      </svg>
+    </div>
+    <button className="af-expansion-skip" type="button" onClick={() => onDone(false)}>Skip intro</button>
+  </div>;
+}
+
 export default function App() {
   const [page, setPage] = useState('landing');
+  const [showLandingReveal, setShowLandingReveal] = useState(shouldPlayApnaFlowReveal);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [signInLoading, setSignInLoading] = useState(false);
@@ -1289,6 +1395,10 @@ export default function App() {
   const [focusedItem, setFocusedItem] = useState('');
   const workspaceApi = useApiSession();
   const [theme, setTheme] = useState(() => window.localStorage.getItem('postcircuit:theme') === 'light' ? 'light' : 'dark');
+
+  useEffect(() => {
+    if (user) setShowLandingReveal(false);
+  }, [user]);
 
   useEffect(() => {
     window.localStorage.setItem('postcircuit:theme', theme);
@@ -1414,6 +1524,9 @@ export default function App() {
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
-  if (authLoading || !user || page === 'landing') return <ApnaFlowLanding onEnter={signIn} busy={signInLoading} configError={authError}/>;
+  if (authLoading || !user || page === 'landing') return <>
+    <ApnaFlowLanding onEnter={signIn} busy={signInLoading} configError={authError}/>
+    {showLandingReveal && !user && <ApnaFlowExpansionReveal onDone={setShowLandingReveal}/>}
+  </>;
   return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => { if (window.innerWidth <= 780) setSidebarCollapsed(true); }}/><main className="main-area"><WorkspaceTopbar key={user.id + ':' + page} apiBase={workspaceApi.apiBase} getHeaders={workspaceApi.getHeaders} onNavigate={go} onSignOut={signOut} title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go} focusedItem={focusedItem}/> : page === 'history' ? <PublishingHistory setPage={go} focusedItem={focusedItem}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
