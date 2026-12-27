@@ -163,3 +163,10 @@ body:has(.pc-studio-landing){background:var(--pc-paper)!important}
 @media(max-width:600px){
   .pc-studio-landing .pc-cinematic-hero{padding-top:76px}
 }
+
+
+/* Remove decorative ribbon/stamp artwork from the landing page. */
+.pc-studio-landing .pc-ribbon-mark,
+.pc-studio-landing .pc-film-ribbon,
+.pc-studio-landing .pc-craft-feature-stamp,
+.pc-studio-landing .pc-feature-ribbon { display:none!important; }
