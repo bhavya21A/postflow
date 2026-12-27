@@ -7,10 +7,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 const sampleClip = 'https://videos.pexels.com/video-files/7610982/7610982-hd_1080_1920_30fps.mp4';
 
-export function RibbonMark({ className = '' }) {
-  return <img className={('pc-ribbon-mark ' + className).trim()} src="/pc-ribbon.svg" alt="" aria-hidden="true" loading="lazy" decoding="async"/>;
-}
-
 function CinematicClip() {
   const ref = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -60,7 +56,7 @@ export function EditorialFilmSection() {
     return () => mm.revert();
   }, []);
   return <section className="pc-editorial-film pc-story-section" data-transition-from="#F05235" data-transition-to="#F3EDE3" ref={root} aria-labelledby="pc-film-heading">
-    <div className="pc-film-copy">\n      <RibbonMark className="pc-film-ribbon"/>
+    <div className="pc-film-copy">
       <span className="pc-story-kicker">ONE VIDEO. A CLEARER WAY TO PUBLISH.</span>
       <h2 id="pc-film-heading">Your video is ready.<br/><em>Let it travel.</em></h2>
       <p>Start with the video you have already made. Prepare it for Instagram, YouTube and Facebook in one place, then follow each destination through publishing.</p>
