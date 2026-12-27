@@ -1,20 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
-import Lenis from 'lenis';
-// Shader Core — Bend
-// https://movin.design/shaders · free with attribution
-import { Shader, Grain, Silk } from '@shader-core/react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
-import LandingExperience, { HeroMotion, ChannelFormatStory } from './LandingExperience.jsx';
-import { EditorialFilmSection, LandingInteractions } from './LandingStorySections.jsx';
+import ApnaFlowLanding from './ApnaFlowLanding.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
-  Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
+  Activity, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
   Clock3, CloudUpload, Command, FileVideo2, Film, Gauge, Instagram, LayoutDashboard, PanelLeftOpen, PanelLeftClose,
-  Link2, Menu, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles,
+  Link2, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles,
   Youtube, Facebook, X, Play, Upload, WandSparkles, LogOut, SlidersHorizontal, Sun, Moon, ChevronRight, RefreshCw, AlertCircle, Circle, HardDrive
 } from 'lucide-react';
 
@@ -43,257 +35,6 @@ const DEFAULT_PUBLISHING_SETTINGS = {
 
 function Brand({ light = false }) {
   return <div className={`brand ${light ? 'brand-light' : ''}`}><img className="brand-mark-image" src="/postcircuit-mark.svg" alt="" /><span>postcircuit</span></div>;
-}
-
-function StockVideo({ src, poster, alt, className = 'pc-stock-video' }) {
-  return <>
-    <img className="pc-stock-image pc-video-poster" src={poster} alt={alt} loading="eager" />
-    <video className={className} src={src} poster={poster} autoPlay muted loop playsInline preload="none"
-      aria-label={alt}
-      onError={(event) => event.currentTarget.classList.add('pc-video-unavailable')} />
-  </>;
-}
-
-
-function BendBackground() {
-  return <div className="pc-bend-scene" aria-hidden="true"><Shader style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><Silk/><Grain intensity={0.018} scale={1.15}/></Shader></div>;
-}
-
-function Landing({ onEnter, busy, configError, loading }) {
-  const [signInOpen, setSignInOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const landingRef = useRef(null);
-  const openSignIn = () => setSignInOpen(true);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const lenis = new Lenis({
-      autoRaf: false,
-      smoothWheel: true,
-      anchors: true,
-    });
-
-    lenis.on('scroll', ScrollTrigger.update);
-
-    const updateScroll = (time) => lenis.raf(time * 1000);
-    gsap.ticker.add(updateScroll);
-    gsap.ticker.lagSmoothing(0);
-
-    return () => {
-      gsap.ticker.remove(updateScroll);
-      lenis.destroy();
-      gsap.ticker.lagSmoothing(500, 33);
-    };
-  }, []);
-
-  useEffect(() => {
-    const motion = gsap.matchMedia();
-    motion.add('(prefers-reduced-motion: no-preference)', () => {
-      if (!landingRef.current) return;
-      const scope = gsap.context(() => {
-        const reveal = (targets, trigger, stagger = 0.08) => {
-          if (!targets.length || !trigger) return;
-          gsap.fromTo(targets, { y: 28, opacity: 0 }, {
-            y: 0, opacity: 1, duration: .7, stagger, ease: 'power3.out',
-            scrollTrigger: { trigger, start: 'top 90%', once: true },
-            clearProps: 'opacity,transform',
-          });
-        };
-        const root = landingRef.current;
-        for (const selector of ['.pc-editorial-section-heading', '.pc-editorial-feature-intro', '.pc-editorial-channel-heading', '.pc-editorial-close']) {
-          const section = root.querySelector(selector);
-          if (section) reveal([...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')], section);
-        }
-        const typeLine = root.querySelector('.pc-studio-type-line');
-        if (typeLine) {
-          gsap.fromTo(typeLine.querySelectorAll('span, i'), { y: 24, opacity: .45 }, {
-            y: 0, opacity: 1, stagger: .13, ease: 'none',
-            scrollTrigger: { trigger: typeLine, start: 'top 96%', end: 'top 52%', scrub: .6 }
-          });
-          gsap.fromTo(typeLine.querySelectorAll('span'), { color: '#f5f3ee' }, {
-            color: '#f5b948', stagger: .25, ease: 'none',
-            scrollTrigger: { trigger: typeLine, start: 'top 68%', end: 'bottom 24%', scrub: .6 }
-          });
-        }
-        root.querySelectorAll('[data-transition-from][data-transition-to]').forEach((section) => {
-          gsap.fromTo(section, { backgroundColor: section.dataset.transitionFrom }, {
-            backgroundColor: section.dataset.transitionTo, ease: 'none',
-            scrollTrigger: { trigger: section, start: 'top 86%', end: 'top 28%', scrub: .7 }
-          });
-        });
-        const progress = root.querySelector('.pc-landing-scroll-progress');
-        if (progress) gsap.fromTo(progress, { scaleX: 0 }, {
-          scaleX: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: .25 }
-        });
-        const closePhoto = root.querySelector('.pc-close-photo img');
-        if (closePhoto) gsap.fromTo(closePhoto, { scale: 1.14, xPercent: 5 }, {
-          scale: 1.02, xPercent: 0, ease: 'none', scrollTrigger: { trigger: closePhoto.closest('section'), start: 'top bottom', end: 'bottom top', scrub: .7 }
-        });
-        const stamp = root.querySelector('.pc-craft-stamp-ring');
-        if (stamp) gsap.fromTo(stamp, { rotation: -35 }, { rotation: 155, ease: 'none', scrollTrigger: { trigger: '.pc-editorial-features', start: 'top bottom', end: 'bottom top', scrub: .7 } });
-        for (const selector of ['.pc-editorial-feature-lines', '.pc-format-grid']) {
-          const group = root.querySelector(selector);
-          if (group) for (const row of group.querySelectorAll('article')) reveal([row], row, 0);
-        }
-      }, landingRef);
-      return () => scope.revert();
-    });
-    return () => motion.revert();
-  }, []);
-
-  return <main className="pc-obsidian-landing pc-studio-landing" id="top" ref={landingRef}>
-    <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
-      <HeroMotion />
-      <LandingInteractions />
-      <header className="pc-obsidian-nav">
-        <span className="pc-landing-scroll-progress" aria-hidden="true"/>
-        <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
-          <span>POSTCIRCUIT</span>
-        </a>
-        <nav className={"pc-obsidian-links" + (mobileMenuOpen ? " is-open" : "")} aria-label="Main navigation">
-          <a href="#workflow-details" onClick={() => setMobileMenuOpen(false)}>How it works</a>
-          <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
-          <a href="#channel-destinations" onClick={() => setMobileMenuOpen(false)}>Channels</a>
-        </nav>
-        <div className="pc-obsidian-nav-actions">
-          <button className="pc-obsidian-nav-cta" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in'} <ArrowUpRightIcon/></button>
-          <button className="pc-obsidian-menu" onClick={() => setMobileMenuOpen(v => !v)} aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen}><Menu size={19}/></button>
-        </div>
-      </header>
-      <div className="pc-cinematic-hero" id="workflow">
-        <div className="pc-hero-title">
-          <h1 aria-label="One video. Everywhere."><span className="pc-hero-mask"><span className="pc-hero-word">One video.</span></span><span className="pc-hero-mask"><span className="pc-hero-word pc-hero-accent">Everywhere.</span></span></h1>
-        </div>
-        <div className="pc-studio-hero-grid">
-          <div className="pc-hero-intro">
-            <p>Publish your videos to Instagram, YouTube and Facebook without doing the same work three times.</p>
-            <div className="pc-obsidian-actions">
-              <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={18}/></button>
-              <a className="pc-obsidian-secondary" href="#workflow-details">See how it works <ArrowDownRight size={17}/></a>
-            </div>
-          </div>
-          <figure className="pc-studio-hero-image">
-            <img src="/pc-creator.webp" alt="Creator wearing headphones at her laptop in a recording studio" fetchPriority="high" decoding="async"/>
-            <span className="pc-studio-image-tag"><Film size={17}/> Made for video creators</span>
-            <span className="pc-studio-spark" aria-hidden="true">✳</span>
-          </figure>
-          <div className="pc-studio-hero-aside" id="channels">
-            <span>Publish directly to</span>
-            <div><Instagram size={22}/> Instagram</div>
-            <div><Youtube size={24}/> YouTube</div>
-            <div><Facebook size={21}/> Facebook</div>
-            <a className="pc-hero-scroll" href="#workflow-details" aria-label="Scroll to how it works"><ArrowDownRight size={23}/></a>
-          </div>
-        </div>
-      </div>
-    </section>
-    <div className="pc-studio-facts" aria-label="PostCircuit capabilities">
-      <div><strong>3</strong><span>Publishing destinations</span></div>
-      <div><strong>1</strong><span>Shared video source</span></div>
-      <div><WandSparkles size={27}/><span>AI caption assistance</span></div>
-    </div>
-
-    <EditorialFilmSection />
-
-    <section className="pc-editorial-workflow" id="workflow-details">
-      <div className="pc-editorial-section-heading">
-        <h2>From finished edit<em> to published post.</em></h2>
-        <p>One focused workflow, from bringing in your video to reviewing every destination.</p>
-      </div>
-      <LandingExperience />
-    </section>
-
-    <section className="pc-editorial-features pc-craft-features" id="features">
-      <div className="pc-editorial-feature-intro">
-        <h2>Publishing, without<br/><em>the repeat work.</em></h2>
-        <p>Your video, channel details, captions and publishing results stay connected in one clear workflow.</p>
-        <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace <ArrowRight size={17}/></button>
-      </div>
-      <div className="pc-editorial-feature-lines">
-        <article><Film size={24}/><div><h3>A shared media library</h3><p>Keep the source video ready for your next post.</p></div></article>
-        <article><SlidersHorizontal size={24}/><div><h3>Settings for each channel</h3><p>Prepare each destination in its own format, with its own publishing options.</p></div></article>
-        <article><WandSparkles size={24}/><div><h3>Caption assistance</h3><p>Generate a starting caption, then edit it in your own voice.</p></div></article>
-        <article><Clock3 size={24}/><div><h3>Publishing history</h3><p>See individual channel results in one place.</p></div></article>
-      </div>
-    </section>
-
-
-    <section className="pc-editorial-channels" id="channel-destinations">
-      <div className="pc-editorial-channel-heading">
-        <h2>One video.<br/><em>Every channel, ready.</em></h2>
-        <p>Prepare the right version for Instagram, YouTube and Facebook, without rebuilding the post each time.</p>
-      </div>
-      <ChannelFormatStory />
-    </section>
-
-    <section className="pc-editorial-close pc-craft-close" id="publishing">
-      <span className="pc-close-kicker">YOUR NEXT POST STARTS HERE</span>
-      <h2>Make one video<br/><em>go further.</em></h2>
-      <p>Bring your finished edit. We’ll help with everything that comes next.</p>
-      <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={20}/></button>
-    </section>
-
-    <footer className="pc-site-footer">
-      <div className="pc-site-footer-main">
-        <div className="pc-site-footer-brand">
-          <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
-            <span>POSTCIRCUIT</span>
-          </a>
-          <p>One place to prepare, manage and publish video content across your channels.</p>
-          <span className="pc-site-footer-credit">A CREOVIS product</span>
-        </div>
-        <div className="pc-site-footer-column">
-          <h3>Explore</h3>
-          <a href="#workflow-details">How it works</a>
-          <a href="#features">Features</a>
-          <a href="#channel-destinations">Channels</a>
-        </div>
-        <div className="pc-site-footer-column">
-          <h3>Publish to</h3>
-          <a href="#channel-destinations">Instagram Reels</a>
-          <a href="#channel-destinations">YouTube</a>
-          <a href="#channel-destinations">Facebook Page Reels</a>
-        </div>
-        <div className="pc-site-footer-column pc-site-footer-account">
-          <h3>Your workspace</h3>
-          <p>Ready to get your next video out there?</p>
-          <button onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Sign in to PostCircuit'} <ArrowUpRightIcon/></button>
-        </div>
-      </div>
-      <div className="pc-site-footer-bottom">
-        <span>© 2026 PostCircuit</span>
-        <span>Photography: <a href="https://unsplash.com/photos/a-woman-sitting-in-front-of-a-laptop-computer-R5O3KIf0kgI" target="_blank" rel="noreferrer">Videodeck</a>, <a href="https://unsplash.com/photos/person-editing-video-in-dark-workspace-ZdOsQiwp0Ss" target="_blank" rel="noreferrer">Nubelson Fernandes</a>, <a href="https://unsplash.com/photos/aerial-view-of-road-near-body-of-water-during-daytime-6er7GR_nseQ" target="_blank" rel="noreferrer">Riley</a> &amp; <a href="https://unsplash.com/@samferrara" target="_blank" rel="noreferrer">Sam Ferrara</a> / Unsplash</span>
-        <a href="#top">Back to top ↑</a>
-      </div>
-    </footer>
-
-    {signInOpen && <div className="pc-simple-backdrop pc-auth-backdrop pc-single-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
-      <div className="pc-auth-atmosphere" aria-hidden="true">
-        <span className="pc-auth-glow pc-auth-glow-one" />
-        <span className="pc-auth-glow pc-auth-glow-two" />
-        <span className="pc-auth-glow pc-auth-glow-three" />
-      </div>
-      <section className="pc-simple-dialog pc-single-card" role="dialog" aria-modal="true" aria-labelledby="pc-simple-auth-title">
-        <button className="pc-simple-close pc-single-close" onClick={() => setSignInOpen(false)} aria-label="Close sign in">×</button>
-        <div className="pc-clean-auth-content">
-          <h2 id="pc-simple-auth-title">Welcome back</h2>
-          <p>Sign in to continue to your workspace.</p>
-          <button className="pc-simple-google pc-clean-google" onClick={onEnter} disabled={busy}>
-            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9l6.9-5.2Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>
-            <span>{busy ? 'Connecting…' : 'Continue with Google'}</span>
-          </button>
-          {configError && <p className="pc-simple-error pc-auth-error" role="alert">{configError}</p>}
-          <small>Only authorised workspace members can sign in.</small>
-        </div>
-      </section>
-    </div>}
-    {configError && !signInOpen && <p role="alert" className="pc-simple-page-error">{configError}</p>}
-  </main>;
-}
-
-function ArrowUpRightIcon() {
-  return <ArrowRight size={15} className="pc-arrow-icon"/>;
 }
 
 function Sidebar({ page, setPage, user, collapsed, onToggle, onClose }) {
@@ -1610,7 +1351,7 @@ export default function App() {
   const signIn = async () => {
     setAuthError('');
     if (!isSupabaseConfigured) {
-      setAuthError('Supabase is not configured yet. Add the two PostCircuit environment variables in Cloudflare Pages.');
+      setAuthError('Supabase is not configured yet. Add the two Supabase environment variables in Cloudflare Pages.');
       return;
     }
     setSignInLoading(true);
@@ -1673,6 +1414,6 @@ export default function App() {
   const legalPath = window.location.pathname;
   if (legalPath === '/privacy-policy') return <LegalPage type="privacy"/>;
   if (legalPath === '/terms-of-service') return <LegalPage type="terms"/>;
-  if (authLoading || !user || page === 'landing') return <Landing onEnter={signIn} busy={signInLoading} configError={authError} loading={authLoading}/>;
+  if (authLoading || !user || page === 'landing') return <ApnaFlowLanding onEnter={signIn} busy={signInLoading} configError={authError}/>;
   return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => { if (window.innerWidth <= 780) setSidebarCollapsed(true); }}/><main className="main-area"><WorkspaceTopbar key={user.id + ':' + page} apiBase={workspaceApi.apiBase} getHeaders={workspaceApi.getHeaders} onNavigate={go} onSignOut={signOut} title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go} focusedItem={focusedItem}/> : page === 'history' ? <PublishingHistory setPage={go} focusedItem={focusedItem}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
