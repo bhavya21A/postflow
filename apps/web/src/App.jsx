@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
 import LandingExperience, { HeroMotion, ChannelFormatStory } from './LandingExperience.jsx';
-import { EditorialFilmSection, LandingInteractions, RibbonMark } from './LandingStorySections.jsx';
+import { EditorialFilmSection, LandingInteractions } from './LandingStorySections.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -210,7 +210,6 @@ function Landing({ onEnter, busy, configError, loading }) {
         <p>Your video, channel details, captions and publishing results stay connected in one clear workflow.</p>
         <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace <ArrowRight size={17}/></button>
       </div>
-      <div className="pc-craft-feature-stamp"><RibbonMark className="pc-feature-ribbon"/></div>
       <div className="pc-editorial-feature-lines">
         <article><Film size={24}/><div><h3>A shared media library</h3><p>Keep the source video ready for your next post.</p></div></article>
         <article><SlidersHorizontal size={24}/><div><h3>Settings for each channel</h3><p>Prepare each destination in its own format, with its own publishing options.</p></div></article>
