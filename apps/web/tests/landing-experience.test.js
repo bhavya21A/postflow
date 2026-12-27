@@ -45,3 +45,13 @@ test('editorial redesign presents all four workflow stages and all supported des
   assert.match(css,/\.pc-stage-caption,\.pc-stage-progress \{display:none\}/);
   assert.doesNotMatch(motion,/fetch\(|supabase|\/api\//);
 });
+
+test('studio landing uses local creator photos, real capabilities and scoped styling',()=>{
+  assert.match(app,/pc-obsidian-landing pc-studio-landing/);
+  assert.match(app,/pc-studio-hero-image/);
+  assert.match(app,/3<\/strong><span>Publishing destinations/);
+  assert.match(app,/1<\/strong><span>Shared video source/);
+  for (const name of ['pc-creator.webp','pc-editor.webp']) assert.ok(existsSync(new URL('../public/'+name,import.meta.url)));
+  assert.match(css,/\.pc-studio-landing \.pc-obsidian-hero/);
+  assert.match(css,/\.pc-studio-landing \.pc-obsidian-nav/);
+});

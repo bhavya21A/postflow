@@ -30,7 +30,7 @@ export function HeroMotion() {
       if (!hero) return;
       const context = gsap.context(() => {
         const words = hero.querySelectorAll('.pc-hero-word');
-        const introText = hero.querySelectorAll('.pc-hero-intro > p, .pc-hero-intro .pc-obsidian-actions, .pc-platform-line');
+        const introText = hero.querySelectorAll('.pc-hero-intro > p, .pc-hero-intro .pc-obsidian-actions, .pc-studio-hero-aside');
         const initial = window.scrollY < 60 && !window.location.hash;
         // A paced, three-beat entrance: hold, open the crop, then reveal the page.
         // It never intercepts input, waits for network resources or plays on deep links.
@@ -43,20 +43,18 @@ export function HeroMotion() {
         }
         sequence.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 1.1, stagger: .17, ease: 'power4.out', clearProps: 'transform' }, initial ? 1.72 : 0)
           .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .75, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }, initial ? 2.18 : .18);
-        gsap.fromTo('.pc-hero-photo-track', { yPercent: 0, scale: 1 }, { yPercent: 9, scale: 1.18, ease: 'none',
+        const photo = hero.querySelector('.pc-studio-hero-image');
+        sequence.fromTo(photo, { clipPath: 'inset(12% 12% 12% 12% round 30px)', opacity: 0 }, { clipPath: 'inset(-20% -20% -20% -20% round 30px)', opacity: 1, duration: 1.05, ease: 'power3.out', clearProps: 'clipPath,opacity' }, initial ? 1.85 : .08);
+        gsap.fromTo(photo.querySelector('img'), { scale: 1 }, { scale: 1.11, ease: 'none',
           scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
-        gsap.to('.pc-hero-title', { y: -38, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .75 } });
+
       }, hero);
       return () => context.revert();
     });
     return () => motion.revert();
   }, []);
   return <>
-    <div className="pc-hero-scene" ref={ref} aria-hidden="true">
-      <div className="pc-hero-photo-track"><img src="/pc-coast.webp" alt="" fetchPriority="high" decoding="async"/></div>
-      <div className="pc-hero-scrim"/>
-      <div className="pc-hero-grain"/>
-    </div>
+    <div ref={ref} aria-hidden="true"/>
     <div className="pc-opening-cutout" ref={introRef} aria-hidden="true"/>
   </>;
 }
@@ -125,7 +123,7 @@ export default function LandingExperience() {
       if (!root) return;
       const context = gsap.context(() => {
         const photo = root.querySelector('.pc-workflow-photo');
-        gsap.fromTo(photo, { clipPath: 'inset(12% 8% 12% 8% round 35px)' }, { clipPath: 'inset(0% 0% 0% 0% round 2px)', ease: 'none',
+        gsap.fromTo(photo, { clipPath: 'inset(12% 8% 12% 8% round 35px)' }, { clipPath: 'inset(0% 0% 0% 0% round 24px)', ease: 'none',
           scrollTrigger: { trigger: root, start: 'top 94%', end: 'top 20%', scrub: .65 } });
         gsap.fromTo(photo.querySelector('img'), { scale: 1.12, yPercent: -2 }, { scale: 1.03, yPercent: 2, ease: 'none',
           scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom top', scrub: .8 } });
@@ -153,7 +151,7 @@ export default function LandingExperience() {
   const StageIcon = stage.icon;
   return <div className="pc-workflow-layout pc-craft-workflow" ref={ref}>
     <figure className="pc-workflow-visual">
-      <div className="pc-workflow-photo"><img src="/pc-mountain.webp" alt="Misty mountain peaks rising above an autumn forest" loading="lazy" decoding="async"/>
+      <div className="pc-workflow-photo"><img src="/pc-editor.webp" alt="Video editor working at a monitor in a dark editing studio" loading="lazy" decoding="async"/>
         <div className="pc-workflow-crop" aria-hidden="true"><i/><i/><i/><i/></div>
         <div className="pc-stage-caption" aria-hidden="true">
           <div className="pc-stage-caption-icon"><StageIcon size={22} strokeWidth={1.7}/></div>

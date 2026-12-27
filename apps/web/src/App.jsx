@@ -116,7 +116,7 @@ function Landing({ onEnter, busy, configError, loading }) {
     return () => motion.revert();
   }, []);
 
-  return <main className="pc-obsidian-landing" id="top" ref={landingRef}>
+  return <main className="pc-obsidian-landing pc-studio-landing" id="top" ref={landingRef}>
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
       <HeroMotion />
       <header className="pc-obsidian-nav">
@@ -137,19 +137,34 @@ function Landing({ onEnter, busy, configError, loading }) {
         <div className="pc-hero-title">
           <h1 aria-label="One video. Everywhere."><span className="pc-hero-mask"><span className="pc-hero-word">One video.</span></span><span className="pc-hero-mask"><span className="pc-hero-word pc-hero-accent">Everywhere.</span></span></h1>
         </div>
-        <div className="pc-hero-intro">
-          <p>Publish your videos to Instagram, YouTube and Facebook without doing the same work three times.</p>
-          <div className="pc-obsidian-actions">
-            <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={18}/></button>
-            <a className="pc-obsidian-secondary" href="#workflow-details">See how it works <ArrowDownRight size={17}/></a>
+        <div className="pc-studio-hero-grid">
+          <div className="pc-hero-intro">
+            <p>Publish your videos to Instagram, YouTube and Facebook without doing the same work three times.</p>
+            <div className="pc-obsidian-actions">
+              <button className="pc-obsidian-primary" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={18}/></button>
+              <a className="pc-obsidian-secondary" href="#workflow-details">See how it works <ArrowDownRight size={17}/></a>
+            </div>
+          </div>
+          <figure className="pc-studio-hero-image">
+            <img src="/pc-creator.webp" alt="Creator wearing headphones at her laptop in a recording studio" fetchPriority="high" decoding="async"/>
+            <span className="pc-studio-image-tag"><Film size={17}/> Made for video creators</span>
+            <span className="pc-studio-spark" aria-hidden="true">✳</span>
+          </figure>
+          <div className="pc-studio-hero-aside" id="channels">
+            <span>Publish directly to</span>
+            <div><Instagram size={22}/> Instagram</div>
+            <div><Youtube size={24}/> YouTube</div>
+            <div><Facebook size={21}/> Facebook</div>
+            <a className="pc-hero-scroll" href="#workflow-details" aria-label="Scroll to how it works"><ArrowDownRight size={23}/></a>
           </div>
         </div>
       </div>
-      <div className="pc-platform-line" id="channels">
-        <div><span>Publish directly to</span><span><Instagram size={22}/> Instagram</span><span><Youtube size={24}/> YouTube</span><span><Facebook size={21}/> Facebook</span></div>
-        <a className="pc-hero-scroll" href="#workflow-details" aria-label="Scroll to how it works"><ArrowDownRight size={23}/></a>
-      </div>
     </section>
+    <div className="pc-studio-facts" aria-label="PostCircuit capabilities">
+      <div><strong>3</strong><span>Publishing destinations</span></div>
+      <div><strong>1</strong><span>Shared video source</span></div>
+      <div><WandSparkles size={27}/><span>AI caption assistance</span></div>
+    </div>
 
     <section className="pc-editorial-workflow" id="workflow-details">
       <div className="pc-editorial-section-heading">
@@ -173,6 +188,8 @@ function Landing({ onEnter, busy, configError, loading }) {
         <article><Clock3 size={24}/><div><h3>Publishing history</h3><p>See individual channel results in one place.</p></div></article>
       </div>
     </section>
+
+    <div className="pc-studio-type-line" aria-hidden="true"><span>Upload</span><i>✦</i><span>Prepare</span><i>✦</i><span>Publish</span></div>
 
     <section className="pc-editorial-channels" id="channel-destinations">
       <div className="pc-editorial-channel-heading">
@@ -218,7 +235,7 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
       <div className="pc-site-footer-bottom">
         <span>© 2026 PostCircuit</span>
-        <span>Photography: <a href="https://unsplash.com/photos/aerial-view-of-road-near-body-of-water-during-daytime-6er7GR_nseQ" target="_blank" rel="noreferrer">Riley</a> &amp; <a href="https://unsplash.com/@samferrara" target="_blank" rel="noreferrer">Sam Ferrara</a> / Unsplash</span>
+        <span>Photography: <a href="https://unsplash.com/photos/a-woman-sitting-in-front-of-a-laptop-computer-R5O3KIf0kgI" target="_blank" rel="noreferrer">Videodeck</a>, <a href="https://unsplash.com/photos/person-editing-video-in-dark-workspace-ZdOsQiwp0Ss" target="_blank" rel="noreferrer">Nubelson Fernandes</a>, <a href="https://unsplash.com/photos/aerial-view-of-road-near-body-of-water-during-daytime-6er7GR_nseQ" target="_blank" rel="noreferrer">Riley</a> &amp; <a href="https://unsplash.com/@samferrara" target="_blank" rel="noreferrer">Sam Ferrara</a> / Unsplash</span>
         <a href="#top">Back to top ↑</a>
       </div>
     </footer>
