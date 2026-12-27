@@ -176,3 +176,106 @@ body:has(.pc-obsidian-landing) {background:#f5f3ee}
   .pc-hero-photo-track img {animation:none!important}
   .pc-obsidian-landing :is(.pc-hero-word,.pc-hero-title,.pc-hero-photo-track,.pc-workflow-photo,.pc-workflow-photo img,.pc-workflow-step-copy,.pc-workflow-rule,.pc-editorial-channel-list article,.pc-obsidian-primary,.pc-obsidian-nav-cta) {animation:none!important;transition:none!important;transform:none!important;clip-path:none!important;opacity:1!important}
 }
+
+/* Creovis Design Craft — a photographic editorial story, isolated below the hero. */
+.pc-obsidian-landing .pc-editorial-workflow {padding-top:clamp(88px,11vw,156px)}
+.pc-obsidian-landing .pc-editorial-workflow,.pc-obsidian-landing .pc-editorial-channels {background:#f5f3ee}
+.pc-obsidian-landing .pc-editorial-section-heading h2,.pc-obsidian-landing .pc-editorial-channel-heading h2 {font-size:clamp(49px,7vw,112px);line-height:.94}
+.pc-obsidian-landing .pc-editorial-section-heading h2 em {display:block;font-weight:600;font-style:italic}
+.pc-craft-workflow {grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr);gap:clamp(32px,7vw,100px)}
+.pc-craft-workflow .pc-workflow-visual {top:100px;align-self:start}
+.pc-craft-workflow .pc-workflow-photo {position:relative;aspect-ratio:4/4.7;max-height:min(670px,72svh);border-radius:2px;background:#514a42}
+.pc-craft-workflow .pc-workflow-photo::after {content:"";position:absolute;inset:38% 0 0;pointer-events:none;background:linear-gradient(transparent,#18191bc9)}
+.pc-workflow-crop {position:absolute;inset:12% 15% 19%;z-index:1;pointer-events:none}
+.pc-workflow-crop i {position:absolute;width:23px;height:23px;border:1px solid #fff9;border-width:1px 0 0 1px}
+.pc-workflow-crop i:nth-child(1){top:0;left:0}.pc-workflow-crop i:nth-child(2){top:0;right:0;transform:rotate(90deg)}.pc-workflow-crop i:nth-child(3){bottom:0;right:0;transform:rotate(180deg)}.pc-workflow-crop i:nth-child(4){bottom:0;left:0;transform:rotate(270deg)}
+.pc-stage-caption {position:absolute;z-index:2;bottom:22px;left:22px;right:22px;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;align-items:center;padding:14px;background:#18191bdf;border:1px solid #ffffff36;backdrop-filter:blur(15px);border-radius:8px;color:#fffdf8}
+.pc-stage-caption-icon {display:grid;place-items:center;color:#e3c38e}
+.pc-stage-caption-copy {display:grid;gap:3px;animation:pc-stage-in .32s ease-out both}
+.pc-stage-caption-copy strong {font:700 17px/1.2 'Satoshi',sans-serif}
+.pc-stage-caption-copy span {font:500 13px/1.35 'Satoshi',sans-serif;color:#eee9df}
+.pc-stage-count {font:500 12px 'JetBrains Mono',monospace;color:#ead6af}
+@keyframes pc-stage-in {from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.pc-stage-progress {display:flex;gap:5px;margin:11px 0 10px}
+.pc-stage-progress span {height:2px;flex:1;background:#d4cec3;transition:background .3s}
+.pc-stage-progress span.is-current {background:#79531f}
+.pc-craft-workflow figcaption {margin:0;color:#5d5c58;font:500 13px/1.5 'Satoshi',sans-serif}
+.pc-craft-workflow .pc-workflow-step {min-height:clamp(175px,15vw,230px);align-content:center;padding:27px 0!important}
+.pc-craft-workflow .pc-workflow-step-index {color:#79531f;font-size:12px}
+.pc-craft-workflow .pc-workflow-step h3 {font-size:clamp(28px,3.4vw,48px);line-height:1.05}
+.pc-craft-workflow .pc-workflow-step.is-current .pc-workflow-rule {background:#79531f}
+.pc-obsidian-landing .pc-craft-features {position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.36fr);align-items:start;gap:clamp(35px,5vw,80px);background:#1c1e21;color:#f5f3ee}
+.pc-obsidian-landing .pc-craft-features .pc-editorial-feature-intro {max-width:850px}
+.pc-obsidian-landing .pc-craft-features .pc-editorial-feature-intro h2 {font-size:clamp(50px,7.5vw,116px);line-height:.94}
+.pc-obsidian-landing .pc-craft-features .pc-editorial-feature-intro h2 em {font-weight:600;font-style:italic}
+.pc-craft-feature-stamp {align-self:center;justify-self:end;width:clamp(150px,19vw,262px)}
+.pc-craft-stamp {display:grid;position:relative;aspect-ratio:1;place-items:center;color:#e3c38e}
+.pc-craft-stamp-ring {width:100%;height:100%;overflow:visible;fill:currentColor;transform-origin:50% 50%}
+.pc-craft-stamp-ring text {font:700 9px 'Satoshi',sans-serif;letter-spacing:1px}
+.pc-craft-stamp-center {position:absolute;inset:25%;border:1px solid #e3c38e59;border-radius:50%;display:grid;place-items:center;background:#e3c38e0c}
+.pc-craft-stamp-center svg {width:42%;height:42%}
+.pc-obsidian-landing .pc-craft-features .pc-editorial-feature-lines {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(35px,7vw,104px);margin-top:8px}
+.pc-obsidian-landing .pc-craft-features .pc-editorial-feature-lines article {padding:29px 0;min-height:120px;align-items:start;gap:18px}
+.pc-obsidian-landing .pc-craft-features .pc-editorial-feature-lines h3 {font-size:clamp(21px,2.2vw,30px);line-height:1.12}
+.pc-format-story {margin-top:clamp(45px,7vw,90px);border-top:1px solid #b8b1a7;padding-top:20px}
+.pc-format-note {display:flex;gap:9px;align-items:center;color:#5d5c58;font:600 13px/1.4 'Satoshi',sans-serif}
+.pc-format-note svg {color:#79531f}
+.pc-format-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);align-items:end;gap:clamp(25px,4.5vw,70px);margin-top:24px}
+.pc-format-item {min-width:0}
+.pc-format-copy {min-height:122px}
+.pc-format-image {position:relative;overflow:hidden;background:#514a42;border-radius:2px;aspect-ratio:9/16}
+.pc-format-landscape .pc-format-image {aspect-ratio:16/9}
+.pc-format-image img {width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%;filter:saturate(.85);transition:transform .7s cubic-bezier(.2,.65,.2,1)}
+.pc-format-item:hover .pc-format-image img {transform:scale(1.045)}
+.pc-format-landscape .pc-format-image img {object-position:50% 35%}
+.pc-format-item:last-child .pc-format-image img {object-position:73% 50%}
+.pc-format-meta {display:flex;align-items:center;gap:12px;margin:21px 0 13px}
+.pc-format-meta svg {color:#79531f;flex:none}
+.pc-format-meta h3 {margin:0;font:750 clamp(25px,3vw,43px)/1 'Satoshi',sans-serif;letter-spacing:-.06em;color:#18191b}
+.pc-format-item strong {font:700 16px/1.45 'Satoshi',sans-serif;color:#18191b}
+.pc-format-item p {margin:6px 0 0;font:500 15px/1.55 'Satoshi',sans-serif;color:#5d5c58;max-width:290px}
+.pc-obsidian-landing .pc-craft-close {position:relative;isolation:isolate;overflow:hidden;background:#d8c5a5;min-height:clamp(350px,36vw,600px)}
+.pc-close-photo {position:absolute;inset:0 0 0 54%;z-index:-1;pointer-events:none;overflow:hidden;opacity:.27}
+.pc-close-photo::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d8c5a5,transparent 72%)}
+.pc-close-photo img {display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1);mix-blend-mode:multiply}
+.pc-obsidian-landing .pc-craft-close h2 {font-size:clamp(54px,8.5vw,132px);line-height:.94}
+@media(max-width:850px){
+ .pc-craft-workflow {grid-template-columns:1fr}
+ .pc-craft-workflow .pc-workflow-visual {position:static}
+ .pc-stage-caption,.pc-stage-progress {display:none}
+ .pc-craft-workflow .pc-workflow-photo {aspect-ratio:16/10;max-height:none}
+ .pc-craft-workflow .pc-workflow-step {min-height:0}
+ .pc-obsidian-landing .pc-craft-features {grid-template-columns:minmax(0,1fr) 120px;gap:25px}
+ .pc-craft-feature-stamp {width:120px;align-self:start}
+ .pc-obsidian-landing .pc-craft-features .pc-editorial-feature-intro h2 {font-size:clamp(44px,7.6vw,76px)}
+ .pc-format-grid {gap:20px}
+ .pc-format-copy {min-height:160px}
+ .pc-format-meta {gap:8px}
+ .pc-format-meta svg {width:21px;height:21px}
+ .pc-format-meta h3 {font-size:clamp(21px,3.6vw,30px)}
+}
+@media(max-width:560px){
+ .pc-obsidian-landing .pc-craft-features {grid-template-columns:1fr}
+ .pc-craft-feature-stamp {justify-self:start;width:122px;margin-top:-5px}
+ .pc-obsidian-landing .pc-craft-features .pc-editorial-feature-lines {grid-template-columns:1fr;gap:0}
+ .pc-obsidian-landing .pc-craft-features .pc-editorial-feature-lines article {min-height:0;padding:22px 0}
+ .pc-craft-workflow .pc-workflow-photo {aspect-ratio:4/4.6}
+ .pc-stage-caption {left:12px;right:12px;bottom:12px;padding:10px;grid-template-columns:30px minmax(0,1fr);gap:8px}
+ .pc-stage-count {display:none}
+ .pc-stage-caption-copy strong {font-size:15px}
+ .pc-stage-caption-copy span {font-size:12px}
+ .pc-format-grid {grid-template-columns:1fr;gap:30px}
+ .pc-format-item {display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1fr);column-gap:17px;align-items:center}
+ .pc-format-copy {min-height:0}
+ .pc-format-image {grid-row:auto}
+ .pc-format-landscape .pc-format-image {align-self:center}
+ .pc-format-meta {margin:0 0 8px}
+ .pc-format-item p {font-size:14px}
+ .pc-close-photo {inset:30% 0 0 28%;opacity:.2}
+}
+@media(prefers-reduced-motion:reduce){
+ .pc-stage-caption-copy,.pc-stage-progress span,.pc-format-image img {animation:none!important;transition:none!important;transform:none!important}
+ .pc-format-image {clip-path:none!important}
+ .pc-craft-stamp-ring {transform:none!important}
+ .pc-stage-caption,.pc-stage-progress {display:none}
+}

@@ -31,3 +31,17 @@ test('scroll-driven photo motion is scoped, reduced-motion accessible and respon
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css,/@media\(max-width:480px\)/);
 });
+
+test('editorial redesign presents all four workflow stages and all supported destinations without app mockups',()=>{
+  assert.match(motion,/const stageNotes = \[/);
+  assert.match(motion,/onUpdate: syncStage, onRefresh: syncStage/);
+  assert.match(motion,/name: 'Instagram'/);
+  assert.match(motion,/name: 'YouTube'/);
+  assert.match(motion,/name: 'Facebook'/);
+  assert.match(app,/<ChannelFormatStory \/>/);
+  assert.match(app,/<EditorialStamp\/>/);
+  assert.match(css,/\.pc-format-image[^}]*aspect-ratio:9\/16/);
+  assert.match(css,/\.pc-format-landscape \.pc-format-image[^}]*aspect-ratio:16\/9/);
+  assert.match(css,/\.pc-stage-caption,\.pc-stage-progress \{display:none\}/);
+  assert.doesNotMatch(motion,/fetch\(|supabase|\/api\//);
+});

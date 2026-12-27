@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
-import LandingExperience, { HeroMotion } from './LandingExperience.jsx';
+import LandingExperience, { HeroMotion, EditorialStamp, ChannelFormatStory } from './LandingExperience.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -104,7 +104,9 @@ function Landing({ onEnter, busy, configError, loading }) {
           const section = root.querySelector(selector);
           if (section) reveal([...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')], section);
         }
-        for (const selector of ['.pc-editorial-feature-lines', '.pc-editorial-channel-list']) {
+        const stamp = root.querySelector('.pc-craft-stamp-ring');
+        if (stamp) gsap.fromTo(stamp, { rotation: -35 }, { rotation: 155, ease: 'none', scrollTrigger: { trigger: '.pc-editorial-features', start: 'top bottom', end: 'bottom top', scrub: .7 } });
+        for (const selector of ['.pc-editorial-feature-lines', '.pc-format-grid']) {
           const group = root.querySelector(selector);
           if (group) for (const row of group.querySelectorAll('article')) reveal([row], row, 0);
         }
@@ -157,12 +159,13 @@ function Landing({ onEnter, busy, configError, loading }) {
       <LandingExperience />
     </section>
 
-    <section className="pc-editorial-features" id="features">
+    <section className="pc-editorial-features pc-craft-features" id="features">
       <div className="pc-editorial-feature-intro">
         <h2>Less admin.<br/><em>More creating.</em></h2>
         <p>Keep your publishing work together and spend less time preparing the same video for different platforms.</p>
         <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace <ArrowRight size={17}/></button>
       </div>
+      <div className="pc-craft-feature-stamp"><EditorialStamp/></div>
       <div className="pc-editorial-feature-lines">
         <article><Film size={24}/><div><h3>A shared media library</h3><p>Keep the source video ready for your next post.</p></div></article>
         <article><SlidersHorizontal size={24}/><div><h3>Settings for each channel</h3><p>Prepare each destination in its own format, with its own publishing options.</p></div></article>
@@ -176,14 +179,11 @@ function Landing({ onEnter, busy, configError, loading }) {
         <h2>Where your<br/>audience is.</h2>
         <p>Choose the destinations that make sense for your content.</p>
       </div>
-      <div className="pc-editorial-channel-list">
-        <article><Instagram size={38}/><h3>Instagram</h3><p>Reels with the option to share to your feed.</p></article>
-        <article><Youtube size={40}/><h3>YouTube</h3><p>Shorts and longer videos, with YouTube-specific settings.</p></article>
-        <article><Facebook size={38}/><h3>Facebook</h3><p>Reels on your connected Facebook Page.</p></article>
-      </div>
+      <ChannelFormatStory />
     </section>
 
-    <section className="pc-editorial-close" id="publishing">
+    <section className="pc-editorial-close pc-craft-close" id="publishing">
+      <div className="pc-close-photo" aria-hidden="true"><img src="/pc-coast.webp" alt="" loading="lazy" decoding="async"/></div>
       <h2>Ready when<br/>you are.</h2>
       <p>Make your next upload a little easier.</p>
       <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={20}/></button>
