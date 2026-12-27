@@ -77,8 +77,6 @@ body:has(.pc-obsidian-landing) {background:#f5f3ee}
 .pc-hero-scrim {position:absolute;inset:0;background:linear-gradient(90deg,#101215d9 0%,#1012158c 40%,#10121515 82%),linear-gradient(0deg,#101215d9 0%,transparent 32%,transparent 72%,#191c2047 100%)}
 .pc-hero-grain {position:absolute;inset:0;opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.6' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes pc-photo-drift {to {transform:scale(1.065) translateX(-.8%)}}
-/* The negative-space crop is an actual cutout of the page, not a floating object. */
-.pc-opening-cutout {position:fixed;inset:0;z-index:2500;background:#18191b;pointer-events:none;visibility:hidden;opacity:0}
 .pc-obsidian-landing .pc-obsidian-nav {
   top:16px;left:clamp(14px,3vw,45px);right:clamp(14px,3vw,45px);
   padding:10px clamp(17px,2.6vw,34px);min-height:62px;border:1px solid #ffffff3d;border-radius:16px;
@@ -172,7 +170,6 @@ body:has(.pc-obsidian-landing) {background:#f5f3ee}
   .pc-cinematic-hero h1 {font-size:clamp(56px,8vw,112px)}
 }
 @media(prefers-reduced-motion:reduce) {
-  .pc-opening-cutout {display:none!important}
   .pc-hero-photo-track img {animation:none!important}
   .pc-obsidian-landing :is(.pc-hero-word,.pc-hero-title,.pc-hero-photo-track,.pc-workflow-photo,.pc-workflow-photo img,.pc-workflow-step-copy,.pc-workflow-rule,.pc-editorial-channel-list article,.pc-obsidian-primary,.pc-obsidian-nav-cta) {animation:none!important;transition:none!important;transform:none!important;clip-path:none!important;opacity:1!important}
 }
