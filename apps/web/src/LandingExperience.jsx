@@ -12,50 +12,36 @@ const steps = [
   { name: 'Review & publish', title: 'Review. Then publish.', description: 'Confirm the video, content and settings before publishing. Check each channel result in your history.' },
 ];
 
-// A chamfered frame opens from the center like a cinematic crop, not a logo.
-// Matching polygon vertices make the animated cutout interpolate smoothly.
-const aperture = (left, top, right, bottom, chamferX, chamferY) => 
-  `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${left}% ${top}%, ${right-chamferX}% ${top}%, ${right}% ${top+chamferY}%, ${right}% ${bottom}%, ${left+chamferX}% ${bottom}%, ${left}% ${bottom-chamferY}%, ${left}% ${top}%, 0% 0%)`;
-// Landscape imagery is served locally using optimized WebP assets.
+// The hero keeps its own editorial entrance and scroll motion; no separate preloader.
 export function HeroMotion() {
   const ref = useRef(null);
-  const introRef = useRef(null);
   useLayoutEffect(() => {
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
       const scene = ref.current;
-      const cutout = introRef.current;
-      if (!scene || !cutout) return;
+      if (!scene) return;
       const hero = scene.closest('.pc-obsidian-hero');
       if (!hero) return;
       const context = gsap.context(() => {
         const words = hero.querySelectorAll('.pc-hero-word');
         const introText = hero.querySelectorAll('.pc-hero-intro > p, .pc-hero-intro .pc-obsidian-actions, .pc-studio-hero-aside');
-        const initial = window.scrollY < 60 && !window.location.hash;
-        // A paced, three-beat entrance: hold, open the crop, then reveal the page.
-        // It never intercepts input, waits for network resources or plays on deep links.
         const sequence = gsap.timeline();
-        if (initial) {
-          // Preserve the original dome aperture geometry; the hole itself stays transparent.
-          gsap.set(cutout, { autoAlpha: 1, clipPath: aperture(46, 43, 54, 57, 1.3, 2) });
-          sequence.to(cutout, { clipPath: aperture(34, 28, 66, 72, 4, 6), duration: .85, ease: 'power3.inOut' }, .55)
-            .to(cutout, { clipPath: aperture(-25, -25, 125, 125, 8, 12), duration: 1.15, ease: 'power3.inOut' }, 1.65)
-            .to(cutout, { autoAlpha: 0, duration: .15 }, 2.8);
-        }
-        sequence.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 1.1, stagger: .17, ease: 'power4.out', clearProps: 'transform' }, initial ? 1.72 : 0)
-          .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .75, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }, initial ? 2.18 : .18);
+        sequence.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 1.1, stagger: .17, ease: 'power4.out', clearProps: 'transform' }, 0)
+          .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .75, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }, .18);
         const photo = hero.querySelector('.pc-studio-hero-image');
-        sequence.fromTo(photo, { clipPath: 'inset(12% 12% 12% 12% round 30px)', opacity: 0 }, { clipPath: 'inset(-20% -20% -20% -20% round 30px)', opacity: 1, duration: 1.05, ease: 'power3.out', clearProps: 'clipPath,opacity' }, initial ? 1.85 : .08);
+        if (photo) {
+          sequence.fromTo(photo, { clipPath: 'inset(12% 12% 12% 12% round 30px)', opacity: 0 }, { clipPath: 'inset(-20% -20% -20% -20% round 30px)', opacity: 1, duration: 1.05, ease: 'power3.out', clearProps: 'clipPath,opacity' }, .08);
+          gsap.fromTo(photo.querySelector('img'), { scale: 1 }, { scale: 1.11, ease: 'none',
+            scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
+        }
         const spark = hero.querySelector('.pc-studio-spark');
-        sequence.fromTo(spark, { rotation: -105, scale: .25, opacity: 0 }, { rotation: -12, scale: 1, opacity: 1, duration: .9, ease: 'back.out(1.3)', clearProps: 'transform,opacity' }, initial ? 2.15 : .2);
-        gsap.to(spark, { rotation: 145, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .8 } });
-        gsap.fromTo(photo.querySelector('img'), { scale: 1 }, { scale: 1.11, ease: 'none',
-          scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
-
+        if (spark) {
+          sequence.fromTo(spark, { rotation: -105, scale: .25, opacity: 0 }, { rotation: -12, scale: 1, opacity: 1, duration: .9, ease: 'back.out(1.3)', clearProps: 'transform,opacity' }, .2);
+          gsap.to(spark, { rotation: 145, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .8 } });
+        }
       }, hero);
       return () => context.revert();
     });
-    // Fine-pointer depth is purely decorative; no tilt on touch or reduced-motion devices.
     motion.add('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', () => {
       const photo = ref.current?.closest('.pc-obsidian-hero')?.querySelector('.pc-studio-hero-image');
       if (!photo) return;
@@ -81,10 +67,7 @@ export function HeroMotion() {
     });
     return () => motion.revert();
   }, []);
-  return <>
-    <div ref={ref} aria-hidden="true"/>
-    <div className="pc-opening-cutout" ref={introRef} aria-hidden="true"/>
-  </>;
+  return <div ref={ref} aria-hidden="true"/>;
 }
 
 // A photographic editorial sequence, not an interactive publishing demo.
