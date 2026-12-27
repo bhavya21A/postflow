@@ -6,6 +6,7 @@ import {
 import './apnaflow-landing.css';
 
 const brand = '/apnaflow/';
+const creatorPortrait = brand + 'creator-portrait.webp';
 const channels = [
   { name: 'Instagram', detail: 'Reels', icon: Instagram },
   { name: 'YouTube', detail: 'Videos & Shorts', icon: Youtube },
@@ -36,19 +37,32 @@ function FluidMark() {
     return () => window.clearTimeout(timeout);
   }, [playing]);
 
-  return <div className="af-brand-panel">
-    <div className="af-panel-top"><span>ApnaFlow by Creovis</span><ArrowUpRight size={21} aria-hidden="true" /></div>
-    <img
-      className="af-fluid-mark"
+  return <button className="af-motion-stamp" type="button" aria-label="Play logo animation"
+    onClick={() => setPlaying(true)} disabled={playing}>
+    <img className="af-fluid-mark"
       src={brand + (playing ? 'apnaflow-fluid-morph-carbon.svg' : 'apnaflow-brandmark-carbon.svg')}
-      width="264" height="264" alt=""
-    />
-    <div className="af-panel-bottom">
-      <span>Fluid F</span>
-      <button type="button" aria-label="Play logo animation" onClick={() => setPlaying(true)} disabled={playing}>
-        <Play size={15} fill="currentColor" aria-hidden="true" />
-      </button>
-    </div>
+      width="264" height="264" alt="" />
+    <Play size={12} fill="currentColor" aria-hidden="true" />
+  </button>;
+}
+
+function EditorialIndex() {
+  return <div className="af-wrap af-editorial-index">
+    <a className="af-index-format" href="#channel-destinations">
+      <img src="/pc-coast.webp" alt="" width="640" height="427" />
+      <span>Explore video formats <ArrowUpRight size={17} aria-hidden="true" /></span>
+    </a>
+    <a className="af-index-workflow" href="#workflow-details">
+      <div>
+        <span>How it works <ArrowUpRight size={17} aria-hidden="true" /></span>
+        <strong>One edit.<br />Three channels.</strong>
+      </div>
+      <img src="/pc-editor.webp" alt="" width="1120" height="1400" />
+    </a>
+    <a className="af-index-features" href="#features">
+      <span>Publishing tools <ArrowUpRight size={17} aria-hidden="true" /></span>
+      <img src={brand + 'apnaflow-brandmark-carbon.svg'} alt="" width="264" height="264" />
+    </a>
   </div>;
 }
 
@@ -156,19 +170,28 @@ export default function ApnaFlowLanding({ onEnter, busy, configError }) {
 
     <main id="af-main">
       <section className="af-wrap af-hero" id="workflow" aria-labelledby="af-hero-title">
+        <h1 id="af-hero-title">
+          <span>Upload.</span>{' '}<span>Shape.</span>{' '}<span>Publish.</span>
+        </h1>
         <div className="af-hero-content">
-          <div className="af-hero-label"><span aria-hidden="true" /> Video publishing workspace</div>
-          <h1 id="af-hero-title">One video.<br />Everywhere.</h1>
-          <p>Upload once, tailor your captions and publish to Instagram, YouTube and Facebook from one workspace.</p>
-          <div className="af-hero-actions">
-            <button className="af-button af-button-primary" type="button" onClick={openSignIn} disabled={busy}>
-              {busy ? 'Connecting…' : 'Open workspace'} <ArrowRight size={19} aria-hidden="true" />
-            </button>
-            <a className="af-text-link" href="#workflow-details">See how it works <ArrowDownRight size={19} aria-hidden="true" /></a>
-          </div>
+          <p>Upload one video, tailor it for each channel and publish to Instagram, YouTube and Facebook.</p>
+          <button className="af-hero-cta" type="button" onClick={openSignIn} disabled={busy}>
+            {busy ? 'Connecting…' : 'Open workspace'} <ArrowUpRight size={17} aria-hidden="true" />
+          </button>
         </div>
-        <FluidMark />
+        <div className="af-hero-visual">
+          <figure className="af-hero-portrait">
+            <img src={creatorPortrait} width="960" height="1200"
+              alt="A filmmaker holding a compact video camera in a vermilion studio" fetchPriority="high" />
+          </figure>
+          <FluidMark />
+          <figure className="af-hero-inset" aria-hidden="true">
+            <img src="/pc-mountain.webp" alt="" width="300" height="300" />
+          </figure>
+        </div>
       </section>
+
+      <EditorialIndex />
 
       <div className="af-platform-strip" id="channels">
         <div className="af-wrap af-platform-inner">
@@ -212,7 +235,7 @@ export default function ApnaFlowLanding({ onEnter, busy, configError }) {
           <span>© {new Date().getFullYear()} ApnaFlow</span>
           <a href="/privacy-policy">Privacy policy</a>
           <a href="/terms-of-service">Terms of service</a>
-          <span className="af-credits">Photography by <a href="https://unsplash.com/photos/person-editing-video-in-dark-workspace-ZdOsQiwp0Ss">Nubelson Fernandes</a> and <a href="https://unsplash.com/photos/aerial-view-of-road-near-body-of-water-during-daytime-6er7GR_nseQ">Riley</a> on Unsplash</span>
+          <span className="af-credits">Workflow photography by <a href="https://unsplash.com/photos/person-editing-video-in-dark-workspace-ZdOsQiwp0Ss">Nubelson Fernandes</a>, <a href="https://unsplash.com/photos/aerial-view-of-road-near-body-of-water-during-daytime-6er7GR_nseQ">Riley</a> and <a href="https://unsplash.com/@samferrara">Sam Ferrara</a> on Unsplash</span>
         </div>
       </div>
     </footer>

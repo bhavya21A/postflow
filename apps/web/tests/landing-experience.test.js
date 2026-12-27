@@ -9,7 +9,7 @@ const css = read('src/apnaflow-landing.css');
 const html = read('index.html');
 
 test('ApnaFlow uses the supplied wordmarks, fonts, palette and browser icons', () => {
-  assert.match(html, /<title>ApnaFlow — One video\. Everywhere\.<\/title>/);
+  assert.match(html, /<title>ApnaFlow — Upload\. Shape\. Publish\.<\/title>/);
   assert.match(landing, /apnaflow-horizontal-vermilion-carbon\.svg/);
   assert.match(landing, /apnaflow-horizontal-vermilion-white\.svg/);
   for (const color of ['#f34b32', '#111', '#fff', '#f5f2ed', '#fbd5cb']) assert.ok(css.includes(color));
@@ -17,7 +17,7 @@ test('ApnaFlow uses the supplied wordmarks, fonts, palette and browser icons', (
     'apnaflow-horizontal-vermilion-carbon.svg', 'apnaflow-horizontal-vermilion-white.svg',
     'apnaflow-brandmark-carbon.svg', 'apnaflow-fluid-morph-carbon.svg',
     'ApnaFlowDisplay-Bold-Draft.woff2', 'BricolageGrotesque-Variable.woff2',
-    'BricolageGrotesque-OFL.txt', 'favicon.svg', 'apple-touch-icon.png',
+    'BricolageGrotesque-OFL.txt', 'favicon.svg', 'apple-touch-icon.png', 'creator-portrait.webp',
   ]) {
     assert.ok(existsSync(new URL('../public/apnaflow/' + name, import.meta.url)), name);
   }
