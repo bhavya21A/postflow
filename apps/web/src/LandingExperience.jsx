@@ -45,11 +45,38 @@ export function HeroMotion() {
           .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .75, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }, initial ? 2.18 : .18);
         const photo = hero.querySelector('.pc-studio-hero-image');
         sequence.fromTo(photo, { clipPath: 'inset(12% 12% 12% 12% round 30px)', opacity: 0 }, { clipPath: 'inset(-20% -20% -20% -20% round 30px)', opacity: 1, duration: 1.05, ease: 'power3.out', clearProps: 'clipPath,opacity' }, initial ? 1.85 : .08);
+        const spark = hero.querySelector('.pc-studio-spark');
+        sequence.fromTo(spark, { rotation: -105, scale: .25, opacity: 0 }, { rotation: -12, scale: 1, opacity: 1, duration: .9, ease: 'back.out(1.3)', clearProps: 'transform,opacity' }, initial ? 2.15 : .2);
+        gsap.to(spark, { rotation: 145, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .8 } });
         gsap.fromTo(photo.querySelector('img'), { scale: 1 }, { scale: 1.11, ease: 'none',
           scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .7 } });
 
       }, hero);
       return () => context.revert();
+    });
+    // Fine-pointer depth is purely decorative; no tilt on touch or reduced-motion devices.
+    motion.add('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', () => {
+      const photo = ref.current?.closest('.pc-obsidian-hero')?.querySelector('.pc-studio-hero-image');
+      if (!photo) return;
+      gsap.set(photo, { transformPerspective: 1100 });
+      const rotateX = gsap.quickTo(photo, 'rotationX', { duration: .5, ease: 'power3.out' });
+      const rotateY = gsap.quickTo(photo, 'rotationY', { duration: .5, ease: 'power3.out' });
+      let bounds;
+      const enter = () => { bounds = photo.getBoundingClientRect(); };
+      const move = (event) => {
+        if (!bounds) return;
+        rotateX(gsap.utils.clamp(-4, 4, (0.5 - (event.clientY - bounds.top) / bounds.height) * 8));
+        rotateY(gsap.utils.clamp(-4, 4, ((event.clientX - bounds.left) / bounds.width - 0.5) * 8));
+      };
+      const leave = () => { bounds = null; rotateX(0); rotateY(0); };
+      photo.addEventListener('pointerenter', enter);
+      photo.addEventListener('pointermove', move);
+      photo.addEventListener('pointerleave', leave);
+      return () => {
+        photo.removeEventListener('pointerenter', enter);
+        photo.removeEventListener('pointermove', move);
+        photo.removeEventListener('pointerleave', leave);
+      };
     });
     return () => motion.revert();
   }, []);
@@ -86,6 +113,7 @@ export const landingChannels = [
 
 export function ChannelFormatStory() {
   const rootRef = useRef(null);
+  const [youtubeFormat, setYoutubeFormat] = useState('landscape');
   useLayoutEffect(() => {
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
@@ -105,9 +133,13 @@ export function ChannelFormatStory() {
     <div className="pc-format-note"><Film size={17}/> <span>One source, different formats</span></div>
     <div className="pc-format-grid">
       {landingChannels.map(({name, icon: Icon, format, description, treatment}) => <article className={'pc-format-item pc-format-' + treatment} key={name}>
-        <div className="pc-format-image"><img src="/pc-mountain.webp" alt="" loading="lazy" decoding="async"/></div>
+        <div className={'pc-format-image' + (name === 'YouTube' && youtubeFormat === 'portrait' ? ' pc-format-short-preview' : '')}><img src="/pc-mountain.webp" alt="" loading="lazy" decoding="async"/><span className="pc-format-ratio" aria-hidden="true">{name === 'YouTube' && youtubeFormat === 'landscape' ? '16:9' : '9:16'}</span></div>
         <div className="pc-format-copy"><div className="pc-format-meta"><Icon size={25} strokeWidth={1.6}/><h3>{name}</h3></div>
-          <strong>{format}</strong><p>{description}</p></div>
+          <strong>{format}</strong><p>{description}</p>
+          {name === 'YouTube' && <div className="pc-format-switch" role="group" aria-label="YouTube format preview">
+            <button type="button" aria-pressed={youtubeFormat === 'landscape'} onClick={() => setYoutubeFormat('landscape')}>Video</button>
+            <button type="button" aria-pressed={youtubeFormat === 'portrait'} onClick={() => setYoutubeFormat('portrait')}>Short</button>
+          </div>}</div>
       </article>)}
     </div>
   </div>;
@@ -116,6 +148,7 @@ export function ChannelFormatStory() {
 export default function LandingExperience() {
   const ref = useRef(null);
   const [activeStage, setActiveStage] = useState(0);
+  const scrollStage = useRef(-1);
   useLayoutEffect(() => {
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
@@ -129,10 +162,14 @@ export default function LandingExperience() {
           scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom top', scrub: .8 } });
         const rows = [...root.querySelectorAll('.pc-workflow-step')];
         const syncStage = () => {
+          if (window.innerWidth <= 850) return;
           const marker = window.innerHeight * .55;
           let index = 0;
           rows.forEach((row, i) => { if (row.getBoundingClientRect().top <= marker) index = i; });
-          setActiveStage(previous => previous === index ? previous : index);
+          if (scrollStage.current !== index) {
+            scrollStage.current = index;
+            setActiveStage(index);
+          }
         };
         ScrollTrigger.create({ trigger: root, start: 'top 55%', end: 'bottom 55%',
           onUpdate: syncStage, onRefresh: syncStage, onEnter: syncStage, onEnterBack: syncStage,
@@ -151,7 +188,7 @@ export default function LandingExperience() {
   const StageIcon = stage.icon;
   return <div className="pc-workflow-layout pc-craft-workflow" ref={ref}>
     <figure className="pc-workflow-visual">
-      <div className="pc-workflow-photo"><img src="/pc-editor.webp" alt="Video editor working at a monitor in a dark editing studio" loading="lazy" decoding="async"/>
+      <div className="pc-workflow-photo" data-stage={activeStage}><img src="/pc-editor.webp" alt="Video editor working at a monitor in a dark editing studio" loading="lazy" decoding="async"/>
         <div className="pc-workflow-crop" aria-hidden="true"><i/><i/><i/><i/></div>
         <div className="pc-stage-caption" aria-hidden="true">
           <div className="pc-stage-caption-icon"><StageIcon size={22} strokeWidth={1.7}/></div>
@@ -165,9 +202,13 @@ export default function LandingExperience() {
     <ol className="pc-workflow-editorial">
       {steps.map((s,i)=><li className={'pc-workflow-step' + (i===activeStage?' is-current':'')} key={s.name}>
         <span className="pc-workflow-rule" aria-hidden="true"/>
-        <span className="pc-workflow-step-index">{String(i+1).padStart(2,'0')} <span>{s.name}</span></span>
-        <div className="pc-workflow-step-copy"><h3>{s.title}</h3><p>{s.description}</p></div>
-        {i === steps.length-1 ? <Check size={22} aria-hidden="true"/> : <ArrowDown size={22} aria-hidden="true"/>}
+        <button type="button" className="pc-workflow-select" aria-pressed={i === activeStage} onClick={() => setActiveStage(i)}>
+          <span className="pc-workflow-step-index">{String(i+1).padStart(2,'0')} <span>{s.name}</span></span>
+          <span className="pc-workflow-step-copy"><strong>{s.title}</strong><span className="pc-workflow-description">{s.description}</span>
+            <span className="pc-workflow-selection-note">{stageNotes[i].detail}</span>
+          </span>
+          {i === steps.length-1 ? <Check size={22} aria-hidden="true"/> : <ArrowDown size={22} aria-hidden="true"/>}
+        </button>
       </li>)}
     </ol>
   </div>;

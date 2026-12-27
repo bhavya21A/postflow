@@ -55,3 +55,15 @@ test('studio landing uses local creator photos, real capabilities and scoped sty
   assert.match(css,/\.pc-studio-landing \.pc-obsidian-hero/);
   assert.match(css,/\.pc-studio-landing \.pc-obsidian-nav/);
 });
+
+test('landing motion adds real opt-in format and stage controls without publishing side effects',()=>{
+  assert.match(motion,/aria-label="YouTube format preview"/);
+  assert.match(motion,/aria-pressed=\{youtubeFormat === 'portrait'\}/);
+  assert.match(motion,/setYoutubeFormat\('portrait'\)/);
+  assert.match(motion,/aria-pressed=\{i === activeStage\}/);
+  assert.match(motion,/onClick=\{\(\) => setActiveStage\(i\)\}/);
+  assert.match(css,/pc-format-short-preview img/);
+  assert.match(app,/pc-landing-scroll-progress/);
+  assert.equal((motion.match(/const spark = hero\.querySelector/g) || []).length,1);
+  assert.doesNotMatch(motion,/fetch\(|supabase|\/api\//);
+});

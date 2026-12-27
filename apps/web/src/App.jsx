@@ -104,6 +104,25 @@ function Landing({ onEnter, busy, configError, loading }) {
           const section = root.querySelector(selector);
           if (section) reveal([...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')], section);
         }
+        const typeLine = root.querySelector('.pc-studio-type-line');
+        if (typeLine) {
+          gsap.fromTo(typeLine.querySelectorAll('span, i'), { y: 24, opacity: .45 }, {
+            y: 0, opacity: 1, stagger: .13, ease: 'none',
+            scrollTrigger: { trigger: typeLine, start: 'top 96%', end: 'top 52%', scrub: .6 }
+          });
+          gsap.fromTo(typeLine.querySelectorAll('span'), { color: '#f5f3ee' }, {
+            color: '#f5b948', stagger: .25, ease: 'none',
+            scrollTrigger: { trigger: typeLine, start: 'top 68%', end: 'bottom 24%', scrub: .6 }
+          });
+        }
+        const progress = root.querySelector('.pc-landing-scroll-progress');
+        if (progress) gsap.fromTo(progress, { scaleX: 0 }, {
+          scaleX: 1, ease: 'none', scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: .25 }
+        });
+        const closePhoto = root.querySelector('.pc-close-photo img');
+        if (closePhoto) gsap.fromTo(closePhoto, { scale: 1.14, xPercent: 5 }, {
+          scale: 1.02, xPercent: 0, ease: 'none', scrollTrigger: { trigger: closePhoto.closest('section'), start: 'top bottom', end: 'bottom top', scrub: .7 }
+        });
         const stamp = root.querySelector('.pc-craft-stamp-ring');
         if (stamp) gsap.fromTo(stamp, { rotation: -35 }, { rotation: 155, ease: 'none', scrollTrigger: { trigger: '.pc-editorial-features', start: 'top bottom', end: 'bottom top', scrub: .7 } });
         for (const selector of ['.pc-editorial-feature-lines', '.pc-format-grid']) {
@@ -120,6 +139,7 @@ function Landing({ onEnter, busy, configError, loading }) {
     <section className="pc-obsidian-hero" aria-label="PostCircuit video publishing">
       <HeroMotion />
       <header className="pc-obsidian-nav">
+        <span className="pc-landing-scroll-progress" aria-hidden="true"/>
         <a className="pc-obsidian-brand" href="/" aria-label="PostCircuit home">
           <span>POSTCIRCUIT</span>
         </a>
