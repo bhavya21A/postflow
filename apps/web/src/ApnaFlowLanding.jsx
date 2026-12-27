@@ -7,6 +7,8 @@ import './apnaflow-landing.css';
 const brand = '/apnaflow/';
 const motion = brand + 'flow-motion.mp4';
 const poster = brand + 'flow-poster.webp';
+const heroMotion = brand + 'hero-vermilion.mp4';
+const heroPoster = brand + 'hero-vermilion.webp';
 const channels = [
   { name: 'Instagram', detail: 'Reels', icon: Instagram },
   { name: 'YouTube', detail: 'Videos & Shorts', icon: Youtube },
@@ -38,7 +40,7 @@ function Logo({ dark = false }) {
 function Mark({ className = '' }) {
   return <img className={className} src={brand + 'apnaflow-brandmark-carbon.svg'} alt="" aria-hidden="true" />;
 }
-function MotionVideo({ className = '', label, preload = 'metadata' }) {
+function MotionVideo({ className = '', label, preload = 'metadata', videoSrc = motion, posterSrc = poster }) {
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [allowed, setAllowed] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -59,7 +61,7 @@ function MotionVideo({ className = '', label, preload = 'metadata' }) {
   }, [allowed, visible]);
   return <div className={'af-motion-player ' + className}>
     <div className="af-motion-window">
-      <video ref={ref} src={motion} poster={poster} preload={preload} muted loop playsInline
+      <video ref={ref} src={videoSrc} poster={posterSrc} preload={preload} muted loop playsInline
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label={label} />
     </div>
     <button className="af-video-control" type="button" aria-label={playing ? 'Pause ' + label : 'Play ' + label}
@@ -86,7 +88,7 @@ function Hero({ openSignIn, busy }) {
       <button className="af-button af-primary" type="button" onClick={openSignIn} disabled={busy}>Get started <ArrowUpRight size={20} /></button>
     </div>
     <div className="af-hero-visual">
-      <MotionVideo className="af-hero-mask" label="hero video" preload="auto" />
+      <MotionVideo className="af-hero-mask" label="hero video" preload="auto" videoSrc={heroMotion} posterSrc={heroPoster} />
       <div className="af-hero-publisher">
         <div className="af-demo-heading"><span>Choose destinations</span><span className="af-mini-label">Preview</span></div>
         <CheckChannels />
@@ -261,7 +263,7 @@ export default function ApnaFlowLanding({ onEnter, busy, configError }) {
       <FAQ />
       <section className="af-close" id="publishing"><div className="af-wrap af-close-inner"><div><h2>Find your<br />flow.</h2><p>One finished edit. More possibilities.</p><button className="af-button af-dark-button" type="button" onClick={openSignIn} disabled={busy}>Get started <ArrowUpRight size={20} /></button></div><Mark className="af-close-mark" /></div></section>
     </main>
-    <footer className="af-footer"><div className="af-wrap"><div className="af-footer-main"><div><a href="/" aria-label="ApnaFlow home"><Logo dark /></a><p>A Creovis product</p></div><nav aria-label="Footer navigation">{navigation.map(([href,label]) => <a href={href} key={href}>{label}</a>)}</nav><a className="af-text-link" href="#top">Back to top <ArrowUpRight size={17} /></a></div><div className="af-footer-bottom"><span>© {new Date().getFullYear()} ApnaFlow</span><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-service">Terms of service</a><details className="af-credits"><summary>Media credits</summary><p>Video: <a href="https://www.pexels.com/video/stylish-woman-walking-down-urban-street-in-spring-30298600/">Sasha Poberailo</a>. Photography: <a href="https://www.pexels.com/photo/indian-female-freelancer-using-laptop-at-table-in-workspace-6392968/">William Fortunato</a>, <a href="https://www.pexels.com/photo/office-team-looking-at-the-laptop-5466236/">Antoni Shkraba</a>, <a href="https://www.pexels.com/photo/a-person-using-her-laptop-at-the-office-8837769/">office photograph</a>, and <a href="https://www.pexels.com/photo/focused-woman-in-apron-using-laptop-4353586/">Ketut Subiyanto</a> on Pexels.</p></details></div></div></footer>
+    <footer className="af-footer"><div className="af-wrap"><div className="af-footer-main"><div><a href="/" aria-label="ApnaFlow home"><Logo dark /></a><p>A Creovis product</p></div><nav aria-label="Footer navigation">{navigation.map(([href,label]) => <a href={href} key={href}>{label}</a>)}</nav><a className="af-text-link" href="#top">Back to top <ArrowUpRight size={17} /></a></div><div className="af-footer-bottom"><span>© {new Date().getFullYear()} ApnaFlow</span><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-service">Terms of service</a><details className="af-credits"><summary>Media credits</summary><p>Video: <a href="https://www.pexels.com/video/a-woman-putting-her-hands-in-the-camera-8020152/">SHVETS production</a> (hero, color-graded) and <a href="https://www.pexels.com/video/stylish-woman-walking-down-urban-street-in-spring-30298600/">Sasha Poberailo</a> (destination preview). Photography: <a href="https://www.pexels.com/photo/indian-female-freelancer-using-laptop-at-table-in-workspace-6392968/">William Fortunato</a>, <a href="https://www.pexels.com/photo/office-team-looking-at-the-laptop-5466236/">Antoni Shkraba</a>, <a href="https://www.pexels.com/photo/a-person-using-her-laptop-at-the-office-8837769/">office photograph</a>, and <a href="https://www.pexels.com/photo/focused-woman-in-apron-using-laptop-4353586/">Ketut Subiyanto</a> on Pexels.</p></details></div></div></footer>
     <SignIn dialogRef={dialogRef} onEnter={onEnter} busy={busy} configError={configError} />
   </div>;
 }
