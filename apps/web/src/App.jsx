@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
 import LandingExperience, { HeroMotion, EditorialStamp, ChannelFormatStory } from './LandingExperience.jsx';
-import { StaticRibbon, EditorialFilmSection, PublishingContrast, AudienceManifesto, LandingInteractions } from './LandingStorySections.jsx';
+import { EditorialFilmSection, LandingInteractions, RibbonMark } from './LandingStorySections.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
   Activity, ArrowDownRight, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
@@ -194,7 +194,6 @@ function Landing({ onEnter, busy, configError, loading }) {
       <div><WandSparkles size={27}/><span>AI caption assistance</span></div>
     </div>
 
-    <StaticRibbon />
     <EditorialFilmSection />
 
     <section className="pc-editorial-workflow" id="workflow-details">
@@ -204,8 +203,6 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
       <LandingExperience />
     </section>
-
-    <PublishingContrast />
 
     <section className="pc-editorial-features pc-craft-features" id="features">
       <div className="pc-editorial-feature-intro">
@@ -222,9 +219,6 @@ function Landing({ onEnter, busy, configError, loading }) {
       </div>
     </section>
 
-    <AudienceManifesto />
-
-    <div className="pc-studio-type-line" aria-hidden="true"><span>Upload</span><i>✦</i><span>Prepare</span><i>✦</i><span>Publish</span></div>
 
     <section className="pc-editorial-channels" id="channel-destinations">
       <div className="pc-editorial-channel-heading">

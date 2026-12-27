@@ -1,33 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, ArrowUpRight, Instagram, Youtube, Facebook, Check, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Instagram, Youtube, Facebook } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const sampleClip = 'https://videos.pexels.com/video-files/7610982/7610982-hd_1080_1920_30fps.mp4';
 
-export function StaticRibbon() {
-  return <section className="pc-story-ribbon" aria-label="Create once. Publish everywhere." data-transition-from="#151513" data-transition-to="#F05235">
-    <div className="pc-ribbon-topline"><span>THE POSTCIRCUIT IDEA</span><span>01 / ONE SOURCE, MANY DESTINATIONS</span></div>
-    <svg className="pc-ribbon-art" viewBox="0 0 1440 430" role="img" aria-labelledby="pc-ribbon-title pc-ribbon-desc">
-      <title id="pc-ribbon-title">Create once. Publish everywhere.</title>
-      <desc id="pc-ribbon-desc">A flat, twisted continuous ribbon carrying the PostCircuit message.</desc>
-      <defs>
-        <path id="pc-ribbon-loop" d="M-90 250 C90 35 300 35 485 215 C670 395 790 395 960 215 C1130 35 1320 35 1530 250"/>
-        <path id="pc-ribbon-cross" d="M-70 250 C130 465 315 465 500 250 C685 35 795 35 970 250 C1145 465 1330 465 1510 250"/>
-        <linearGradient id="pc-ribbon-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7a2929"/><stop offset=".5" stopColor="#8e3028"/><stop offset="1" stopColor="#69232a"/></linearGradient>
-      </defs>
-      <path d="M-90 250 C90 35 300 35 485 215 C670 395 790 395 960 215 C1130 35 1320 35 1530 250" fill="none" stroke="url(#pc-ribbon-fill)" strokeWidth="104" strokeLinecap="butt"/>
-      <path d="M-70 250 C130 465 315 465 500 250 C685 35 795 35 970 250 C1145 465 1330 465 1510 250" fill="none" stroke="#F05235" strokeWidth="104" strokeLinecap="butt"/>
-      <path d="M-70 250 C130 465 315 465 500 250 C685 35 795 35 970 250 C1145 465 1330 465 1510 250" fill="none" stroke="#8a3029" strokeWidth="100" strokeLinecap="butt"/>
-      <path d="M-90 250 C90 35 300 35 485 215 C670 395 790 395 960 215 C1130 35 1320 35 1530 250" fill="none" stroke="#6f262b" strokeWidth="100" strokeLinecap="butt"/>
-      <path d="M-70 250 C130 465 315 465 500 250 C685 35 795 35 970 250 C1145 465 1330 465 1510 250" fill="none" stroke="#a43a30" strokeWidth="3" opacity=".7"/>
-      <text className="pc-ribbon-type"><textPath href="#pc-ribbon-loop" startOffset="0%">CREATE ONCE. PUBLISH EVERYWHERE. • CREATE ONCE. PUBLISH EVERYWHERE. • </textPath></text>
-      <text className="pc-ribbon-type pc-ribbon-type-second"><textPath href="#pc-ribbon-cross" startOffset="18%">CREATE ONCE. PUBLISH EVERYWHERE. • CREATE ONCE. PUBLISH EVERYWHERE. • </textPath></text>
-    </svg>
-    <div className="pc-ribbon-foot"><span>ONE EDIT</span><span>THREE DESTINATIONS</span><span>ONE WORKFLOW</span></div>
-  </section>;
+export function RibbonMark({ className = '' }) {
+  return <img className={('pc-ribbon-mark ' + className).trim()} src="/pc-ribbon.svg" alt="" aria-hidden="true" loading="lazy" decoding="async"/>;
 }
 
 function CinematicClip() {
@@ -79,14 +60,14 @@ export function EditorialFilmSection() {
     return () => mm.revert();
   }, []);
   return <section className="pc-editorial-film pc-story-section" data-transition-from="#F05235" data-transition-to="#F3EDE3" ref={root} aria-labelledby="pc-film-heading">
-    <div className="pc-film-copy">
-      <span className="pc-story-kicker">THE WORK BEHIND THE POST</span>
-      <h2 id="pc-film-heading">The edit is finished.<br/><em>Now let it travel.</em></h2>
-      <p>Your video stays at the centre. PostCircuit brings the publishing steps together, so each destination can be prepared without starting from scratch.</p>
-      <a href="#workflow-details" className="pc-story-text-link">Explore the workflow <ArrowUpRight size={17}/></a>
+    <div className="pc-film-copy">\n      <RibbonMark className="pc-film-ribbon"/>
+      <span className="pc-story-kicker">ONE VIDEO. A CLEARER WAY TO PUBLISH.</span>
+      <h2 id="pc-film-heading">Your video is ready.<br/><em>Let it travel.</em></h2>
+      <p>Start with the video you have already made. Prepare it for Instagram, YouTube and Facebook in one place, then follow each destination through publishing.</p>
+      <a href="#workflow-details" className="pc-story-text-link">See how publishing works <ArrowUpRight size={17}/></a>
     </div>
     <CinematicClip/>
-    <div className="pc-film-caption"><span>01 — SOURCE MATERIAL</span><span>FOOTAGE: <a href="https://www.pexels.com/video/editing-pictures-7610982/" target="_blank" rel="noreferrer">LEELOO THE FIRST / PEXELS</a></span></div>
+    <div className="pc-film-caption"><span>ONE VIDEO. THREE DESTINATIONS.</span><span>FOOTAGE: <a href="https://www.pexels.com/video/editing-pictures-7610982/" target="_blank" rel="noreferrer">LEELOO THE FIRST / PEXELS</a></span></div>\n    <div className="pc-film-audience"><span>MADE FOR</span><strong>Creators</strong><i/> <strong>Social teams</strong><i/> <strong>Growing businesses</strong></div>
   </section>;
 }
 
