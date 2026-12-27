@@ -36,12 +36,11 @@ export function HeroMotion() {
         // It never intercepts input, waits for network resources or plays on deep links.
         const sequence = gsap.timeline();
         if (initial) {
-          // Start with the dome aperture already transparent over the hero image.
-          // Only the surrounding dark mask expands away; there is no white-to-transparent fade.
-          gsap.set(cutout, { autoAlpha: 1, clipPath: aperture(32, 38, 68, 100, 14, 20) });
-          sequence.to(cutout, { clipPath: aperture(20, 24, 80, 112, 18, 24), duration: 1.05, ease: 'power3.inOut' }, .55)
-            .to(cutout, { clipPath: aperture(-25, -25, 125, 125, 8, 12), duration: 1.15, ease: 'power3.inOut' }, 1.6)
-            .to(cutout, { autoAlpha: 0, duration: .01 }, 2.75);
+          // Preserve the original dome aperture geometry; the hole itself stays transparent.
+          gsap.set(cutout, { autoAlpha: 1, clipPath: aperture(46, 43, 54, 57, 1.3, 2) });
+          sequence.to(cutout, { clipPath: aperture(34, 28, 66, 72, 4, 6), duration: .85, ease: 'power3.inOut' }, .55)
+            .to(cutout, { clipPath: aperture(-25, -25, 125, 125, 8, 12), duration: 1.15, ease: 'power3.inOut' }, 1.65)
+            .to(cutout, { autoAlpha: 0, duration: .15 }, 2.8);
         }
         sequence.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 1.1, stagger: .17, ease: 'power4.out', clearProps: 'transform' }, initial ? 1.72 : 0)
           .fromTo(introText, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .75, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }, initial ? 2.18 : .18);
