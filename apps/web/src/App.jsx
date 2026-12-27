@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
-import LandingExperience, { HeroMotion, EditorialStamp, ChannelFormatStory } from './LandingExperience.jsx';
+import LandingExperience, { HeroMotion, ChannelFormatStory } from './LandingExperience.jsx';
 import { EditorialFilmSection, LandingInteractions, RibbonMark } from './LandingStorySections.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
@@ -206,11 +206,11 @@ function Landing({ onEnter, busy, configError, loading }) {
 
     <section className="pc-editorial-features pc-craft-features" id="features">
       <div className="pc-editorial-feature-intro">
-        <h2>Less admin.<br/><em>More creating.</em></h2>
-        <p>Keep your publishing work together and spend less time preparing the same video for different platforms.</p>
+        <h2>Publishing, without<br/><em>the repeat work.</em></h2>
+        <p>Your video, channel details, captions and publishing results stay connected in one clear workflow.</p>
         <button className="pc-editorial-text-cta" onClick={openSignIn}>Open your workspace <ArrowRight size={17}/></button>
       </div>
-      <div className="pc-craft-feature-stamp"><EditorialStamp/></div>
+      <div className="pc-craft-feature-stamp"><RibbonMark className="pc-feature-ribbon"/></div>
       <div className="pc-editorial-feature-lines">
         <article><Film size={24}/><div><h3>A shared media library</h3><p>Keep the source video ready for your next post.</p></div></article>
         <article><SlidersHorizontal size={24}/><div><h3>Settings for each channel</h3><p>Prepare each destination in its own format, with its own publishing options.</p></div></article>
@@ -222,8 +222,8 @@ function Landing({ onEnter, busy, configError, loading }) {
 
     <section className="pc-editorial-channels" id="channel-destinations">
       <div className="pc-editorial-channel-heading">
-        <h2>Where your<br/>audience is.</h2>
-        <p>Choose the destinations that make sense for your content.</p>
+        <h2>One video.<br/><em>Every channel, ready.</em></h2>
+        <p>Prepare the right version for Instagram, YouTube and Facebook, without rebuilding the post each time.</p>
       </div>
       <ChannelFormatStory />
     </section>
