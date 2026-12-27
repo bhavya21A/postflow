@@ -229,9 +229,9 @@ function Landing({ onEnter, busy, configError, loading }) {
     </section>
 
     <section className="pc-editorial-close pc-craft-close" id="publishing">
-      <div className="pc-close-photo" aria-hidden="true"><img src="/pc-coast.webp" alt="" loading="lazy" decoding="async"/></div>
-      <h2>Ready when<br/>you are.</h2>
-      <p>Make your next upload a little easier.</p>
+      <span className="pc-close-kicker">YOUR NEXT POST STARTS HERE</span>
+      <h2>Make one video<br/><em>go further.</em></h2>
+      <p>Bring your finished edit. We’ll help with everything that comes next.</p>
       <button className="pc-editorial-cta pc-editorial-cta-dark" onClick={openSignIn} disabled={busy}>{busy ? 'Connecting…' : 'Get started'} <ArrowRight size={20}/></button>
     </section>
 
