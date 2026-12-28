@@ -40,7 +40,7 @@ function Logo({ dark = false }) {
 function Mark({ className = '' }) {
   return <img className={className} src={brand + 'apnaflow-brandmark-carbon.svg'} alt="" aria-hidden="true" />;
 }
-function MotionVideo({ className = '', label, preload = 'metadata', videoSrc = motion, posterSrc = poster }) {
+function MotionVideo({ className = '', label, preload = 'metadata', videoSrc = motion, posterSrc = poster, showControls = true }) {
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [allowed, setAllowed] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -64,11 +64,11 @@ function MotionVideo({ className = '', label, preload = 'metadata', videoSrc = m
       <video ref={ref} src={videoSrc} poster={posterSrc} preload={preload} muted loop playsInline
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label={label} />
     </div>
-    <button className="af-video-control" type="button" aria-label={playing ? 'Pause ' + label : 'Play ' + label}
+    {showControls && <button className="af-video-control" type="button" aria-label={playing ? 'Pause ' + label : 'Play ' + label}
       onClick={() => {
         if (playing) { setAllowed(false); ref.current?.pause(); }
         else { setAllowed(true); ref.current?.play().catch(() => setPlaying(false)); }
-      }}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>
+      }}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>}
   </div>;
 }
 function CheckChannels({ selected = channels.map(c => c.name), toggle }) {
@@ -88,7 +88,7 @@ function Hero({ openSignIn, busy }) {
       <button className="af-button af-primary" type="button" onClick={openSignIn} disabled={busy}>Get started <ArrowUpRight size={20} /></button>
     </div>
     <div className="af-hero-visual">
-      <MotionVideo className="af-hero-mask" label="hero video" preload="auto" videoSrc={heroMotion} posterSrc={heroPoster} />
+      <MotionVideo className="af-hero-mask" label="hero video" preload="auto" videoSrc={heroMotion} posterSrc={heroPoster} showControls={false} />
       <div className="af-hero-publisher">
         <div className="af-demo-heading"><span>Choose destinations</span><span className="af-mini-label">Preview</span></div>
         <CheckChannels />
