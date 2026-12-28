@@ -1278,15 +1278,12 @@ function LegalPage({ type }) {
   </main>;
 }
 
-// A single entrance animation for the public homepage. Never delay an OAuth
+// Play the entrance animation once per public homepage load. Never delay an OAuth
 // return, a legal route, an existing workspace session or reduced-motion users.
-const APNAFLOW_REVEAL_KEY = 'apnaflow:expansion-reveal:v1';
-
 function shouldPlayApnaFlowReveal() {
   if (window.location.pathname !== '/' || window.location.search || window.location.hash) return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   try {
-    if (window.sessionStorage.getItem(APNAFLOW_REVEAL_KEY) === '1') return false;
     // Supabase uses this key pattern for persisted sessions. Check key names
     // only, so returning workspace users aren't shown the public intro.
     if (Object.keys(window.localStorage).some(key => /^sb-.+-auth-token$/.test(key))) return false;
@@ -1337,7 +1334,6 @@ function ApnaFlowExpansionReveal({ onDone }) {
     motion.addEventListener?.('change', skipIfReduced);
 
     try {
-      window.sessionStorage.setItem(APNAFLOW_REVEAL_KEY, '1');
       const { width, height } = overlay.getBoundingClientRect();
       const scale = Math.ceil(Math.hypot(width, height) / tile.offsetWidth * 1.18);
       animation = tile.animate([
