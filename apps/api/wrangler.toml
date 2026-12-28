@@ -8,6 +8,8 @@ binding = "AI"
 
 [vars]
 APP_ENV = "production"
+SUBSCRIPTION_GATE_ENABLED = "false"
+MEDIA_RETENTION_ENABLED = "false"
 APP_URL = "https://postcircuit.creovis.co"
 ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,http://localhost:5173"
 SUPABASE_URL = "https://rsxflnaenmwlqdreqetw.supabase.co"
@@ -53,3 +55,7 @@ enabled = false
 # max_batch_size = 5
 # max_retries = 5
 # dead_letter_queue = "postflow-publishing-dlq"
+
+# Hourly cleanup remains a no-op until MEDIA_RETENTION_ENABLED is explicitly enabled.
+[triggers]
+crons = ["0 * * * *"]

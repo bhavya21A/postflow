@@ -74,6 +74,75 @@ function supabaseHeaders(env, extra = {}) {
   return { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'content-type': 'application/json', ...extra };
 }
 
+
+const SHARED_STORAGE_LIMIT = 100 * 1024 * 1024 * 1024;
+const MEDIA_RETENTION_DAYS = 30;
+
+async function accessRpc(env, name, parameters) {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST', headers: supabaseHeaders(env), body: JSON.stringify(parameters),
+  });
+  const value = await response.json().catch(() => null);
+  if (!response.ok) {
+    const permitted = ['channel_already_claimed', 'channel_has_pending_jobs', 'channel_not_found', 'choice_expired', 'invalid_choice', 'storage_limit_reached', 'media_not_found', 'media_not_expired', 'media_not_ready', 'media_has_pending_jobs', 'invalid_media_size'];
+    throw new Error(permitted.includes(value?.message) ? value.message : 'access_rules_unavailable');
+  }
+  return value;
+}
+
+async function getEntitlement(env, userId) {
+  const gateEnabled = env.SUBSCRIPTION_GATE_ENABLED === 'true';
+  const entitlement = await accessRpc(env, 'apnaflow_entitlement', { p_user_id: userId, p_start_trial: gateEnabled });
+  return { ...entitlement, gate_enabled: gateEnabled, has_access: !gateEnabled || entitlement?.has_access === true };
+}
+
+async function apiEntitlement(request, env, cors) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  try { return json(await getEntitlement(env, user.id), 200, cors); }
+  catch { return json({ error: 'access_rules_unavailable' }, 503, cors); }
+}
+
+async function apiChannelOptions(request, env, cors, choiceId) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  try {
+    if (request.method === 'GET') {
+      const data = await accessRpc(env, 'apnaflow_get_choices', { p_user_id: user.id, p_choice_id: choiceId });
+      return data ? json(data, 200, cors) : json({ error: 'choice_expired' }, 404, cors);
+    }
+    const body = await request.json().catch(() => null);
+    if (!body?.provider_account_id) return json({ error: 'invalid_choice' }, 400, cors);
+    return json(await accessRpc(env, 'apnaflow_choose_channel', { p_user_id: user.id, p_choice_id: choiceId, p_provider_account_id: String(body.provider_account_id) }), 200, cors);
+  } catch (error) { return json({ error: error.message }, error.message === 'access_rules_unavailable' ? 503 : 409, cors); }
+}
+
+async function apiDisconnectChannel(request, env, cors, accountId) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  try { return json(await accessRpc(env, 'apnaflow_disconnect_channel', { p_user_id: user.id, p_account_id: accountId }), 200, cors); }
+  catch (error) { return json({ error: error.message }, error.message === 'access_rules_unavailable' ? 503 : error.message === 'channel_not_found' ? 404 : 409, cors); }
+}
+
+async function completeChannelAuthorization(env, userId, platform, candidates, redirect) {
+  if (env.SUBSCRIPTION_GATE_ENABLED === 'true' && !(await getEntitlement(env, userId)).has_access) return redirect('subscription_required');
+  if (!candidates.length) return redirect(platform === 'facebook' ? 'facebook_no_publishable_pages' : platform + '_no_accounts');
+  try {
+    if (candidates.length > 1) {
+      const choice = await accessRpc(env, 'apnaflow_stage_choices', { p_user_id: userId, p_platform: platform, p_candidates: candidates });
+      return redirect('select_channel:' + choice.id);
+    }
+    const c = candidates[0];
+    await accessRpc(env, 'apnaflow_connect_channel', {
+      p_user_id: userId, p_platform: platform, p_provider_account_id: c.provider_account_id,
+      p_username: c.username, p_display_name: c.display_name, p_scopes: c.scopes,
+      p_token_expires_at: c.token_expires_at, p_access_token_ciphertext: c.access_token_ciphertext,
+      p_refresh_token_ciphertext: c.refresh_token_ciphertext,
+    });
+    return redirect(platform + '_connected');
+  } catch (error) { return redirect(error.message); }
+}
+
 async function apiMediaLibrary(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -88,33 +157,47 @@ async function apiMediaLibrary(request, env, cors) {
     return json({ error: 'storage_usage_unavailable', media }, 502, cors);
   }
   return json({
-    media,
-    storage: { used_bytes: usage.bytes, object_count: usage.objects, limit_bytes: 10 * 1024 * 1024 * 1024 },
+    media: media.map(item => ({ ...item, expires_at: new Date(Date.parse(item.created_at) + MEDIA_RETENTION_DAYS * 86400000).toISOString() })),
+    retention_enabled: env.MEDIA_RETENTION_ENABLED === 'true',
+    storage: { used_bytes: usage.bytes, object_count: usage.objects, limit_bytes: SHARED_STORAGE_LIMIT },
   }, 200, cors);
+}
+
+async function deleteStoredMedia(env, mediaId, userId = null, expiredOnly = false) {
+  const claim = await accessRpc(env, 'apnaflow_claim_media_delete', {
+    p_user_id: userId, p_media_id: mediaId, p_expired_only: expiredOnly,
+  });
+  if (claim.already_deleted) return { ok: true, already_deleted: true };
+  await env.MEDIA_BUCKET.delete(claim.object_key);
+  const saved = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?id=eq.' + encodeURIComponent(claim.id) + '&user_id=eq.' + encodeURIComponent(claim.user_id) + '&status=eq.deleting', {
+    method: 'PATCH', headers: supabaseHeaders(env, { Prefer: 'return=minimal' }), body: JSON.stringify({ status: 'deleted' }),
+  });
+  if (!saved.ok) throw new Error('media_record_update_failed');
+  return { ok: true, deleted_id: claim.id };
 }
 
 async function apiDeleteMedia(request, env, cors, mediaId) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
   if (!env.MEDIA_BUCKET) return json({ error: 'storage_not_configured' }, 503, cors);
-  const lookup = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) });
-  if (!lookup.ok) return json({ error: 'media_lookup_failed' }, 502, cors);
-  const media = (await lookup.json())[0];
-  if (!media) return json({ error: 'media_not_found' }, 404, cors);
-  if (media.status === 'deleted') return json({ ok: true, already_deleted: true }, 200, cors);
-  try {
-    await env.MEDIA_BUCKET.delete(media.object_key);
-  } catch (error) {
-    console.error('R2 media deletion failed:', String(error?.message || error));
-    return json({ error: 'media_delete_failed', message: 'The video could not be deleted from storage. Nothing was removed from the library.' }, 502, cors);
+  try { return json(await deleteStoredMedia(env, mediaId, user.id), 200, cors); }
+  catch (error) {
+    if (error.message === 'media_has_pending_jobs') return json({error: error.message, message:'This video is still being published. Wait until the publishing job completes, then delete it.'}, 409, cors);
+    if (error.message === 'media_not_found') return json({error: error.message}, 404, cors);
+    return json({error:'media_delete_failed',message:'Could not finish removing this video. Please retry or contact support.'}, 502, cors);
   }
-  const saved = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?id=eq.' + encodeURIComponent(media.id) + '&user_id=eq.' + encodeURIComponent(user.id), {
-    method: 'PATCH',
-    headers: supabaseHeaders(env, { Prefer: 'return=minimal' }),
-    body: JSON.stringify({ status: 'deleted' }),
-  });
-  if (!saved.ok) return json({ error: 'media_record_update_failed', message: 'The R2 object was deleted, but its library record could not be updated. Contact support before retrying.' }, 502, cors);
-  return json({ ok: true, deleted_id: media.id }, 200, cors);
+}
+
+async function cleanupExpiredMedia(env) {
+  if (env.MEDIA_RETENTION_ENABLED !== 'true' || !env.MEDIA_BUCKET) return;
+  const cutoff = new Date(Date.now() - MEDIA_RETENTION_DAYS * 86400000).toISOString();
+  const query = new URLSearchParams({ select:'id', or:'(and(status.eq.ready,created_at.lte.' + cutoff + '),status.eq.deleting)', order:'created_at.asc',limit:'100' });
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/media_files?' + query, {headers:supabaseHeaders(env)});
+  if (!response.ok) throw new Error('retention_query_failed');
+  for (const item of await response.json()) {
+    try { await deleteStoredMedia(env, item.id, null, true); }
+    catch (error) { console.warn('Retention cleanup deferred:', item.id, error.message); }
+  }
 }
 
 async function apiListDrafts(request, env, cors) {
@@ -235,7 +318,7 @@ async function apiPublishingHistory(request, env, cors) {
 async function apiAccounts(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,username,display_name,status,scopes,token_expires_at,created_at&user_id=eq.' + encodeURIComponent(user.id) + '&order=created_at.desc', {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,username,display_name,status,scopes,token_expires_at,created_at&user_id=eq.' + encodeURIComponent(user.id) + '&status=neq.revoked&order=created_at.desc', {
     headers: supabaseHeaders(env),
   });
   if (!response.ok) return json({ error: 'accounts_unavailable' }, 502, cors);
@@ -495,49 +578,52 @@ async function apiUploadMedia(request, env, cors) {
   if (!contentType.toLowerCase().startsWith('video/')) return json({ error: 'video_content_type_required' }, 415, cors);
   const declaredSize = Number(request.headers.get('X-File-Size') || request.headers.get('Content-Length') || 0);
   if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0) return json({ error: 'invalid_content_length' }, 400, cors);
+  const actualContentLength = request.headers.get('Content-Length');
+  if (actualContentLength && Number(actualContentLength) !== declaredSize) return json({error:'media_upload_size_mismatch'},400,cors);
   const filename = decodeURIComponent(request.headers.get('X-File-Name') || 'video-upload').slice(0, 240);
-  const storageLimit = 10 * 1024 * 1024 * 1024;
+  const storageLimit = SHARED_STORAGE_LIMIT;
   let currentUsage;
   try { currentUsage = await getR2BucketUsage(env.MEDIA_BUCKET); }
   catch { return json({ error: 'storage_usage_unavailable', message: 'PostCircuit could not verify available R2 storage. Please try again.' }, 503, cors); }
   if (currentUsage.bytes + declaredSize > storageLimit) {
-    return json({ error: 'storage_limit_reached', message: 'The shared 10 GB PostCircuit storage limit has been reached. Delete older videos from Media Library to free space, then try again.' }, 413, cors);
+    return json({ error: 'storage_limit_reached', message: 'The shared 100 GB ApnaFlow storage limit has been reached. Delete older videos from Media Library to free space, then try again.' }, 413, cors);
   }
   const id = crypto.randomUUID();
   const objectKey = 'users/' + user.id + '/' + id;
   try {
-    await env.MEDIA_BUCKET.put(objectKey, request.body, {
-      httpMetadata: { contentType },
-      customMetadata: { userId: user.id, filename },
+    await accessRpc(env, 'apnaflow_reserve_media', {
+      p_user_id: user.id, p_id: id, p_object_key: objectKey, p_filename: filename,
+      p_mime_type: contentType, p_size: declaredSize, p_observed_bytes: currentUsage.bytes,
     });
-    const storedObject = await env.MEDIA_BUCKET.head(objectKey);
-    if (!storedObject?.size) {
-      await env.MEDIA_BUCKET.delete(objectKey);
-      return json({ error: 'media_upload_empty' }, 400, cors);
-    }
-    const saved = await fetch(env.SUPABASE_URL + '/rest/v1/media_files', {
-      method: 'POST',
-      headers: supabaseHeaders(env, { Prefer: 'return=representation' }),
-      body: JSON.stringify({
-        id,
-        user_id: user.id,
-        object_key: objectKey,
-        filename,
-        mime_type: contentType,
-        size_bytes: storedObject.size,
-        status: 'ready',
-      }),
-    });
-    if (!saved.ok) {
-      await env.MEDIA_BUCKET.delete(objectKey);
-      return json({ error: 'media_record_failed' }, 502, cors);
-    }
-    const rows = await saved.json();
-    return json({ media: rows[0] }, 201, cors);
-  } catch {
-    await env.MEDIA_BUCKET.delete(objectKey).catch(() => {});
-    return json({ error: 'media_upload_failed' }, 502, cors);
+  } catch (error) {
+    return json({error: error.message, message: error.message === 'storage_limit_reached' ? 'The shared storage pool is full. Delete older videos and try again.' : 'Could not reserve shared storage.'}, error.message === 'storage_limit_reached' ? 413 : 503, cors);
   }
+  const mediaUrl = env.SUPABASE_URL + '/rest/v1/media_files?id=eq.' + id + '&user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.pending';
+  const release = async () => {
+    // Preserve the reservation if R2 deletion is uncertain. Never undercount.
+    await env.MEDIA_BUCKET.delete(objectKey);
+    const result = await fetch(mediaUrl, { method:'PATCH', headers:supabaseHeaders(env), body:JSON.stringify({status:'deleted'}) });
+    if (!result.ok) throw new Error('reservation_release_failed');
+  };
+  try {
+    await env.MEDIA_BUCKET.put(objectKey, request.body, { httpMetadata: { contentType }, customMetadata: { userId: user.id, filename } });
+    const stored = await env.MEDIA_BUCKET.head(objectKey);
+    if (!stored || stored.size !== declaredSize) {
+      await release();
+      return json({ error: 'media_upload_size_mismatch' }, 400, cors);
+    }
+    const saved = await fetch(mediaUrl, { method:'PATCH', headers:supabaseHeaders(env,{Prefer:'return=representation'}), body:JSON.stringify({status:'ready'}) });
+    if (!saved.ok) throw new Error('media_record_failed');
+    const rows = await saved.json();
+    if (!rows?.[0]) throw new Error('media_record_failed');
+    return json({media:rows[0]},201,cors);
+  } catch (error) {
+    // If the final record update is ambiguous, preserve object and reservation
+    // for reconciliation instead of deleting a possibly committed upload.
+    console.error('Reserved upload needs reconciliation:', id, error.message);
+    return json({error:'media_upload_failed',message:'The upload could not be confirmed. Please contact support if the reserved space does not clear.'},502,cors);
+  }
+
 }
 
 
@@ -846,27 +932,12 @@ async function facebookCallback(request, env) {
     const pagesData = await metaRequest(pagesUrl.toString());
     const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
     if (!pages.length) return redirect('facebook_no_pages');
-    let saved = 0;
-    for (const page of pages) {
-      if (!page.id || !page.access_token || (Array.isArray(page.tasks) && !page.tasks.includes('CREATE_CONTENT'))) continue;
-      const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?on_conflict=user_id,platform,provider_account_id', {
-        method: 'POST',
-        headers: supabaseHeaders(env, { Prefer: 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify({ user_id: payload.userId, platform: 'facebook', provider_account_id: String(page.id), username: null, display_name: page.name || 'Facebook Page', status: 'connected', scopes: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'], token_expires_at: null }),
-      });
-      if (!response.ok) throw new Error('facebook_page_save_failed');
-      const rows = await response.json();
-      const account = rows[0];
-      if (!account?.id) throw new Error('facebook_page_save_failed');
-      const savedToken = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
-        method: 'POST',
-        headers: supabaseHeaders(env),
-        body: JSON.stringify({ p_connected_account_id: account.id, p_access_token_ciphertext: await encryptToken(page.access_token, env.TOKEN_ENCRYPTION_KEY), p_refresh_token_ciphertext: null, p_encryption_key_version: 'v1' }),
-      });
-      if (!savedToken.ok) throw new Error('facebook_page_credentials_save_failed');
-      saved += 1;
-    }
-    return redirect(saved ? 'facebook_connected' : 'facebook_no_publishable_pages');
+    const candidates = await Promise.all(pages.filter(page => page.id && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes('CREATE_CONTENT'))).map(async page => ({
+      provider_account_id: String(page.id), username: null, display_name: page.name || 'Facebook Page',
+      scopes: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'], token_expires_at: null,
+      access_token_ciphertext: await encryptToken(page.access_token, env.TOKEN_ENCRYPTION_KEY), refresh_token_ciphertext: null,
+    })));
+    return completeChannelAuthorization(env, payload.userId, 'facebook', candidates, redirect);
   } catch (error) {
     console.error('Facebook OAuth callback failed:', String(error?.message || error));
     return redirect('facebook_error');
@@ -1147,52 +1218,12 @@ async function instagramCallback(request, env) {
     const instagramAccounts = Array.isArray(assigned.data) ? assigned.data : [];
     if (!instagramAccounts.length) return redirect('instagram_no_accounts');
 
-    let savedCount = 0;
-    for (const instagram of instagramAccounts) {
-      if (!instagram.id) continue;
-      const accountResponse = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?on_conflict=user_id,platform,provider_account_id', {
-        method: 'POST',
-        headers: supabaseHeaders(env, { Prefer: 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify({
-          user_id: payload.userId,
-          platform: 'instagram',
-          provider_account_id: String(instagram.id),
-          username: instagram.username || null,
-          display_name: instagram.name || instagram.username || 'Instagram account',
-          status: 'connected',
-          scopes: ['instagram_basic', 'instagram_content_publish'],
-          token_expires_at: null,
-        }),
-      });
-      if (!accountResponse.ok) {
-        console.error('Instagram account insert failed:', accountResponse.status, (await accountResponse.text()).slice(0, 500));
-        return redirect('instagram_account_save_error');
-      }
-      const rows = await accountResponse.json();
-      const account = rows[0];
-      if (!account?.id) return redirect('instagram_account_save_error');
-
-      const stored = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
-        method: 'POST',
-        headers: supabaseHeaders(env),
-        body: JSON.stringify({
-          p_connected_account_id: account.id,
-          p_access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY),
-          p_refresh_token_ciphertext: null,
-          p_encryption_key_version: 'v1',
-        }),
-      });
-      if (!stored.ok) {
-        console.error('Instagram credential RPC failed:', stored.status, (await stored.text()).slice(0, 500));
-        await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?id=eq.' + encodeURIComponent(account.id), {
-          method: 'DELETE',
-          headers: supabaseHeaders(env),
-        });
-        return redirect('instagram_credentials_save_error');
-      }
-      savedCount += 1;
-    }
-    return redirect(savedCount ? 'instagram_connected' : 'instagram_no_accounts');
+    const candidates = await Promise.all(instagramAccounts.filter(account => account.id).map(async account => ({
+      provider_account_id: String(account.id), username: account.username || null, display_name: account.name || account.username || 'Instagram account',
+      scopes: ['instagram_basic', 'instagram_content_publish'], token_expires_at: null,
+      access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY), refresh_token_ciphertext: null,
+    })));
+    return completeChannelAuthorization(env, payload.userId, 'instagram', candidates, redirect);
   } catch (error) {
     console.error('Instagram OAuth callback failed:', String(error?.message || error));
     return redirect(error?.message === 'instagram_graph_error' ? 'instagram_account_lookup_error' : 'instagram_error');
@@ -1236,56 +1267,22 @@ async function googleCallback(request, env) {
       headers: { Authorization: 'Bearer ' + tokens.access_token },
     });
     const channelData = await channelResponse.json();
-    const channel = channelData.items?.[0];
-    if (!channel?.id) return redirect('youtube_no_channel');
-
-    const accountResponse = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?on_conflict=user_id,platform,provider_account_id', {
-      method: 'POST',
-      headers: supabaseHeaders(env, { Prefer: 'resolution=merge-duplicates,return=representation' }),
-      body: JSON.stringify({
-        user_id: payload.userId,
-        platform: 'youtube',
-        provider_account_id: channel.id,
-        username: channel.snippet?.customUrl || null,
-        display_name: channel.snippet?.title || 'YouTube channel',
-        status: 'connected',
-        scopes: tokens.scope ? tokens.scope.split(' ') : YOUTUBE_SCOPES,
-        token_expires_at: tokens.expires_in ? new Date(Date.now() + tokens.expires_in * 1000).toISOString() : null,
-      }),
-    });
-    if (!accountResponse.ok) {
-      console.error('YouTube account insert failed:', accountResponse.status, await accountResponse.text());
-      return redirect('youtube_account_save_error');
-    }
-    const accounts = await accountResponse.json();
-    const account = accounts[0];
-    if (!account?.id) {
-      console.error('YouTube account insert returned no account row.');
-      return redirect('youtube_account_save_error');
-    }
-
-    const stored = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/postflow_store_provider_credentials', {
-      method: 'POST',
-      headers: supabaseHeaders(env),
-      body: JSON.stringify({
-        p_connected_account_id: account.id,
-        p_access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY),
-        p_refresh_token_ciphertext: tokens.refresh_token ? await encryptToken(tokens.refresh_token, env.TOKEN_ENCRYPTION_KEY) : null,
-        p_encryption_key_version: 'v1',
-      }),
-    });
-    if (!stored.ok) {
-      console.error('YouTube credential RPC failed:', stored.status, await stored.text());
-      await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?id=eq.' + encodeURIComponent(account.id), { method: 'DELETE', headers: supabaseHeaders(env) });
-      return redirect('youtube_credentials_save_error');
-    }
-    return redirect('youtube_connected');
+    if (!Array.isArray(channelData.items) || !channelData.items.some(channel => channel.id)) return redirect('youtube_no_channel');
+    const candidates = await Promise.all(channelData.items.filter(channel => channel.id).map(async channel => ({
+      provider_account_id: channel.id, username: channel.snippet?.customUrl || null, display_name: channel.snippet?.title || 'YouTube channel',
+      scopes: tokens.scope ? tokens.scope.split(' ') : YOUTUBE_SCOPES,
+      token_expires_at: tokens.expires_in ? new Date(Date.now() + tokens.expires_in * 1000).toISOString() : null,
+      access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY),
+      refresh_token_ciphertext: tokens.refresh_token ? await encryptToken(tokens.refresh_token, env.TOKEN_ENCRYPTION_KEY) : null,
+    })));
+    return completeChannelAuthorization(env, payload.userId, 'youtube', candidates, redirect);
   } catch {
     return redirect('youtube_error');
   }
 }
 
 export default {
+  async scheduled(controller, env, ctx) { ctx.waitUntil(cleanupExpiredMedia(env)); },
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
     const cors = corsHeaders(origin, env);
@@ -1298,6 +1295,20 @@ export default {
     if (url.pathname === '/health' && request.method === 'GET') {
       return json({ ok: true, service: 'postflow-api', environment: env.APP_ENV || 'unknown', publishing: ['youtube', 'instagram_reels', 'facebook_page_reels'] }, 200, cors);
     }
+    if (url.pathname === '/api/entitlement' && request.method === 'GET') return apiEntitlement(request, env, cors);
+    // Do not switch this on until billing, renewals and the subscription screen are tested.
+    if (env.SUBSCRIPTION_GATE_ENABLED === 'true' && (url.pathname.startsWith('/api/') || url.pathname.endsWith('/start'))) {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'unauthorized' }, 401, cors);
+      try {
+        const entitlement = await getEntitlement(env, user.id);
+        if (!entitlement.has_access) return json({ error: 'subscription_required', message: 'Your ApnaFlow subscription is not active.' }, 402, cors);
+      } catch { return json({ error: 'access_rules_unavailable' }, 503, cors); }
+    }
+    const choiceRoute = url.pathname.match(/^\/api\/channel-choices\/([0-9a-f-]{36})$/i);
+    if (choiceRoute && ['GET', 'POST'].includes(request.method)) return apiChannelOptions(request, env, cors, choiceRoute[1]);
+    const channelRoute = url.pathname.match(/^\/api\/accounts\/([0-9a-f-]{36})$/i);
+    if (channelRoute && request.method === 'DELETE') return apiDisconnectChannel(request, env, cors, channelRoute[1]);
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/meta/callback' && request.method === 'GET') return metaCallback(request, env);
     if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);
