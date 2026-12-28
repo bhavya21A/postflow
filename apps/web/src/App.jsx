@@ -868,6 +868,7 @@ function Accounts({ setPage, focusPlatform, user }) {
   const [connecting, setConnecting] = useState('');
   const [message, setMessage] = useState('');
   const [channelChoice, setChannelChoice] = useState(null);
+  const [metaBinding, setMetaBinding] = useState(null);
   const [channelDefaults, setChannelDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
   const [loadingChannelDefaults, setLoadingChannelDefaults] = useState(true);
   const [savingChannelDefaults, setSavingChannelDefaults] = useState(false);
@@ -900,6 +901,18 @@ function Accounts({ setPage, focusPlatform, user }) {
     } finally { setSavingChannelDefaults(false); }
   };
   const connectionMessages = {
+    youtube_refresh_required:'Google did not grant offline YouTube access. Reconnect with the same ApnaFlow Google account and approve the requested access.',
+    identity_verification_required:'Sign in again with your verified Google account to connect a channel.',
+    youtube_google_account_mismatch:'Use the same Google account you use to sign in to ApnaFlow. Your existing YouTube connection was not changed.',
+    meta_account_locked:'This ApnaFlow account is linked to a different Meta login. Sign in with your original Meta account; you can change its authorized Instagram account or Facebook Page.',
+    meta_account_already_claimed:'This Meta login is already associated with another ApnaFlow account.',
+    meta_user_login_not_configured:'The shared Meta login is not configured for testing yet.',
+    meta_identity_unverified:'Meta did not provide a verifiable personal login. No connection was changed.',
+    meta_permissions_missing:'Grant the required permissions for the selected channel and try again.',
+    meta_state_error:'The Meta authorization expired or could not be verified. Please connect again.',
+    meta_connection_error:'Could not verify your Meta connection. Please try again.',
+    meta_too_many_assets:'There are too many eligible assets to list. Limit the assets authorized in Meta and reconnect.',
+
     channel_already_claimed: 'This channel is associated with another ApnaFlow account. Contact support if you need to transfer ownership.',
     channel_has_pending_jobs: 'Wait for the active publishing jobs to finish before changing channels.',
     channel_not_found: 'This channel is no longer connected.',
@@ -957,7 +970,7 @@ function Accounts({ setPage, focusPlatform, user }) {
         });
         const resultData = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error('Could not load connected channels. Check the API configuration and try again.');
-        if (active) setAccounts(resultData.accounts || []);
+        if (active) { setAccounts(resultData.accounts || []); setMetaBinding(resultData.meta_binding || null); }
         if (result?.startsWith('select_channel:')) {
           const id = result.slice('select_channel:'.length);
           const choiceResponse = await fetch(apiBase + '/api/channel-choices/' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token } });
@@ -990,7 +1003,7 @@ function Accounts({ setPage, focusPlatform, user }) {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(connectionMessages[result.error] || 'Could not disconnect this channel.');
         setAccounts(current => current.filter(item => item.id !== account.id));
-        setMessage('Channel disconnected. You can connect a different channel without changing your ApnaFlow account or trial.');
+        setMessage('Channel disconnected. You can select another authorized channel without changing the locked login or your ApnaFlow membership.');
       } else if (channelChoice) {
         const response = await fetch(apiBase + '/api/channel-choices/' + encodeURIComponent(channelChoice.id), { method:'POST', headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({provider_account_id:providerId}) });
         const result = await response.json().catch(() => ({}));
@@ -999,7 +1012,7 @@ function Accounts({ setPage, focusPlatform, user }) {
         const list = await fetch(apiBase + '/api/accounts', { headers });
         if (!list.ok) throw new Error('Channel connected. Refresh this page to see it.');
         const payload = await list.json();
-        setAccounts(payload.accounts || []);
+        setAccounts(payload.accounts || []); setMetaBinding(payload.meta_binding || null);
         setMessage('Your selected channel is connected.');
       }
     } catch (error) { setMessage(error.message); }
@@ -1019,7 +1032,7 @@ function Accounts({ setPage, focusPlatform, user }) {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authorization_url) {
-        if (result.error === 'instagram_oauth_not_configured') throw new Error('Instagram publishing is not configured on the server yet. Add the Meta app credentials and configuration ID to Cloudflare first.');
+        if (result.error === 'meta_user_login_not_configured' || result.error === 'instagram_oauth_not_configured') throw new Error('The shared Meta user login is not configured on the server yet.');
         if (result.error === 'unauthorized') throw new Error('Your session expired. Sign in again.');
         throw new Error('Could not start the secure Instagram connection flow.');
       }
@@ -1038,7 +1051,7 @@ function Accounts({ setPage, focusPlatform, user }) {
       const response = await fetch(apiBase + '/oauth/facebook/start', { method: 'POST', credentials: 'include', headers: { Authorization: 'Bearer ' + data.session.access_token } });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authorization_url) {
-        if (result.error === 'facebook_oauth_not_configured') throw new Error('Facebook connection is not configured on the server yet.');
+        if (result.error === 'meta_user_login_not_configured' || result.error === 'facebook_oauth_not_configured') throw new Error('The shared Meta user login is not configured on the server yet.');
         if (result.error === 'unauthorized') throw new Error('Your session expired. Sign in again.');
         throw new Error('Could not start the secure Facebook connection flow.');
       }
@@ -1069,14 +1082,15 @@ function Accounts({ setPage, focusPlatform, user }) {
     }
   };
 
-  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="accent-dot">.</span></h1><p>One Instagram account, one YouTube channel and one Facebook Page per ApnaFlow account. You can change them without restarting your trial.</p></div></div>
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="accent-dot">.</span></h1><p>Use your ApnaFlow Google account for YouTube and one Meta login for Instagram and Facebook. Change only channels authorized by those accounts.</p></div></div>
     {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
-    {channelChoice && <section className="panel account-card"><h3>Choose one {channelChoice.platform} channel</h3><p>Connecting this channel replaces the existing connection on that platform. Your publishing history will remain.</p>{(channelChoice.candidates || []).map(candidate => <button type="button" className="button button-outline full-button" key={candidate.id} onClick={() => changeChannel(null,candidate.id)} disabled={!!connecting}>{candidate.name || candidate.username || candidate.id}<ArrowRight size={14}/></button>)}<button className="button button-outline" onClick={() => setChannelChoice(null)} disabled={!!connecting}>Cancel</button></section>}
+    {metaBinding && <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>{metaBinding.bound ? 'Meta login locked' + (metaBinding.name ? ' · ' + metaBinding.name : '') + '. You can change its authorized Instagram or Facebook Page, not the Meta login itself.' : 'Choose your Meta login carefully. Your first confirmed Instagram or Facebook connection permanently links that Meta login to this ApnaFlow account.'}</span></div>}
+    {channelChoice && <section className="panel account-card"><h3>Choose one {channelChoice.platform} channel</h3><p>{channelChoice.platform === 'youtube' ? 'Select a channel associated with the Google account you used to sign in to ApnaFlow.' : (channelChoice.login_name ? 'Authorized Meta login: '+channelChoice.login_name+'. ' : '') + (channelChoice.meta_bound ? 'Select an asset from your existing Meta login.' : 'Confirming a channel permanently locks this Meta login to your ApnaFlow account. Cancel if this is not the correct account.') } Connecting replaces the existing channel on that platform. Publishing history remains.</p>{(channelChoice.candidates || []).map(candidate => <button type="button" className="button button-outline full-button" key={candidate.id} onClick={() => changeChannel(null,candidate.id)} disabled={!!connecting}>{candidate.name || candidate.username || candidate.id}<ArrowRight size={14}/></button>)}<button className="button button-outline" onClick={() => setChannelChoice(null)} disabled={!!connecting}>Cancel</button></section>}
     <div className="account-grid">{platforms.filter(p => !focusPlatform || p.id === focusPlatform).map(p => {
       const linked = accounts.find(account => account.platform === p.id && account.status !== 'revoked');
       const connected = linked?.status === 'connected' ? linked : null;
-      return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Sign in with your personal Facebook account. Automatic publishing is available for Pages you manage; personal-profile publishing is not supported by Meta’s current API.'}</p>
-        {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Personal login allowed · Page required to publish'}</div>}
+      return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : linked ? 'RECONNECT REQUIRED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Sign in with your personal Facebook account. Automatic publishing is available for Pages you manage; personal-profile publishing is not supported by Meta’s current API.'}</p>
+        {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Same Google account as ApnaFlow' : 'Authorized Meta login · Page required'}</div>}
         {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : linked ? 'Change or reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={connectInstagram} disabled={!!connecting}>{connecting === 'instagram' ? 'Opening Instagram…' : linked ? 'Change or reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" onClick={connectFacebook} disabled={!!connecting}>{connecting === "facebook" ? "Opening Facebook…" : linked ? "Change or reconnect Facebook" : "Connect Facebook"} <ArrowRight size={14}/></button>}
         {linked && <button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => {if (window.confirm('Disconnect this channel? Publishing history and trial history will be kept.')) changeChannel(linked);}}>Disconnect {p.name}</button>}
       </section>;
