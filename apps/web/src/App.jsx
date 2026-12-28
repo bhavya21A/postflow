@@ -867,6 +867,7 @@ function Accounts({ setPage, focusPlatform, user }) {
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState('');
   const [message, setMessage] = useState('');
+  const [channelChoice, setChannelChoice] = useState(null);
   const [channelDefaults, setChannelDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
   const [loadingChannelDefaults, setLoadingChannelDefaults] = useState(true);
   const [savingChannelDefaults, setSavingChannelDefaults] = useState(false);
@@ -899,6 +900,13 @@ function Accounts({ setPage, focusPlatform, user }) {
     } finally { setSavingChannelDefaults(false); }
   };
   const connectionMessages = {
+    channel_already_claimed: 'This channel is associated with another ApnaFlow account. Contact support if you need to transfer ownership.',
+    channel_has_pending_jobs: 'Wait for the active publishing jobs to finish before changing channels.',
+    channel_not_found: 'This channel is no longer connected.',
+    choice_expired: 'The channel selection expired. Connect the platform again.',
+    invalid_choice: 'Choose an account from the authorized channel list.',
+    access_rules_unavailable: 'Channel settings are temporarily unavailable. Please try again.',
+    subscription_required: 'An active ApnaFlow subscription is required.',
     instagram_connected: 'Your Instagram Professional account is connected.',
     instagram_denied: 'Instagram authorization was cancelled.',
     instagram_no_accounts: 'No Instagram account was assigned to this business login. Check that your Instagram account is added as a business asset and try again.',
@@ -931,7 +939,7 @@ function Accounts({ setPage, focusPlatform, user }) {
   useEffect(() => {
     const result = new URLSearchParams(window.location.search).get('connection');
     if (result) {
-      setMessage(connectionMessages[result] || 'The connection flow returned an unknown result.');
+      if (!result.startsWith('select_channel:')) setMessage(connectionMessages[result] || 'The connection flow returned an unknown result.');
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete('connection');
       cleanUrl.searchParams.delete('page');
@@ -950,7 +958,15 @@ function Accounts({ setPage, focusPlatform, user }) {
         const resultData = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error('Could not load connected channels. Check the API configuration and try again.');
         if (active) setAccounts(resultData.accounts || []);
-      } catch {
+        if (result?.startsWith('select_channel:')) {
+          const id = result.slice('select_channel:'.length);
+          const choiceResponse = await fetch(apiBase + '/api/channel-choices/' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token } });
+          const choice = await choiceResponse.json().catch(() => ({}));
+          if (!choiceResponse.ok) throw new Error(connectionMessages[choice.error] || 'Could not load authorized channels. Connect again.');
+          if (active) setChannelChoice({ ...choice, id });
+        }
+      } catch (error) {
+        if (active && result?.startsWith('select_channel:')) setMessage(error.message || 'Could not load channel choices.');
         // Preserve the more useful OAuth callback result when the account-list request also fails.
         if (active && !result) setMessage('Could not load connected channels. You can still try connecting YouTube.');
       } finally {
@@ -959,6 +975,36 @@ function Accounts({ setPage, focusPlatform, user }) {
     })();
     return () => { active = false; };
   }, []);
+
+
+  const changeChannel = async (account, providerId) => {
+    setMessage('');
+    setConnecting('changing');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Your session expired. Sign in again.');
+      const headers = { Authorization: 'Bearer ' + token };
+      if (account) {
+        const response = await fetch(apiBase + '/api/accounts/' + encodeURIComponent(account.id), { method: 'DELETE', headers });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(connectionMessages[result.error] || 'Could not disconnect this channel.');
+        setAccounts(current => current.filter(item => item.id !== account.id));
+        setMessage('Channel disconnected. You can connect a different channel without changing your ApnaFlow account or trial.');
+      } else if (channelChoice) {
+        const response = await fetch(apiBase + '/api/channel-choices/' + encodeURIComponent(channelChoice.id), { method:'POST', headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({provider_account_id:providerId}) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(connectionMessages[result.error] || 'Could not connect this channel.');
+        setChannelChoice(null);
+        const list = await fetch(apiBase + '/api/accounts', { headers });
+        if (!list.ok) throw new Error('Channel connected. Refresh this page to see it.');
+        const payload = await list.json();
+        setAccounts(payload.accounts || []);
+        setMessage('Your selected channel is connected.');
+      }
+    } catch (error) { setMessage(error.message); }
+    finally { setConnecting(''); }
+  };
 
   const connectInstagram = async () => {
     setMessage('');
@@ -1023,13 +1069,16 @@ function Accounts({ setPage, focusPlatform, user }) {
     }
   };
 
-  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="accent-dot">.</span></h1><p>Connect each platform with your own account. Nothing is shared between workspaces.</p></div></div>
+  return <div className="page-content"><div className="page-intro"><div><span className="eyebrow">CHANNEL CONNECTIONS</span><h1>Your channels<span className="accent-dot">.</span></h1><p>One Instagram account, one YouTube channel and one Facebook Page per ApnaFlow account. You can change them without restarting your trial.</p></div></div>
     {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
+    {channelChoice && <section className="panel account-card"><h3>Choose one {channelChoice.platform} channel</h3><p>Connecting this channel replaces the existing connection on that platform. Your publishing history will remain.</p>{(channelChoice.candidates || []).map(candidate => <button type="button" className="button button-outline full-button" key={candidate.id} onClick={() => changeChannel(null,candidate.id)} disabled={!!connecting}>{candidate.name || candidate.username || candidate.id}<ArrowRight size={14}/></button>)}<button className="button button-outline" onClick={() => setChannelChoice(null)} disabled={!!connecting}>Cancel</button></section>}
     <div className="account-grid">{platforms.filter(p => !focusPlatform || p.id === focusPlatform).map(p => {
-      const connected = accounts.find(account => account.platform === p.id && account.status === 'connected');
+      const linked = accounts.find(account => account.platform === p.id && account.status !== 'revoked');
+      const connected = linked?.status === 'connected' ? linked : null;
       return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Sign in with your personal Facebook account. Automatic publishing is available for Pages you manage; personal-profile publishing is not supported by Meta’s current API.'}</p>
         {connected ? <div className="account-requirement"><b>{connected.display_name || 'Connected channel'}</b>{connected.username ? <span> · {connected.username}</span> : null}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? 'Google account authorization' : 'Personal login allowed · Page required to publish'}</div>}
-        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : connected ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={connectInstagram} disabled={!!connecting}>{connecting === 'instagram' ? 'Opening Instagram…' : connected ? 'Reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" onClick={connectFacebook} disabled={!!connecting}>{connecting === "facebook" ? "Opening Facebook…" : connected ? "Reconnect Facebook" : "Connect Facebook"} <ArrowRight size={14}/></button>}
+        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : linked ? 'Change or reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={connectInstagram} disabled={!!connecting}>{connecting === 'instagram' ? 'Opening Instagram…' : linked ? 'Change or reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" onClick={connectFacebook} disabled={!!connecting}>{connecting === "facebook" ? "Opening Facebook…" : linked ? "Change or reconnect Facebook" : "Connect Facebook"} <ArrowRight size={14}/></button>}
+        {linked && <button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => {if (window.confirm('Disconnect this channel? Publishing history and trial history will be kept.')) changeChannel(linked);}}>Disconnect {p.name}</button>}
       </section>;
     })}</div>
     {loading && <div className="inline-notice wide-notice">Checking your connected channels…</div>}
@@ -1081,6 +1130,7 @@ function MediaLibrary({ setPage, focusedItem }) {
   const { apiBase, getHeaders } = useApiSession();
   const [media, setMedia] = useState([]);
   const [storage, setStorage] = useState(null);
+  const [retentionActive, setRetentionActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState('');
@@ -1093,6 +1143,7 @@ function MediaLibrary({ setPage, focusedItem }) {
       if (!response.ok) throw new Error(data.message || 'Could not load your media library.');
       setMedia(data.media || []);
       setStorage(data.storage || null);
+      setRetentionActive(data.retention_enabled === true);
     } catch (err) { setError(err.message || 'Could not load your media library.'); }
     finally { setLoading(false); }
   };
@@ -1122,14 +1173,14 @@ function MediaLibrary({ setPage, focusedItem }) {
   return <div className="page-content">
     <div className="page-intro"><div><span className="eyebrow">PRIVATE VIDEO STORAGE</span><h1>Media library<span className="accent-dot">.</span></h1><p>Your uploaded videos, stored in your private PostCircuit R2 bucket.</p></div><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload video</button></div>
     <section className="panel media-storage-panel">
-      <div className="media-storage-top"><div><span className="eyebrow">SHARED R2 STORAGE</span><h2>{hasStorage ? <>{formatBytes(used)} <small>of {formatBytes(limit)} used</small></> : loading ? 'Checking storage…' : 'Storage usage unavailable'}</h2><p>Storage is shared across PostCircuit workspaces. Deleting a video releases its space for future uploads.</p></div>{hasStorage && <div className="storage-usage-number">{percent.toFixed(1)}<small>% used</small></div>}</div>
+      <div className="media-storage-top"><div><span className="eyebrow">SHARED R2 STORAGE</span><h2>{hasStorage ? <>{formatBytes(used)} <small>of {formatBytes(limit)} used</small></> : loading ? 'Checking storage…' : 'Storage usage unavailable'}</h2><p>Storage is shared across ApnaFlow workspaces. Videos remain after publishing; delete them manually to free space. {retentionActive ? 'Cloud copies expire 30 days from upload.' : '30-day retention is not active yet.'}</p></div>{hasStorage && <div className="storage-usage-number">{percent.toFixed(1)}<small>% used</small></div>}</div>
       {hasStorage && <><div className="storage-meter-track" role="progressbar" aria-label="Shared storage used" aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: percent + '%' }}/></div>
       <div className="storage-meter-labels"><span>{typeof storage.object_count === 'number' ? storage.object_count + ' objects in bucket' : 'Shared bucket usage'}</span><b>{formatBytes(Math.max(0, limit - used))} available</b></div></>}
     </section>
     {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
     <div className="media-library-heading"><div><h2>Your videos</h2><p>{media.length} stored video{media.length === 1 ? '' : 's'} in your library</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
     {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading your R2 library…</h3><p>Checking your saved videos and bucket usage.</p></section> :
-      media.length ? <div className="media-library-grid">{media.map(item => <article className="panel media-library-item" id={'media-result-' + item.id} tabIndex={-1} key={item.id}><div className="media-file-icon"><FileVideo2 size={23}/></div><div className="media-file-info"><h3 title={item.filename}>{item.filename}</h3><p>{formatBytes(item.size_bytes)} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Upload date unavailable'}</p><span className="media-ready-label"><i/> Stored in R2</span></div><button className="icon-button media-delete" title="Remove from media library" aria-label={'Remove ' + item.filename + ' from media library'} onClick={() => remove(item)} disabled={deleting === item.id}>{deleting === item.id ? '…' : <X size={16}/>}</button></article>)}</div> :
+      media.length ? <div className="media-library-grid">{media.map(item => <article className="panel media-library-item" id={'media-result-' + item.id} tabIndex={-1} key={item.id}><div className="media-file-icon"><FileVideo2 size={23}/></div><div className="media-file-info"><h3 title={item.filename}>{item.filename}</h3><p>{formatBytes(item.size_bytes)} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Upload date unavailable'}</p><span className="media-ready-label"><i/> Stored in R2</span>{retentionActive && item.expires_at && <p>Expires {new Date(item.expires_at).toLocaleDateString()}</p>}</div><button className="icon-button media-delete" title="Remove from media library" aria-label={'Remove ' + item.filename + ' from media library'} onClick={() => remove(item)} disabled={deleting === item.id}>{deleting === item.id ? '…' : <X size={16}/>}</button></article>)}</div> :
       error ? <section className="panel library-empty"><div className="empty-graphic"><AlertCircle size={27}/></div><h3>Could not load your videos.</h3><p>Try refreshing the library.</p><button className="button button-outline" onClick={load}><RefreshCw size={15}/> Try again</button></section> :
       <section className="panel library-empty"><div className="empty-graphic"><Film size={27}/></div><h3>Your media library is empty.</h3><p>Upload a video from Create post. It will appear here once safely stored in R2.</p><button className="button button-primary" onClick={() => setPage('create')}><Plus size={15}/> Upload your first video</button></section>}
   </div>;
@@ -1179,8 +1230,8 @@ function TermsAndStorage() {
   return <div className="page-content">
     <div className="page-intro"><div><span className="eyebrow">WORKSPACE POLICY</span><h1>Terms & storage<span className="accent-dot">.</span></h1><p>How PostCircuit handles videos, shared storage and deletion requests.</p></div></div>
     <section className="panel storage-policy-hero">
-      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>10 GB application limit</h2><p>PostCircuit will enforce a shared 10 GB active-storage cap across all users, This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
-      <div className="storage-meter"><HardDrive size={24}/><div><b>10 GB max</b><p>Application limit · Live usage is available in Media library when reported by the backend.</p></div></div>
+      <div><span className="eyebrow">SHARED R2 STORAGE POOL</span><h2>100 GB application limit</h2><p>PostCircuit will enforce a shared 100 GB active-storage cap across all users, This is an application limit, not a guarantee about Cloudflare billing or plan allowances.</p></div>
+      <div className="storage-meter"><HardDrive size={24}/><div><b>100 GB max</b><p>Application limit · Live usage is available in Media library when reported by the backend.</p></div></div>
     </section>
     <div className="policy-grid">
       <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostCircuit users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>
@@ -1196,7 +1247,7 @@ function TermsAndStorage() {
   </div>;
 }
 
-function Settings({ user }) {
+function Settings({ user, entitlement }) {
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.user_name || (user?.email ? user.email.split('@')[0] : 'PostCircuit user');
   const avatarText = displayName.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
   return <div className="page-content settings-page">
@@ -1205,6 +1256,7 @@ function Settings({ user }) {
       <div className="profile-settings-head"><div className="profile-large-avatar">{avatarText || 'U'}</div><div><span className="eyebrow">WORKSPACE PROFILE</span><h2>{displayName}</h2><p>{user?.email || 'No email available'}</p></div><span className="connected-label"><i/> ACCOUNT ACTIVE</span></div>
       <div className="profile-detail-grid"><div><span>WORKSPACE</span><b>Personal workspace</b></div><div><span>ACCOUNT EMAIL</span><b>{user?.email || 'Not available'}</b></div><div><span>AUTHENTICATION</span><b>{user?.app_metadata?.provider === 'google' ? 'Google sign-in' : 'Secure sign-in active'}</b></div><div><span>PROFILE STATUS</span><b>{user?.id ? 'Connected' : 'Not available'}</b></div></div>
     </section>
+    <section className="panel profile-settings-card"><span className="eyebrow">APNAFLOW MEMBERSHIP</span><h2>{entitlement?.status === 'owner' ? 'Lifetime Premium' : entitlement?.status === 'paid' ? 'Premium' : entitlement?.status === 'trial' ? '7-day trial' : entitlement?.gate_enabled ? 'Subscription required' : 'Preview access'}</h2><p>{entitlement?.status === 'owner' ? 'Owner access · No expiration or payment required.' : entitlement?.status === 'trial' ? 'Trial ends ' + new Date(entitlement.trial_ends_at).toLocaleDateString() : entitlement?.gate_enabled ? 'Membership is managed by ApnaFlow.' : 'Subscription enforcement is not enabled yet.'}</p></section>
     <div className="settings-lower-grid">
       <section className="panel settings-info-card"><div className="settings-card-icon"><ShieldCheck size={18}/></div><h3>Security & privacy</h3><p>Your PostCircuit session is authenticated. Connected platform permissions are managed separately under Channels.</p><span className="connected-label"><i/> SESSION ACTIVE</span></section>
       <section className="panel settings-info-card"><div className="settings-card-icon"><SlidersHorizontal size={18}/></div><h3>Workspace preferences</h3><p>This is your personal workspace. More profile and notification preferences can be added here as those controls become available.</p><span className="settings-muted-label">PERSONAL WORKSPACE</span></section>
@@ -1257,7 +1309,7 @@ function LegalPage({ type }) {
         <h2>4. Publishing and platform rules</h2>
         <p>You are responsible for reviewing your video, caption, title, description, audience settings and other publishing details before publishing. You must follow the terms, community guidelines, API rules and applicable policies of YouTube, Instagram, Facebook and any other connected platform. A successful action in PostCircuit does not guarantee distribution, reach, recommendation or continued availability on a platform.</p>
         <h2>5. Shared media storage</h2>
-        <p>PostCircuit is designed around a shared application storage pool with a planned 10 GB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Deletion may be irreversible; do not rely on PostCircuit as your only backup.</p>
+        <p>PostCircuit is designed around a shared application storage pool with a planned 100 GB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Deletion may be irreversible; do not rely on PostCircuit as your only backup.</p>
         <h2>6. Acceptable use</h2>
         <p>You must not use PostCircuit to violate law or another person's rights, upload malware or unlawful content, attempt unauthorised access, interfere with the service, evade platform limits, or misuse third-party APIs. We may restrict access when reasonably necessary to protect users, the service or third parties.</p>
         <h2>7. Third-party services</h2>
@@ -1384,6 +1436,8 @@ export default function App() {
   const [showLandingReveal, setShowLandingReveal] = useState(shouldPlayApnaFlowReveal);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [entitlement, setEntitlement] = useState(null);
+  const [entitlementError, setEntitlementError] = useState('');
   const [signInLoading, setSignInLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth <= 780);
@@ -1395,6 +1449,24 @@ export default function App() {
   useEffect(() => {
     if (user) setShowLandingReveal(false);
   }, [user]);
+  useEffect(() => {
+    setEntitlement(null);
+    setEntitlementError('');
+    if (!user?.id) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const headers = await workspaceApi.getHeaders();
+        const response = await fetch(workspaceApi.apiBase + '/api/entitlement', { headers });
+        if (!response.ok) throw new Error('Could not verify your ApnaFlow access.');
+        const payload = await response.json();
+        if (active) { setEntitlement({...payload, userId:user.id}); setEntitlementError(''); }
+      } catch (error) { if (active) setEntitlementError(error.message); }
+    };
+    load();
+    const timer = window.setInterval(load, 60000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user?.id]);
 
   useEffect(() => {
     window.localStorage.setItem('postcircuit:theme', theme);
@@ -1524,5 +1596,6 @@ export default function App() {
     <ApnaFlowLanding onEnter={signIn} busy={signInLoading} configError={authError}/>
     {showLandingReveal && !user && <ApnaFlowExpansionReveal onDone={setShowLandingReveal}/>}
   </>;
-  return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => { if (window.innerWidth <= 780) setSidebarCollapsed(true); }}/><main className="main-area"><WorkspaceTopbar key={user.id + ':' + page} apiBase={workspaceApi.apiBase} getHeaders={workspaceApi.getHeaders} onNavigate={go} onSignOut={signOut} title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go} focusedItem={focusedItem}/> : page === 'history' ? <PublishingHistory setPage={go} focusedItem={focusedItem}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  if (!entitlement || entitlement.userId !== user.id || entitlementError || (entitlement.gate_enabled && !entitlement.has_access)) return <div className="app-shell" data-theme={theme}><main className="main-area"><section className="page-content"><div className="panel account-card"><span className="eyebrow">APNAFLOW ACCESS</span><h1>{entitlementError ? 'Access check unavailable' : !entitlement || entitlement.userId !== user.id ? 'Checking your access…' : 'Your subscription is not active.'}</h1><p>{entitlementError || (entitlement ? 'Your ApnaFlow trial or subscription has ended. A paid subscription is required to access the workspace. Checkout is not active yet.' : 'Verifying your account securely.')}</p><button className="button button-outline" onClick={signOut}>Sign out</button>{entitlementError && <button className="button button-outline" onClick={() => window.location.reload()}>Retry</button>}</div></section></main></div>;
+  return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => { if (window.innerWidth <= 780) setSidebarCollapsed(true); }}/><main className="main-area"><WorkspaceTopbar key={user.id + ':' + page} apiBase={workspaceApi.apiBase} getHeaders={workspaceApi.getHeaders} onNavigate={go} onSignOut={signOut} title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user} entitlement={entitlement}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go} focusedItem={focusedItem}/> : page === 'history' ? <PublishingHistory setPage={go} focusedItem={focusedItem}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
