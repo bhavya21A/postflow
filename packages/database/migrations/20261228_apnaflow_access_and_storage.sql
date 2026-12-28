@@ -1,7 +1,8 @@
 -- Staged migration: deploy with the new Worker, not the legacy OAuth writers.
 begin;
 
-create table private.apnaflow_entitlements (
+-- The entitlement foundation may already exist from the safe owner-grant rollout.
+create table if not exists private.apnaflow_entitlements (
   user_id uuid primary key references auth.users(id) on delete cascade,
   lifetime_owner boolean not null default false,
   trial_started_at timestamptz,
@@ -9,6 +10,8 @@ create table private.apnaflow_entitlements (
 );
 alter table private.apnaflow_entitlements enable row level security;
 revoke all on private.apnaflow_entitlements from public, anon, authenticated;
+grant usage on schema private to service_role;
+grant select, insert, update on private.apnaflow_entitlements to service_role;
 
 -- A claim is retained after disconnection (and even account deletion), to prevent
 -- reusing the same provider identity for a second trial. Only a verified,
@@ -33,8 +36,8 @@ on public.connected_accounts(user_id, platform) where status <> 'revoked';
 create unique index apnaflow_one_live_channel_owner
 on public.connected_accounts(platform, provider_account_id) where status <> 'revoked';
 
-create function public.apnaflow_entitlement(p_user_id uuid, p_start_trial boolean default false)
-returns jsonb language plpgsql security definer set search_path = '' as $$
+create or replace function public.apnaflow_entitlement(p_user_id uuid, p_start_trial boolean default false)
+returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare
   e private.apnaflow_entitlements%rowtype;
   result_status text;
