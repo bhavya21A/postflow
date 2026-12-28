@@ -17,6 +17,7 @@ function corsHeaders(origin, env) {
 }
 
 const YOUTUBE_SCOPES = [
+  'openid', 'profile', 'email',
   'https://www.googleapis.com/auth/youtube.upload',
   'https://www.googleapis.com/auth/youtube.readonly',
 ];
@@ -84,7 +85,7 @@ async function accessRpc(env, name, parameters) {
   });
   const value = await response.json().catch(() => null);
   if (!response.ok) {
-    const permitted = ['channel_already_claimed', 'channel_has_pending_jobs', 'channel_not_found', 'choice_expired', 'invalid_choice', 'storage_limit_reached', 'media_not_found', 'media_not_expired', 'media_not_ready', 'media_has_pending_jobs', 'invalid_media_size'];
+    const permitted = ['channel_already_claimed', 'channel_has_pending_jobs', 'channel_not_found', 'choice_expired', 'invalid_choice', 'storage_limit_reached', 'media_not_found', 'media_not_expired', 'media_not_ready', 'media_has_pending_jobs', 'invalid_media_size', 'identity_verification_required', 'meta_account_locked', 'meta_account_already_claimed', 'youtube_google_account_mismatch','youtube_refresh_required'];
     throw new Error(permitted.includes(value?.message) ? value.message : 'access_rules_unavailable');
   }
   return value;
@@ -124,12 +125,14 @@ async function apiDisconnectChannel(request, env, cors, accountId) {
   catch (error) { return json({ error: error.message }, error.message === 'access_rules_unavailable' ? 503 : error.message === 'channel_not_found' ? 404 : 409, cors); }
 }
 
-async function completeChannelAuthorization(env, userId, platform, candidates, redirect) {
+async function completeChannelAuthorization(env, userId, platform, candidates, redirect, identity) {
   if (env.SUBSCRIPTION_GATE_ENABLED === 'true' && !(await getEntitlement(env, userId)).has_access) return redirect('subscription_required');
   if (!candidates.length) return redirect(platform === 'facebook' ? 'facebook_no_publishable_pages' : platform + '_no_accounts');
   try {
-    if (candidates.length > 1) {
-      const choice = await accessRpc(env, 'apnaflow_stage_choices', { p_user_id: userId, p_platform: platform, p_candidates: candidates });
+    if (!identity?.loginId) return redirect('identity_verification_required');
+    const login = {p_login_id:identity.loginId,p_meta_app_id:identity.metaAppId || null,p_login_name:identity.loginName || null};
+    if (platform !== 'youtube' || candidates.length > 1) {
+      const choice = await accessRpc(env, 'apnaflow_stage_choices', { p_user_id: userId, p_platform: platform, p_candidates: candidates, ...login });
       return redirect('select_channel:' + choice.id);
     }
     const c = candidates[0];
@@ -137,7 +140,7 @@ async function completeChannelAuthorization(env, userId, platform, candidates, r
       p_user_id: userId, p_platform: platform, p_provider_account_id: c.provider_account_id,
       p_username: c.username, p_display_name: c.display_name, p_scopes: c.scopes,
       p_token_expires_at: c.token_expires_at, p_access_token_ciphertext: c.access_token_ciphertext,
-      p_refresh_token_ciphertext: c.refresh_token_ciphertext,
+      p_refresh_token_ciphertext: c.refresh_token_ciphertext, ...login,
     });
     return redirect(platform + '_connected');
   } catch (error) { return redirect(error.message); }
@@ -318,11 +321,15 @@ async function apiPublishingHistory(request, env, cors) {
 async function apiAccounts(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,username,display_name,status,scopes,token_expires_at,created_at&user_id=eq.' + encodeURIComponent(user.id) + '&status=neq.revoked&order=created_at.desc', {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,username,display_name,status,scopes,token_expires_at,created_at,identity_verified_at&user_id=eq.' + encodeURIComponent(user.id) + '&status=neq.revoked&order=created_at.desc', {
     headers: supabaseHeaders(env),
   });
   if (!response.ok) return json({ error: 'accounts_unavailable' }, 502, cors);
-  return json({ accounts: await response.json() }, 200, cors);
+  try {
+    const accounts=(await response.json()).map(account=>({...account,status:account.identity_verified_at?account.status:'expired'}));
+    const meta_binding=await accessRpc(env,'apnaflow_meta_binding_status',{p_user_id:user.id});
+    return json({accounts,meta_binding},200,cors);
+  } catch {return json({error:'accounts_unavailable'},503,cors);}
 }
 
 
@@ -709,13 +716,13 @@ async function getOwnedPublishInputs(request, env, input, platform) {
   if (!mediaId || !accountId) return { response: json({ error: 'invalid_publish_details' }, 400) };
   const [mediaResponse, accountResponse] = await Promise.all([
     fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,filename,mime_type,size_bytes,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) }),
-    fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,display_name,status,token_expires_at&id=eq.' + encodeURIComponent(accountId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&platform=eq.' + encodeURIComponent(platform), { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,display_name,status,token_expires_at,identity_verified_at&id=eq.' + encodeURIComponent(accountId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&platform=eq.' + encodeURIComponent(platform), { headers: supabaseHeaders(env) }),
   ]);
   if (!mediaResponse.ok || !accountResponse.ok) return { response: json({ error: 'publish_preflight_failed' }, 502) };
   const media = (await mediaResponse.json())[0];
   const account = (await accountResponse.json())[0];
   if (!media || media.status !== 'ready') return { response: json({ error: 'media_not_ready' }, 404) };
-  if (!account || account.status !== 'connected') return { response: json({ error: platform + '_account_not_connected' }, 404) };
+  if (!account || account.status !== 'connected' || !account.identity_verified_at) return { response: json({ error: platform + '_account_not_connected' }, 404) };
   if (!env.MEDIA_BUCKET) return { response: json({ error: 'storage_not_configured' }, 503) };
   return { user, media, account };
 }
@@ -887,61 +894,98 @@ async function apiPublishFacebookPageReel(request, env, cors) {
   }
 }
 
-async function startFacebookOAuth(request, env, cors) {
-  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.OAUTH_STATE_SECRET) return json({ error: 'facebook_oauth_not_configured' }, 503, cors);
-  const user = await getUser(request, env);
-  if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  const state = await signState({ userId: user.id, nonce: base64url(crypto.getRandomValues(new Uint8Array(24))), exp: Math.floor(Date.now() / 1000) + 600, provider: 'facebook' }, env.OAUTH_STATE_SECRET);
-  const redirectUri = new URL('/oauth/meta/callback', request.url).toString();
-  const login = new URL('https://www.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0') + '/dialog/oauth');
-  login.search = new URLSearchParams({
-    client_id: env.META_APP_ID,
-    redirect_uri: redirectUri,
-    response_type: 'code',
-    scope: 'pages_show_list,pages_read_engagement,pages_manage_posts',
-    state,
-  }).toString();
-  return json({ authorization_url: login.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_fb_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600' });
+function googleIdentity(user) {
+  const identities = (user?.identities || []).filter(i => i.provider === 'google');
+  if (identities.length !== 1) return null;
+  const i = identities[0];
+  const sub = i.provider_id || i.identity_data?.sub;
+  if (!sub || (i.identity_data?.sub && String(i.identity_data.sub) !== String(sub))) return null;
+  if (![true,'true'].includes(i.identity_data?.email_verified)) return null;
+  return String(sub);
 }
 
-async function facebookCallback(request, env) {
+async function startMetaOAuth(request, env, cors, platform) {
+  // Explicitly require a USER-token Facebook Login for Business configuration.
+  // The legacy Instagram system-user configuration cannot prove the parent login.
+  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.META_USER_LOGIN_CONFIG_ID || !env.OAUTH_STATE_SECRET || !env.TOKEN_ENCRYPTION_KEY)
+    return json({ error: 'meta_user_login_not_configured' }, 503, cors);
+  const user = await getUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401, cors);
+  if (!googleIdentity(user)) return json({ error:'identity_verification_required' },403,cors);
+  const state = await signState({ userId:user.id, nonce:base64url(crypto.getRandomValues(new Uint8Array(24))), exp:Math.floor(Date.now()/1000)+600, provider:'meta', platform },env.OAUTH_STATE_SECRET);
+  const login = new URL('https://www.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0') + '/dialog/oauth');
+  login.search = new URLSearchParams({
+    client_id:env.META_APP_ID, config_id:env.META_USER_LOGIN_CONFIG_ID,
+    redirect_uri:new URL('/oauth/meta/callback',request.url).toString(),
+    response_type:'code', override_default_response_type:'true', state,
+  }).toString();
+  return json({authorization_url:login.toString()},200,{...cors,'Set-Cookie':'pf_meta_state='+state+'; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600'});
+}
+async function startFacebookOAuth(request,env,cors) { return startMetaOAuth(request,env,cors,'facebook'); }
+async function startInstagramOAuth(request,env,cors) { return startMetaOAuth(request,env,cors,'instagram'); }
+
+async function metaCallback(request,env) {
   const url = new URL(request.url);
   const state = url.searchParams.get('state');
-  const cookie = request.headers.get('Cookie') || '';
-  const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_fb_state='))?.slice('pf_fb_state='.length);
-  const clearCookie = 'pf_fb_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/meta/callback; Max-Age=0';
-  const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
-  const redirect = result => new Response(null, { status: 302, headers: { Location: appUrl + '/?page=accounts&connection=' + encodeURIComponent(result), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' } });
+  const cookieState = (request.headers.get('Cookie') || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('pf_meta_state='))?.slice('pf_meta_state='.length);
+  const appUrl=env.APP_URL || 'https://postcircuit.creovis.co';
+  const redirect = result=>new Response(null,{status:302,headers:{Location:appUrl+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_meta_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=0','Cache-Control':'no-store'}});
   try {
-    if (!state || !cookieState || state !== cookieState) return redirect('facebook_state_error');
-    const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
-    if (!payload || payload.provider !== 'facebook') return redirect('facebook_state_error');
-    if (url.searchParams.get('error')) return redirect('facebook_denied');
-    const code = url.searchParams.get('code');
-    if (!code) return redirect('facebook_token_error');
-    const tokenUrl = new URL(metaGraphBase(env) + '/oauth/access_token');
-    tokenUrl.search = new URLSearchParams({ client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: new URL('/oauth/meta/callback', request.url).toString(), code }).toString();
-    const tokenData = await metaRequest(tokenUrl.toString());
-    let userToken = tokenData.access_token;
-    const longUrl = new URL(metaGraphBase(env) + '/oauth/access_token');
-    longUrl.search = new URLSearchParams({ grant_type: 'fb_exchange_token', client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, fb_exchange_token: userToken }).toString();
-    const longData = await metaRequest(longUrl.toString()).catch(() => null);
-    if (longData?.access_token) userToken = longData.access_token;
-    const pagesUrl = new URL(metaGraphBase(env) + '/me/accounts');
-    pagesUrl.search = new URLSearchParams({ fields: 'id,name,access_token,tasks', limit: '100', access_token: userToken }).toString();
-    const pagesData = await metaRequest(pagesUrl.toString());
-    const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
-    if (!pages.length) return redirect('facebook_no_pages');
-    const candidates = await Promise.all(pages.filter(page => page.id && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes('CREATE_CONTENT'))).map(async page => ({
-      provider_account_id: String(page.id), username: null, display_name: page.name || 'Facebook Page',
-      scopes: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'], token_expires_at: null,
-      access_token_ciphertext: await encryptToken(page.access_token, env.TOKEN_ENCRYPTION_KEY), refresh_token_ciphertext: null,
-    })));
-    return completeChannelAuthorization(env, payload.userId, 'facebook', candidates, redirect);
-  } catch (error) {
-    console.error('Facebook OAuth callback failed:', String(error?.message || error));
-    return redirect('facebook_error');
-  }
+    if(!state || state!==cookieState || url.pathname!=='/oauth/meta/callback') return redirect('meta_state_error');
+    const payload=await verifyState(state,env.OAUTH_STATE_SECRET);
+    if(!payload || payload.provider!=='meta' || !['instagram','facebook'].includes(payload.platform)) return redirect('meta_state_error');
+    const platform=payload.platform;
+    if(url.searchParams.has('error')) return redirect(platform+'_denied');
+    if(!env.META_USER_LOGIN_CONFIG_ID || !env.META_APP_ID || !env.META_APP_SECRET || !env.TOKEN_ENCRYPTION_KEY) return redirect('meta_user_login_not_configured');
+    const code=url.searchParams.get('code');
+    if(!code) return redirect('meta_state_error');
+    const tokenUrl=new URL(metaGraphBase(env)+'/oauth/access_token');
+    tokenUrl.search=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:new URL('/oauth/meta/callback',request.url).toString(),code}).toString();
+    const initial=await metaRequest(tokenUrl.toString());
+    if(!initial.access_token) return redirect('meta_identity_unverified');
+    const longUrl=new URL(metaGraphBase(env)+'/oauth/access_token');
+    longUrl.search=new URLSearchParams({grant_type:'fb_exchange_token',client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,fb_exchange_token:initial.access_token}).toString();
+    const long=await metaRequest(longUrl.toString()).catch(()=>null);
+    const token=long?.access_token || initial.access_token;
+    // Do not accept a Page or system-user token as proof of the human login.
+    const debugUrl=new URL(metaGraphBase(env)+'/debug_token');
+    debugUrl.search=new URLSearchParams({input_token:token,access_token:env.META_APP_ID+'|'+env.META_APP_SECRET}).toString();
+    const checked=(await metaRequest(debugUrl.toString())).data;
+    if(!checked?.is_valid || checked.type!=='USER' || String(checked.app_id)!==String(env.META_APP_ID) || !checked.user_id)
+      return redirect('meta_identity_unverified');
+    const meUrl=new URL(metaGraphBase(env)+'/me');
+    meUrl.searchParams.set('fields','id,name');
+    const me=await metaRequest(meUrl.toString(),{headers:{Authorization:'Bearer '+token}});
+    if(!me.id || String(me.id)!==String(checked.user_id)) return redirect('meta_identity_unverified');
+    const scopes=Array.isArray(checked.scopes) ? checked.scopes : [];
+    const required=platform==='instagram' ? ['pages_show_list','pages_read_engagement','instagram_basic','instagram_content_publish'] : ['pages_show_list','pages_read_engagement','pages_manage_posts'];
+    if(!required.every(scope=>scopes.includes(scope))) return redirect('meta_permissions_missing');
+    const pages=[];
+    let after;
+    // Only follow provider cursors against our fixed Meta endpoint.
+    do {
+      const pagesUrl=new URL(metaGraphBase(env)+'/me/accounts');
+      pagesUrl.search=new URLSearchParams({fields:'id,name,access_token,tasks'+(platform==='instagram'?',instagram_business_account{id,username,name}':''),limit:'100',...(after?{after}:{})}).toString();
+      const pageData=await metaRequest(pagesUrl.toString(),{headers:{Authorization:'Bearer '+token}});
+      pages.push(...(Array.isArray(pageData.data)?pageData.data:[]));
+      const next=pageData.paging?.next && pageData.paging?.cursors?.after;
+      if(!next || next===after) break;
+      after=next;
+      if(pages.length>1000) return redirect('meta_too_many_assets');
+    } while(after);
+    const byId=new Map();
+    for(const page of pages) {
+      if(!page.id || !Array.isArray(page.tasks) || !page.tasks.includes('CREATE_CONTENT')) continue;
+      if(platform==='facebook' && page.access_token) {
+        byId.set(String(page.id),{provider_account_id:String(page.id),username:null,display_name:page.name || 'Facebook Page',scopes:required,token_expires_at:null,access_token_ciphertext:await encryptToken(page.access_token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
+      } else if(platform==='instagram' && page.instagram_business_account?.id) {
+        const ig=page.instagram_business_account;
+        byId.set(String(ig.id),{provider_account_id:String(ig.id),username:ig.username || null,display_name:ig.name || ig.username || 'Instagram Professional account',scopes:required,token_expires_at:checked.expires_at>0?new Date(checked.expires_at*1000).toISOString():null,access_token_ciphertext:await encryptToken(token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
+      }
+    }
+    // Always show a selection/confirmation before locking the Meta identity.
+    return completeChannelAuthorization(env,payload.userId,platform,[...byId.values()],redirect,{loginId:String(me.id),metaAppId:String(env.META_APP_ID),loginName:me.name || null});
+  } catch (error) {console.error('Meta user connection failed:',error?.message === 'access_rules_unavailable'?'access rules unavailable':'provider request failed');return redirect('meta_connection_error');}
 }
 
 async function apiPublishYouTube(request, env, cors) {
@@ -979,13 +1023,13 @@ async function apiPublishYouTube(request, env, cors) {
 
   const [mediaResponse, accountResponse] = await Promise.all([
     fetch(env.SUPABASE_URL + '/rest/v1/media_files?select=id,object_key,filename,mime_type,size_bytes,status&id=eq.' + encodeURIComponent(mediaId) + '&user_id=eq.' + encodeURIComponent(user.id), { headers: supabaseHeaders(env) }),
-    fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,display_name,status,token_expires_at&id=eq.' + encodeURIComponent(accountId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&platform=eq.youtube', { headers: supabaseHeaders(env) }),
+    fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,display_name,status,token_expires_at,identity_verified_at&id=eq.' + encodeURIComponent(accountId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&platform=eq.youtube', { headers: supabaseHeaders(env) }),
   ]);
   if (!mediaResponse.ok || !accountResponse.ok) return json({ error: 'publish_preflight_failed' }, 502, cors);
   const media = (await mediaResponse.json())[0];
   const account = (await accountResponse.json())[0];
   if (!media || media.status !== 'ready') return json({ error: 'media_not_ready' }, 404, cors);
-  if (!account || account.status !== 'connected') return json({ error: 'youtube_account_not_connected' }, 404, cors);
+  if (!account || account.status !== 'connected' || !account.identity_verified_at) return json({ error: 'youtube_account_not_connected' }, 404, cors);
   const object = await env.MEDIA_BUCKET.get(media.object_key);
   if (!object) return json({ error: 'media_object_missing' }, 404, cors);
 
@@ -1108,7 +1152,9 @@ async function startYouTubeOAuth(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
   const nonce = base64url(crypto.getRandomValues(new Uint8Array(24)));
-  const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600, provider: 'instagram' }, env.OAUTH_STATE_SECRET);
+  const googleSub = googleIdentity(user);
+  if (!googleSub) return json({error:'identity_verification_required'},403,cors);
+  const state = await signState({ userId: user.id, googleSub, nonce, exp: Math.floor(Date.now() / 1000) + 600, provider: 'youtube' }, env.OAUTH_STATE_SECRET);
   const redirectUri = new URL('/oauth/google/callback', request.url).toString();
   const google = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   google.search = new URLSearchParams({
@@ -1118,117 +1164,13 @@ async function startYouTubeOAuth(request, env, cors) {
     scope: YOUTUBE_SCOPES.join(' '),
     access_type: 'offline',
     include_granted_scopes: 'true',
-    prompt: 'consent select_account',
+    prompt: 'consent',
+    login_hint: googleSub,
     state,
   }).toString();
   return json({ authorization_url: google.toString() }, 200, { ...cors, 'Set-Cookie': 'pf_yt_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/google/callback; Max-Age=600' });
 }
 
-
-async function metaCallback(request, env) {
-  const state = new URL(request.url).searchParams.get('state');
-  if (!state) return new Response('Invalid OAuth state', { status: 400 });
-  try {
-    const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
-    if (payload?.provider === 'instagram') return instagramCallback(request, env);
-    if (payload?.provider === 'facebook') return facebookCallback(request, env);
-  } catch (error) {
-    console.error('Meta OAuth state validation failed:', String(error?.message || error));
-  }
-  return new Response('Invalid OAuth state', { status: 400 });
-}
-
-async function startInstagramOAuth(request, env, cors) {
-  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.META_INSTAGRAM_CONFIG_ID || !env.OAUTH_STATE_SECRET) {
-    return json({ error: 'instagram_oauth_not_configured' }, 503, cors);
-  }
-  const user = await getUser(request, env);
-  if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  const nonce = base64url(crypto.getRandomValues(new Uint8Array(24)));
-  const state = await signState({ userId: user.id, nonce, exp: Math.floor(Date.now() / 1000) + 600 }, env.OAUTH_STATE_SECRET);
-  const redirectUri = new URL('/oauth/meta/callback', request.url).toString();
-  const login = new URL('https://www.facebook.com/dialog/oauth');
-  login.search = new URLSearchParams({
-    client_id: env.META_APP_ID,
-    config_id: env.META_INSTAGRAM_CONFIG_ID,
-    redirect_uri: redirectUri,
-    response_type: 'code',
-    override_default_response_type: 'true',
-    state,
-  }).toString();
-  return json({ authorization_url: login.toString() }, 200, {
-    ...cors,
-    'Set-Cookie': 'pf_ig_state=' + state + '; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600',
-  });
-}
-
-async function instagramCallback(request, env) {
-  const url = new URL(request.url);
-  const state = url.searchParams.get('state');
-  const cookie = request.headers.get('Cookie') || '';
-  const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_ig_state='))?.slice('pf_ig_state='.length);
-  const clearCookie = 'pf_ig_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/meta/callback; Max-Age=0';
-  const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
-  const redirect = (result) => new Response(null, {
-    status: 302,
-    headers: { Location: appUrl + '/?page=accounts&connection=' + encodeURIComponent(result), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' },
-  });
-  const graphVersion = env.META_GRAPH_API_VERSION || 'v27.0';
-
-  try {
-    if (!state || !cookieState || state !== cookieState) return redirect('instagram_state_error');
-    const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
-    if (!payload) return redirect('instagram_state_error');
-    if (url.searchParams.get('error')) return redirect('instagram_denied');
-    const code = url.searchParams.get('code');
-    if (!code || !env.META_APP_ID || !env.META_APP_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.TOKEN_ENCRYPTION_KEY) {
-      return redirect('instagram_setup_error');
-    }
-
-    const redirectUri = new URL('/oauth/meta/callback', request.url).toString();
-    const tokenUrl = new URL('https://graph.facebook.com/' + graphVersion + '/oauth/access_token');
-    tokenUrl.search = new URLSearchParams({
-      client_id: env.META_APP_ID,
-      client_secret: env.META_APP_SECRET,
-      redirect_uri: redirectUri,
-      code,
-    }).toString();
-    const tokenResponse = await fetch(tokenUrl.toString());
-    const tokens = await tokenResponse.json().catch(() => ({}));
-    if (!tokenResponse.ok || !tokens.access_token) {
-      console.error('Instagram OAuth token exchange failed:', tokenResponse.status, JSON.stringify(tokens.error || {}).slice(0, 500));
-      return redirect('instagram_token_error');
-    }
-
-    const graphGet = async (path) => {
-      const endpoint = new URL('https://graph.facebook.com/' + graphVersion + '/' + path);
-      endpoint.searchParams.set('access_token', tokens.access_token);
-      const response = await fetch(endpoint.toString());
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data.error) {
-        console.error('Instagram Graph request failed:', path, response.status, JSON.stringify(data.error || {}).slice(0, 500));
-        throw new Error('instagram_graph_error');
-      }
-      return data;
-    };
-
-    const systemUser = await graphGet('me?fields=id,name,client_business_id');
-    if (!systemUser.id) return redirect('instagram_account_lookup_error');
-    const assigned = await graphGet(encodeURIComponent(String(systemUser.id)) + '/assigned_instagram_accounts?fields=id,username');
-    const instagramAccounts = Array.isArray(assigned.data) ? assigned.data : [];
-    if (!instagramAccounts.length) return redirect('instagram_no_accounts');
-
-    const candidates = await Promise.all(instagramAccounts.filter(account => account.id).map(async account => ({
-      provider_account_id: String(account.id), username: account.username || null, display_name: account.name || account.username || 'Instagram account',
-      scopes: ['instagram_basic', 'instagram_content_publish'], token_expires_at: null,
-      access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY), refresh_token_ciphertext: null,
-    })));
-    return completeChannelAuthorization(env, payload.userId, 'instagram', candidates, redirect);
-  } catch (error) {
-    console.error('Instagram OAuth callback failed:', String(error?.message || error));
-    return redirect(error?.message === 'instagram_graph_error' ? 'instagram_account_lookup_error' : 'instagram_error');
-  }
-}
 
 async function googleCallback(request, env) {
   const url = new URL(request.url);
@@ -1242,7 +1184,7 @@ async function googleCallback(request, env) {
   try {
     if (!state || !cookieState || state !== cookieState) return redirect('youtube_state_error');
     const payload = await verifyState(state, env.OAUTH_STATE_SECRET);
-    if (!payload) return redirect('youtube_state_error');
+    if (!payload || payload.provider !== 'youtube' || !payload.googleSub) return redirect('youtube_state_error');
     if (url.searchParams.get('error')) return redirect('youtube_denied');
     const code = url.searchParams.get('code');
     if (!code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.TOKEN_ENCRYPTION_KEY) {
@@ -1262,7 +1204,12 @@ async function googleCallback(request, env) {
     });
     const tokens = await tokenResponse.json();
     if (!tokenResponse.ok || !tokens.access_token) return redirect('youtube_token_error');
+    if (!tokens.refresh_token) return redirect('youtube_refresh_required');
 
+    // The login hint improves UX; the trusted UserInfo response is the actual security check.
+    const infoResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});
+    const info=await infoResponse.json().catch(()=>null);
+    if(!infoResponse.ok || !info?.sub || String(info.sub)!==String(payload.googleSub) || info.email_verified!==true) return redirect('youtube_google_account_mismatch');
     const channelResponse = await fetch('https://youtube.googleapis.com/youtube/v3/channels?part=id,snippet&mine=true', {
       headers: { Authorization: 'Bearer ' + tokens.access_token },
     });
@@ -1275,7 +1222,7 @@ async function googleCallback(request, env) {
       access_token_ciphertext: await encryptToken(tokens.access_token, env.TOKEN_ENCRYPTION_KEY),
       refresh_token_ciphertext: tokens.refresh_token ? await encryptToken(tokens.refresh_token, env.TOKEN_ENCRYPTION_KEY) : null,
     })));
-    return completeChannelAuthorization(env, payload.userId, 'youtube', candidates, redirect);
+    return completeChannelAuthorization(env, payload.userId, 'youtube', candidates, redirect, {loginId:String(info.sub),metaAppId:null,loginName:null});
   } catch {
     return redirect('youtube_error');
   }
@@ -1311,8 +1258,8 @@ export default {
     if (channelRoute && request.method === 'DELETE') return apiDisconnectChannel(request, env, cors, channelRoute[1]);
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/meta/callback' && request.method === 'GET') return metaCallback(request, env);
-    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);
-    if (url.pathname === '/oauth/facebook/callback' && request.method === 'GET') return facebookCallback(request, env);
+    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return metaCallback(request, env);
+    if (url.pathname === '/oauth/facebook/callback' && request.method === 'GET') return metaCallback(request, env);
     if (url.pathname === '/oauth/facebook/start' && request.method === 'POST') return startFacebookOAuth(request, env, cors);
     if (url.pathname.startsWith('/media/public/') && (request.method === 'GET' || request.method === 'HEAD')) return publicMediaDelivery(request, env, url.pathname.split('/').pop());
     if (url.pathname === '/oauth/instagram/start' && request.method === 'POST') return startInstagramOAuth(request, env, cors);
