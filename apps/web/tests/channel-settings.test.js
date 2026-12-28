@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const css=read('channel-settings.css');
+const app=read('App.jsx');
+const global=read('styles.css');
+const luminance=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+test('channel settings are scoped to the three platform routes and loaded after legacy rules',()=>{
+  const scope='.app-shell:is([data-page="channel-instagram"],[data-page="channel-youtube"],[data-page="channel-facebook"])';
+  assert.ok(css.includes(scope+' .main-area'));
+  assert.match(css,/\.main-area\s*\{\s*background: var\(--pc-bg\)/);
+  assert.match(css,/\[data-theme="light"\]\s*\{\s*color-scheme: light/);
+  assert.match(app,/focusedChannel \? ' channel-settings-page' : ''/);
+  assert.match(read('main.jsx'),/import '\.\/sidebar-rail\.css';\s*import '\.\/channel-settings\.css';/);
+  assert.match(css,/background: var\(--pc-bg\) !important;[\s\S]*color: var\(--pc-text\) !important/);
+});
+test('channel colors use the existing dashboard palette with readable text contrast',()=>{
+  const dark=global.slice(global.indexOf('/* PostCircuit dashboard visual system'),global.indexOf('.app-shell, .app-shell *'));
+  const themeBlocks=dark.match(/\.app-shell(?:\[data-theme="light"\])?\s*\{[^}]+\}/g);
+  assert.equal(themeBlocks.length,2);
+  for(const block of themeBlocks){
+    const token=name=>block.match(new RegExp('--pc-'+name+': (#[a-fA-F0-9]{6})'))[1];
+    for(const fg of ['text','muted','subtle']) for(const bg of ['bg','surface','surface-soft']) assert.ok(contrast(token(fg),token(bg))>=4.5,fg+' on '+bg);
+    assert.ok(contrast(token('accent-ink'),token('accent'))>=4.5);
+    assert.ok(contrast(token('accent-ink'),token('accent-strong'))>=4.5);
+  }
+});
+test('all connection actions and publishing preferences remain present',()=>{
+  const accounts=app.slice(app.indexOf('function Accounts('),app.indexOf('function formatBytes'));
+  for(const platform of ['youtube','instagram','facebook']) assert.ok(accounts.includes('/oauth/'+platform+'/start'));
+  for(const key of ['youtube_visibility','youtube_made_for_kids','youtube_synthetic_media_mode','youtube_paid_promotion','instagram_share_to_feed']) assert.ok(accounts.includes("updateChannelDefault('"+key+"'"));
+  assert.match(accounts,/from\('publishing_preferences'\)\.upsert/);
+  assert.match(accounts,/focusPlatform !== 'facebook' && <div className="publishing-defaults-actions"/);
+});
