@@ -34,3 +34,13 @@ test('all connection actions and publishing preferences remain present',()=>{
   assert.match(accounts,/from\('publishing_preferences'\)\.upsert/);
   assert.match(accounts,/focusPlatform !== 'facebook' && <div className="publishing-defaults-actions"/);
 });
+
+test('Creator channel controls reconnect the reserved account rather than advertising a swap',()=>{
+ const accounts=app.slice(app.indexOf('function Accounts('),app.indexOf('function formatBytes'));
+ assert.doesNotMatch(accounts,/Change or reconnect|Connecting replaces the existing channel|select another authorized channel/);
+ for(const name of ['Instagram','YouTube','Facebook']) assert.ok(accounts.includes('Reconnect '+name));
+ assert.match(accounts,/account\.identity_verified_at/);
+ assert.match(accounts,/linked\.status !== 'revoked'/);
+ assert.match(accounts,/Use Facebook-linked Instagram/);
+ assert.match(accounts,/channel_slot_locked/);
+});

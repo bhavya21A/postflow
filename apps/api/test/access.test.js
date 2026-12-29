@@ -527,3 +527,16 @@ test('unified Instagram rejects absent assigned accounts',async t=>{
   assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_no_accounts');
   assert.equal(staged(),undefined);
 });
+
+test('a reserved channel cannot be replaced via the choice endpoint',async t=>{
+ stub(t,()=>new Response(JSON.stringify({message:'channel_slot_locked'}),{status:400}));
+ const result=await worker.fetch(new Request('https://worker.example.invalid/api/channel-choices/'+accountId,{method:'POST',headers:{Authorization:'Bearer fake-token','Content-Type':'application/json'},body:JSON.stringify({provider_account_id:'another-channel'})}),env);
+ assert.equal(result.status,409); assert.equal((await result.json()).error,'channel_slot_locked');
+});
+test('a disconnected verified channel is retained as a reserved slot, not connected',async t=>{
+ stub(t,url=>{
+  if(url.includes('connected_accounts?')) {assert.match(url,/identity_verified_at\.not\.is\.null/);assert.match(url,/user_id=eq\./);return response([{id:accountId,platform:'youtube',status:'revoked',identity_verified_at:'2026-12-29T00:00:00Z'}]);}
+  assert.match(url,/apnaflow_meta_binding_status$/);return response({bound:false});
+ });
+ const result=await worker.fetch(req('/api/accounts'),env);assert.equal(result.status,200);assert.equal((await result.json()).accounts[0].status,'revoked');
+});

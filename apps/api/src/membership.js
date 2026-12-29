@@ -87,7 +87,7 @@ async function accessRpc(env, name, parameters) {
   });
   const value = await response.json().catch(() => null);
   if (!response.ok) {
-    const permitted = ['channel_already_claimed', 'channel_has_pending_jobs', 'channel_not_found', 'choice_expired', 'invalid_choice', 'storage_limit_reached', 'media_not_found', 'media_not_expired', 'media_not_ready', 'media_has_pending_jobs', 'invalid_media_size', 'identity_verification_required', 'meta_account_locked', 'meta_account_already_claimed', 'youtube_google_account_mismatch','youtube_refresh_required'];
+    const permitted = ['channel_already_claimed', 'channel_slot_locked', 'channel_has_pending_jobs', 'channel_not_found', 'choice_expired', 'invalid_choice', 'storage_limit_reached', 'media_not_found', 'media_not_expired', 'media_not_ready', 'media_has_pending_jobs', 'invalid_media_size', 'identity_verification_required', 'meta_account_locked', 'meta_account_already_claimed', 'youtube_google_account_mismatch','youtube_refresh_required'];
     throw new Error(permitted.includes(value?.message) ? value.message : 'access_rules_unavailable');
   }
   return value;
@@ -323,12 +323,12 @@ async function apiPublishingHistory(request, env, cors) {
 async function apiAccounts(request, env, cors) {
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
-  const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,username,display_name,status,scopes,token_expires_at,created_at,identity_verified_at&user_id=eq.' + encodeURIComponent(user.id) + '&status=neq.revoked&order=created_at.desc', {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/connected_accounts?select=id,platform,provider_account_id,username,display_name,status,scopes,token_expires_at,created_at,identity_verified_at&user_id=eq.' + encodeURIComponent(user.id) + '&or=(status.neq.revoked,identity_verified_at.not.is.null)&order=created_at.desc', {
     headers: supabaseHeaders(env),
   });
   if (!response.ok) return json({ error: 'accounts_unavailable' }, 502, cors);
   try {
-    const accounts=(await response.json()).map(account=>({...account,status:account.identity_verified_at && !(account.platform==='instagram' && Array.isArray(account.scopes) && (account.scopes.includes('instagram_business_content_publish') || account.scopes.includes('apnaflow:instagram_unified')) && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now())?account.status:'expired'}));
+    const accounts=(await response.json()).map(account=>({...account,status:account.status==='revoked'?'revoked':account.identity_verified_at && !(account.platform==='instagram' && Array.isArray(account.scopes) && (account.scopes.includes('instagram_business_content_publish') || account.scopes.includes('apnaflow:instagram_unified')) && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now())?account.status:'expired'}));
     const meta_binding=await accessRpc(env,'apnaflow_meta_binding_status',{p_user_id:user.id});
     return json({accounts,meta_binding,...(unifiedInstagramEnabled(env)?{instagram_standalone_available:true}:{})},200,cors);
   } catch {return json({error:'accounts_unavailable'},503,cors);}
