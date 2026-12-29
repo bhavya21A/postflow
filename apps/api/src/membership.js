@@ -1,3 +1,5 @@
+import { createScheduler } from './scheduler.js';
+
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status,
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
@@ -708,8 +710,8 @@ async function failMetaPublish(context, platform, error) {
   await recordDraftPlatformResult(env, userId, draftId, platform, 'failed');
 }
 
-async function getOwnedPublishInputs(request, env, input, platform) {
-  const user = await getUser(request, env);
+async function getOwnedPublishInputs(request, env, input, platform, trustedUser = null) {
+  const user = trustedUser || await getUser(request, env);
   if (!user) return { response: json({ error: 'unauthorized' }, 401) };
   const mediaId = String(input?.media_id || '');
   const accountId = String(input?.connected_account_id || '');
@@ -722,7 +724,7 @@ async function getOwnedPublishInputs(request, env, input, platform) {
   const media = (await mediaResponse.json())[0];
   const account = (await accountResponse.json())[0];
   if (!media || media.status !== 'ready') return { response: json({ error: 'media_not_ready' }, 404) };
-  if (!account || account.status !== 'connected' || !account.identity_verified_at) return { response: json({ error: platform + '_account_not_connected' }, 404) };
+  if (!account || account.status !== 'connected' || !account.identity_verified_at || (trustedUser && account.provider_account_id !== trustedUser.scheduledProviderId)) return { response: json({ error: platform + '_account_not_connected' }, 404) };
   if (!env.MEDIA_BUCKET) return { response: json({ error: 'storage_not_configured' }, 503) };
   return { user, media, account };
 }
@@ -767,11 +769,11 @@ async function publicMediaDelivery(request, env, mediaId) {
   });
 }
 
-async function apiPublishInstagramReel(request, env, cors) {
+async function apiPublishInstagramReel(request, env, cors, trustedUser = null) {
   if (!env.TOKEN_ENCRYPTION_KEY || !env.OAUTH_STATE_SECRET || !env.META_APP_ID || !env.META_APP_SECRET) return json({ error: 'instagram_publishing_not_configured' }, 503, cors);
   let input;
   try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
-  const owned = await getOwnedPublishInputs(request, env, input, 'instagram');
+  const owned = await getOwnedPublishInputs(request, env, input, 'instagram', trustedUser);
   if (owned.response) return json(await owned.response.json(), owned.response.status, cors);
   const { user, media, account } = owned;
   if (Array.isArray(account.scopes) && (account.scopes.includes('instagram_business_content_publish') || account.scopes.includes('apnaflow:instagram_unified')) && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now()) return json({error:'instagram_reauthorization_required',message:'Reconnect your Instagram account and try again.'},401,cors);
@@ -830,11 +832,11 @@ async function apiPublishInstagramReel(request, env, cors) {
   }
 }
 
-async function apiPublishFacebookPageReel(request, env, cors) {
+async function apiPublishFacebookPageReel(request, env, cors, trustedUser = null) {
   if (!env.TOKEN_ENCRYPTION_KEY || !env.OAUTH_STATE_SECRET) return json({ error: 'facebook_publishing_not_configured' }, 503, cors);
   let input;
   try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, cors); }
-  const owned = await getOwnedPublishInputs(request, env, input, 'facebook');
+  const owned = await getOwnedPublishInputs(request, env, input, 'facebook', trustedUser);
   if (owned.response) return json(await owned.response.json(), owned.response.status, cors);
   const { user, media, account } = owned;
   const caption = String(input.caption || '').trim().slice(0, 5000);
@@ -1209,8 +1211,8 @@ async function metaCallback(request,env) {
   } catch (error) {console.error('Meta user connection failed:',error?.message === 'access_rules_unavailable'?'access rules unavailable':'provider request failed');return redirect('meta_connection_error');}
 }
 
-async function apiPublishYouTube(request, env, cors) {
-  const user = await getUser(request, env);
+async function apiPublishYouTube(request, env, cors, trustedUser = null) {
+  const user = trustedUser || await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
   if (!env.MEDIA_BUCKET || !env.TOKEN_ENCRYPTION_KEY || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
     return json({ error: 'youtube_publishing_not_configured' }, 503, cors);
@@ -1250,7 +1252,7 @@ async function apiPublishYouTube(request, env, cors) {
   const media = (await mediaResponse.json())[0];
   const account = (await accountResponse.json())[0];
   if (!media || media.status !== 'ready') return json({ error: 'media_not_ready' }, 404, cors);
-  if (!account || account.status !== 'connected' || !account.identity_verified_at) return json({ error: 'youtube_account_not_connected' }, 404, cors);
+  if (!account || account.status !== 'connected' || !account.identity_verified_at || (trustedUser && account.provider_account_id !== trustedUser.scheduledProviderId)) return json({ error: 'youtube_account_not_connected' }, 404, cors);
   const object = await env.MEDIA_BUCKET.get(media.object_key);
   if (!object) return json({ error: 'media_object_missing' }, 404, cors);
 
@@ -1449,8 +1451,12 @@ async function googleCallback(request, env) {
   }
 }
 
+const scheduler = createScheduler({getUser,headers:supabaseHeaders,getEntitlement,publish:{instagram:apiPublishInstagramReel,facebook:apiPublishFacebookPageReel,youtube:apiPublishYouTube}});
 export default {
-  async scheduled(controller, env, ctx) { ctx.waitUntil(cleanupExpiredMedia(env)); },
+  async scheduled(controller, env, ctx) {
+    if (controller.cron === '0 * * * *') return cleanupExpiredMedia(env);
+    if (controller.cron === '* * * * *' && env.SCHEDULING_ENABLED === 'true') return scheduler.run(env);
+  },
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
     const cors = corsHeaders(origin, env);
@@ -1472,6 +1478,10 @@ export default {
         const entitlement = await getEntitlement(env, user.id);
         if (!entitlement.has_access) return json({ error: 'subscription_required', message: 'Your ApnaFlow subscription is not active.' }, 402, cors);
       } catch { return json({ error: 'access_rules_unavailable' }, 503, cors); }
+    }
+    if (url.pathname === '/api/scheduled-posts' || url.pathname.startsWith('/api/scheduled-posts/')) {
+      if (env.SCHEDULING_ENABLED !== 'true') return json({error:'scheduling_unavailable'},503,cors);
+      return scheduler.route(request,env,cors);
     }
     const choiceRoute = url.pathname.match(/^\/api\/channel-choices\/([0-9a-f-]{36})$/i);
     if (choiceRoute && ['GET', 'POST'].includes(request.method)) return apiChannelOptions(request, env, cors, choiceRoute[1]);

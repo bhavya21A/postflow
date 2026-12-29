@@ -343,7 +343,7 @@ test('enabled retention selects 30-day-expired objects, deletes claimed media, a
     return response({});
   });
   const tasks=[];
-  await worker.scheduled({}, {...env,MEDIA_RETENTION_ENABLED:'true',MEDIA_BUCKET:{delete:async key=>deleted.push(key)}},{waitUntil:p=>tasks.push(p)});
+  await worker.scheduled({cron:'0 * * * *'}, {...env,MEDIA_RETENTION_ENABLED:'true',MEDIA_BUCKET:{delete:async key=>deleted.push(key)}},{waitUntil:p=>tasks.push(p)});
   await Promise.all(tasks);
   assert.deepEqual(claims,[old,busy]);
   assert.deepEqual(deleted,['old-test-object']);

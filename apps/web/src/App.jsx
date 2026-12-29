@@ -247,6 +247,8 @@ function readComposerDraft(key) {
       instagramShareToFeed: typeof value.instagramShareToFeed === 'boolean' ? value.instagramShareToFeed : true,
       instagramGraduationStrategy: value.instagramGraduationStrategy || 'manual',
       uploadedMediaId: value.uploadedMediaId || '',
+      scheduleTime: typeof value.scheduleTime === 'string' ? value.scheduleTime : '',
+      publishMode: value.publishMode === 'schedule' ? 'schedule' : 'now',
       publishResults: Array.isArray(value.publishResults) ? value.publishResults.filter(result => typeof result === 'string') : [],
       youtubeTags: Array.isArray(value.youtubeTags) ? value.youtubeTags : [],
     };
@@ -420,6 +422,8 @@ function CreatePost({ setPage, userId }) {
   const initialDraft = readComposerDraft(draftKey);
   const [step, setStep] = useState(initialDraft.publishResults?.length ? 3 : 0);
   const [completed, setCompleted] = useState(false);
+  const [publishMode, setPublishMode] = useState(initialDraft.publishMode || 'now');
+  const [scheduleTime, setScheduleTime] = useState(initialDraft.scheduleTime || '');
   const [draftReady, setDraftReady] = useState(false);
   const [file, setFile] = useState(null);
   const [publishing, setPublishing] = useState(false);
@@ -562,26 +566,31 @@ function CreatePost({ setPage, userId }) {
       localStorage.setItem(draftKey, JSON.stringify({
         title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId,
         fileName: file?.name || '', fileSize: file?.size || 0, fileType: file?.type || '',
-        publishResults: completed ? [] : publishResults, youtubeTags,
+        publishResults: completed ? [] : publishResults, youtubeTags, publishMode, scheduleTime,
       }));
     } catch (error) {
       console.error('Could not save the composer draft:', error);
     }
-  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file, completed, publishResults, youtubeTags]);
+  }, [draftReady, draftKey, title, caption, instagramCaption, facebookCaption, selected, privacyStatus, youtubeMadeForKids, youtubeSyntheticMedia, youtubePaidPromotion, instagramReelType, instagramShareToFeed, instagramGraduationStrategy, uploadedMediaId, file, completed, publishResults, youtubeTags, publishMode, scheduleTime]);
 
   const requestPublish = () => {
+    if (publishMode === 'schedule') {
+      const when = Date.parse(scheduleTime);
+      if (!Number.isFinite(when) || when < Date.now()+120000 || when > Date.now()+30*86400000) { setPublishMessage('Choose a time at least two minutes ahead and within 30 days.'); return; }
+      publishSelectedChannels('normal', new Date(when).toISOString()); return;
+    }
     if (selected.length === 1 && selected[0] === 'instagram') {
       setShowInstagramReelPrompt(true);
       return;
     }
     publishSelectedChannels('normal');
   };
-  const publishSelectedChannels = async (reelType = 'normal') => {
+  const publishSelectedChannels = async (reelType = 'normal', scheduledAt = null) => {
     if (!file) { setPublishMessage('Choose a video before publishing.'); return; }
     if (!selected.length) { setPublishMessage('Select at least one destination.'); return; }
     const publishFile = processedFile || file;
     setPublishing(true); setPublishResults([]); setPublishMessage('Preparing your video…'); setPublishedUrl('');
-    const outcomes = []; let firstUrl = ''; let attemptedDestination = false;
+    const outcomes = []; const destinations = []; let firstUrl = ''; let attemptedDestination = false;
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
@@ -601,9 +610,10 @@ function CreatePost({ setPage, userId }) {
       const cleanTitle = title.trim() || publishFile.name.split('.').slice(0, -1).join('.').slice(0, 100) || 'Video';
       for (const platform of selected) {
         const account = availableAccounts.find(item => item.platform === platform && item.status === 'connected');
-        if (!account) { outcomes.push(platform + ': skipped (connect an account first)'); continue; }
+        if (!account) { if (scheduledAt) throw new Error('Reconnect every selected channel before scheduling.'); outcomes.push(platform + ': skipped (connect an account first)'); continue; }
         const route = platform === 'youtube' ? '/api/youtube/publish' : platform === 'instagram' ? '/api/instagram/reels/publish' : '/api/facebook/page-reels/publish';
         const body = platform === 'youtube' ? { media_id: mediaId, connected_account_id: account.id, title: cleanTitle, description: caption, tags: youtubeTags, privacy_status: privacyStatus, selfDeclaredMadeForKids: youtubeMadeForKids, youtubeSyntheticMediaMode: youtubeSyntheticMedia, containsSyntheticMedia: youtubeSyntheticMedia === 'ask' ? null : youtubeSyntheticMedia === 'yes', paidProductPlacementDetails: { hasPaidProductPlacement: youtubePaidPromotion } } : platform === 'instagram' ? { media_id: mediaId, connected_account_id: account.id, caption: instagramCaption, share_to_feed: instagramShareToFeed, reel_type: reelType } : { media_id: mediaId, connected_account_id: account.id, title: cleanTitle, caption: facebookCaption };
+        if (scheduledAt) { destinations.push({platform,payload:body}); continue; }
         setPublishMessage('Publishing to ' + (platform === 'instagram' ? 'Instagram Reels' : platform === 'facebook' ? 'Facebook Page Reels' : 'YouTube') + '…');
         attemptedDestination = true;
         const response = await fetch(apiBase + route, { method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -611,14 +621,29 @@ function CreatePost({ setPage, userId }) {
         if (!response.ok) outcomes.push(platform + ': failed — ' + (result.message || result.error || 'publishing failed'));
         else { outcomes.push(platform + ': published'); if (result.url && !firstUrl) firstUrl = result.url; }
       }
+      if (scheduledAt) {
+        const payload = {media_id:mediaId,scheduled_at:scheduledAt,destinations};
+        const fingerprint = JSON.stringify(payload);
+        const key = draftKey + ':schedule-request';
+        let prior;
+        try { prior = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+        const requestId = prior?.fingerprint === fingerprint ? prior.id : crypto.randomUUID();
+        // Persist the request identity before submission so refresh/network retries cannot enqueue twice.
+        localStorage.setItem(key,JSON.stringify({fingerprint,id:requestId}));
+        setPublishMessage('Saving your scheduled posts…');
+        const response=await fetch(apiBase+'/api/scheduled-posts',{method:'POST',headers:{...authHeaders,'Content-Type':'application/json'},body:JSON.stringify({...payload,request_id:requestId})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok || result.scheduled?.length!==destinations.length) throw new Error(result.message||'Schedule not confirmed. Check publishing history before retrying.');
+        outcomes.push(...destinations.map(d=>d.platform+': scheduled'));
+      }
       setPublishedUrl(firstUrl);
       setPublishResults(outcomes);
-      setPublishMessage(outcomes.every(outcome => outcome.endsWith(': published')) ? 'Your post has been published.' : 'Review the individual destination results below.');
+      setPublishMessage(scheduledAt ? 'Saved for ' + new Date(scheduledAt).toLocaleString() : outcomes.every(outcome => outcome.endsWith(': published')) ? 'Your post has been published.' : 'Review the individual destination results below.');
 
       // Keep the draft available unless every selected destination confirms success.
       // A video upload alone is not a completed post.
       const allDestinationsPublished = outcomes.length === selected.length
-        && outcomes.every(outcome => outcome.endsWith(': published'));
+        && outcomes.every(outcome => outcome.endsWith(scheduledAt ? ': scheduled' : ': published'));
       if (allDestinationsPublished) {
         localStorage.removeItem(draftKey);
         try {
@@ -640,7 +665,7 @@ function CreatePost({ setPage, userId }) {
         setFacebookCaption('');
         setSelected(['instagram', 'youtube']);
         setDraftReady(true);
-        setCompleted(true);
+        setCompleted(scheduledAt ? 'scheduled' : true);
       }
     } catch (error) {
       setPublishMessage(error.message || 'Publishing failed. Please try again.');
@@ -760,13 +785,13 @@ function CreatePost({ setPage, userId }) {
   const failedPlatforms = publishResults.filter(result => !result.endsWith(': published') && !result.includes(': not confirmed')).map(result => result.split(':')[0]);
   const selectedSummary = selected.map(id => platforms.find(p => p.id === id)?.name).filter(Boolean).join(', ');
   return <div className="page-content create-page cp-page">
-    <header className="cp-header"><div><h1>Create post<span className="accent-dot">.</span></h1><p>Prepare one video for the channels you choose.</p></div><span className="cp-draft"><Check size={15}/>{completed ? 'Published' : !draftReady ? 'Restoring draft…' : 'Local draft'}</span></header>
+    <header className="cp-header"><div><h1>Create post<span className="accent-dot">.</span></h1><p>Prepare one video for the channels you choose.</p></div><span className="cp-draft"><Check size={15}/>{completed ? (completed === 'scheduled' ? 'Scheduled' : 'Published') : !draftReady ? 'Restoring draft…' : 'Local draft'}</span></header>
     <nav className="cp-steps" aria-label="Publishing steps">{steps.map((label, index) => <button key={label} type="button" className={index === step ? 'current' : index < step ? 'done' : ''} aria-current={index === step ? 'step' : undefined} disabled={busy || completed || publishResults.length > 0 || index > step} onClick={() => goToStep(index)}><span className="cp-step-number">{index < step ? <Check size={15}/> : index + 1}</span><span>{label}</span>{index < steps.length - 1 && <ChevronRight className="cp-step-arrow" size={16}/>}</button>)}</nav>
     <div className="cp-layout">
       <div className="cp-work">
-        {completed ? <section className="cp-section"><div className="cp-success"><Check size={28}/></div><h2 ref={stepHeading} tabIndex={-1}>You're published!</h2><p>Your selected destinations confirmed success. Your publishing history is preserved.</p>
-          <div className="cp-results">{publishResults.map(result => <div key={result}><Check size={17}/><span>{platforms.find(p => p.id === result.split(':')[0])?.name || result.split(':')[0]}</span><b>Published</b></div>)}</div>
-          <div className="cp-actions"><button className="button button-primary" onClick={() => { setCompleted(false); setPublishResults([]); setPublishMessage(''); setPublishedUrl(''); goToStep(0); }}>Create another post <Plus size={16}/></button><button className="button button-quiet" onClick={() => setPage('history')}>View history</button></div>
+        {completed ? <section className="cp-section"><div className="cp-success"><Check size={28}/></div><h2 ref={stepHeading} tabIndex={-1}>{completed === 'scheduled' ? 'Your post is scheduled!' : "You're published!"}</h2><p>{completed === 'scheduled' ? 'Your selected destinations have been queued. ApnaFlow will attempt to publish at the selected time, even when you are offline.' : 'Your selected destinations confirmed success. Your publishing history is preserved.'}</p>
+          <div className="cp-results">{publishResults.map(result => <div key={result}><Check size={17}/><span>{platforms.find(p => p.id === result.split(':')[0])?.name || result.split(':')[0]}</span><b>{completed === 'scheduled' ? 'Scheduled' : 'Published'}</b></div>)}</div>
+          <div className="cp-actions"><button className="button button-primary" onClick={() => { setCompleted(false); setPublishResults([]); setPublishMessage(''); setPublishedUrl(''); setPublishMode('now'); setScheduleTime(''); goToStep(0); }}>Create another post <Plus size={16}/></button><button className="button button-quiet" onClick={() => setPage('history')}>View history</button></div>
           {publishedUrl && <a className="cp-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}
         </section> : <>
         {step === 0 && <section className="cp-section">
@@ -828,14 +853,15 @@ function CreatePost({ setPage, userId }) {
           <h2 ref={stepHeading} tabIndex={-1}>Review & publish</h2><p>Check your video, destinations and publishing settings before posting.</p>
           <div className="cp-review-video"><FileVideo2 size={20}/><div><b>{(processedFile || file)?.name || 'No video selected'}</b><small>{processedFile ? 'Adapted copy' : 'Original video'} · {selectedSummary}</small></div><button className="cp-link" disabled={busy || publishResults.length > 0} onClick={() => goToStep(0)}>Edit video</button></div>
           <div className="cp-review-list">{availableTabs.map(p => <details className="cp-disclosure" key={p.id}><summary><p.icon size={20}/><span className="cp-review-name">{p.name}<small>{p.id === 'youtube' ? privacyStatus + (youtubeMadeForKids ? ' · Made for kids' : ' · Not made for kids') : p.id === 'instagram' ? 'Reel · ' + (instagramShareToFeed ? 'Share to feed' : 'Reels only') : 'Page Reel'}</small></span><span className="cp-review-edit">Settings</span><ChevronDown size={16}/></summary><div className="cp-disclosure-body">
-          {p.id === 'youtube' ? <><label className="field-label">Visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)} disabled={busy}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label><label className="cp-check"><input type="checkbox" checked={youtubeMadeForKids} onChange={e => setYoutubeMadeForKids(e.target.checked)} disabled={busy}/> Made for kids</label><label className="field-label">Realistic altered or synthetic content<select value={youtubeSyntheticMedia} onChange={e => setYoutubeSyntheticMedia(e.target.value)} disabled={busy}><option value="ask">Ask me when relevant</option><option value="yes">Yes</option><option value="no">No</option></select></label><label className="cp-check"><input type="checkbox" checked={youtubePaidPromotion} onChange={e => setYoutubePaidPromotion(e.target.checked)} disabled={busy}/> Includes paid promotion</label></> : p.id === 'instagram' ? <><label className="cp-check"><input type="checkbox" checked={instagramShareToFeed} onChange={e => setInstagramShareToFeed(e.target.checked)} disabled={busy}/> Also share to feed</label><p>{selected.length === 1 ? 'Choose Normal or Trial Reel when publishing.' : 'Normal Reel will be published.'}</p></> : <p>Publishes to your connected Facebook Page as a Reel.</p>}
+          {p.id === 'youtube' ? <><label className="field-label">Visibility<select value={privacyStatus} onChange={e => setPrivacyStatus(e.target.value)} disabled={busy}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label><label className="cp-check"><input type="checkbox" checked={youtubeMadeForKids} onChange={e => setYoutubeMadeForKids(e.target.checked)} disabled={busy}/> Made for kids</label><label className="field-label">Realistic altered or synthetic content<select value={youtubeSyntheticMedia} onChange={e => setYoutubeSyntheticMedia(e.target.value)} disabled={busy}><option value="ask">Ask me when relevant</option><option value="yes">Yes</option><option value="no">No</option></select></label><label className="cp-check"><input type="checkbox" checked={youtubePaidPromotion} onChange={e => setYoutubePaidPromotion(e.target.checked)} disabled={busy}/> Includes paid promotion</label></> : p.id === 'instagram' ? <><label className="cp-check"><input type="checkbox" checked={instagramShareToFeed} onChange={e => setInstagramShareToFeed(e.target.checked)} disabled={busy}/> Also share to feed</label><p>{selected.length === 1 && publishMode !== 'schedule' ? 'Choose Normal or Trial Reel when publishing.' : 'Normal Reel will be published.'}</p></> : <p>Publishes to your connected Facebook Page as a Reel.</p>}
           <div className="cp-review-caption"><b>{p.id === 'youtube' || p.id === 'facebook' ? title || 'Title from filename' : 'Caption'}</b><p>{(p.id === 'youtube' ? caption : p.id === 'instagram' ? instagramCaption : facebookCaption) || 'No caption added.'}</p><button type="button" className="cp-link" disabled={busy || publishResults.length > 0} onClick={() => { setActiveContentTab(p.id); goToStep(2); }}>Edit content <ArrowRight size={14}/></button></div></div></details>)}</div>
+          <section className="cp-schedule" aria-label="Publishing time"><h3>Publishing time</h3><div className="cp-schedule-options" role="group" aria-label="Choose publishing time"><button type="button" className="button button-outline" aria-pressed={publishMode==='now'} disabled={busy||publishResults.length>0} onClick={()=>setPublishMode('now')}>Publish now</button><button type="button" className="button button-outline" aria-pressed={publishMode==='schedule'} disabled={busy||publishResults.length>0} onClick={()=>setPublishMode('schedule')}><Clock3 size={16}/> Schedule</button></div>{publishMode==='schedule'&&<><label className="field-label">Date and time<input type="datetime-local" value={scheduleTime} onChange={e=>setScheduleTime(e.target.value)} disabled={busy||publishResults.length>0}/></label><p className="cp-note">Time zone: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Schedule up to 30 days ahead. Processing or platform delays may affect the exact time. Instagram scheduling uses a standard Reel.</p></>}</section>
           <p className="cp-note">Settings apply to this post only. Each destination reports its own result.</p>
           {publishResults.length > 0 && <div className="cp-results" role="status">{publishResults.map(result => { const [id, ...status] = result.split(':'); const success = result.endsWith(': published'); return <div key={id} className={success ? 'success' : 'warning'}>{success ? <Check size={17}/> : <AlertCircle size={17}/>}<span>{platforms.find(p => p.id === id)?.name || id}</span><b>{status.join(':').trim()}</b></div>; })}{failedPlatforms.length > 0 && !publishResults.some(result => result.includes(': not confirmed')) && <button type="button" className="cp-link" onClick={() => { setSelected(failedPlatforms); setPublishResults([]); setPublishMessage('Only unsuccessful destinations are selected for retry.'); goToStep(1); }}>Select unsuccessful destinations for retry <ArrowRight size={14}/></button>}{publishResults.some(result => result.includes(': not confirmed')) && <><button type="button" className="cp-link" onClick={() => setPage('history')}>Check publishing history <ArrowRight size={14}/></button><button type="button" className="cp-link" onClick={() => { setSelected(failedPlatforms); setPublishResults([]); setPublishMessage('Only select destinations you have confirmed need a retry.'); goToStep(1); }}>Choose destinations after checking history</button></>}</div>}
           {publishedUrl && <a className="cp-link" href={publishedUrl} target="_blank" rel="noreferrer">Open published video <ArrowRight size={14}/></a>}
         </section>}
         {publishMessage && <div className="cp-notice" role="status">{publishMessage}</div>}
-        <footer className="cp-footer"><button className="button button-quiet" type="button" onClick={() => goToStep(step - 1)} disabled={busy || step === 0 || publishResults.length > 0}>Back</button><span>Step {step + 1} of {steps.length}</span>{step < 3 ? <button className="button button-primary" type="button" disabled={!canAdvance} onClick={() => goToStep(step + 1)}>Continue <ArrowRight size={17}/></button> : <button className="button button-primary" type="button" onClick={requestPublish} disabled={busy || !file || !allConnected || accountsLoading || publishResults.length > 0}>{publishing ? 'Publishing…' : 'Publish to ' + selected.length + ' channel' + (selected.length === 1 ? '' : 's')} <ArrowRight size={17}/></button>}</footer>
+        <footer className="cp-footer"><button className="button button-quiet" type="button" onClick={() => goToStep(step - 1)} disabled={busy || step === 0 || publishResults.length > 0}>Back</button><span>Step {step + 1} of {steps.length}</span>{step < 3 ? <button className="button button-primary" type="button" disabled={!canAdvance} onClick={() => goToStep(step + 1)}>Continue <ArrowRight size={17}/></button> : <button className="button button-primary" type="button" onClick={requestPublish} disabled={busy || !file || !allConnected || accountsLoading || publishResults.length > 0}>{publishing ? (publishMode==='schedule'?'Scheduling…':'Publishing…') : (publishMode==='schedule'?'Schedule for ':'Publish to ') + selected.length + ' channel' + (selected.length === 1 ? '' : 's')} <ArrowRight size={17}/></button>}</footer>
         </>}
       </div>
       {!completed && <aside className="cp-preview" aria-label="Video and post preview"><div className="cp-preview-heading"><h3>{step === 0 ? 'Video preview' : 'Post preview'}</h3>{step > 0 && previewPlatform && <span><previewPlatform.icon size={15}/>{previewPlatform.name}</span>}</div>
@@ -1210,6 +1236,26 @@ function MediaLibrary({ setPage, focusedItem }) {
   </div>;
 }
 
+function ScheduledPosts() {
+  const {apiBase,getHeaders}=useApiSession();
+  const [rows,setRows]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  const [pending,setPending]=useState('');
+  const load=async()=>{
+    setLoading(true); setError('');
+    try { const res=await fetch(apiBase+'/api/scheduled-posts',{headers:await getHeaders()}); const data=await res.json(); if(!res.ok) throw Error(data.message||'Could not load scheduled posts.'); setRows(data.scheduled||[]); }
+    catch(e){setError(e.message);} finally{setLoading(false);}
+  };
+  useEffect(()=>{load();},[]);
+  const cancel=async id=>{
+    setPending(id); setError('');
+    try{const res=await fetch(apiBase+'/api/scheduled-posts/'+id,{method:'DELETE',headers:await getHeaders()});const data=await res.json();if(!res.ok)throw Error(data.message||'Could not cancel this post.');setRows(old=>old.map(row=>row.id===id?data.scheduled:row));}
+    catch(e){setError(e.message);}finally{setPending('');}
+  };
+  const labels={scheduled:'Scheduled',dispatching:'Publishing',published:'Published',failed:'Failed',attention:'Needs review',cancelled:'Cancelled'};
+  return <section className="panel history-post cp-scheduled-list"><div className="history-post-heading"><div><h3>Scheduled posts</h3><p>Upcoming posts and their individual outcomes.</p></div><button type="button" className="button button-outline" onClick={load} disabled={loading||!!pending}>Refresh</button></div>{error&&<p role="alert">{error}</p>}{loading?<p>Loading scheduled posts…</p>:rows.length===0?<p>No scheduled posts yet.</p>:<div className="history-platform-list">{rows.map(row=>{const Icon=platforms.find(p=>p.id===row.platform)?.icon||Clock3;return <div className="history-platform-row" key={row.id}><span className={'platform-icon '+row.platform}><Icon size={16}/></span><div className="history-platform-copy"><b>{row.label || 'Video post'}</b><span>{platforms.find(p=>p.id===row.platform)?.name||row.platform} · {new Date(row.scheduled_at).toLocaleString()}</span>{row.error_message&&<small>{row.error_message}</small>}</div><span className={'history-status status-'+row.status}>{labels[row.status]||row.status}</span>{row.status==='scheduled'&&<button className="text-button" type="button" disabled={!!pending} onClick={()=>cancel(row.id)}>Cancel</button>}{row.result_url&&<a className="text-button" href={row.result_url} target="_blank" rel="noreferrer">Open <ArrowRight size={13}/></a>}</div>;})}</div>}</section>;
+}
 function PublishingHistory({ setPage, focusedItem }) {
   const { apiBase, getHeaders } = useApiSession();
   const [history, setHistory] = useState([]);
@@ -1236,6 +1282,7 @@ function PublishingHistory({ setPage, focusedItem }) {
   const statusLabel = status => ({ published: 'Published', failed: 'Failed', uploading: 'Uploading', processing: 'Processing', publishing: 'Publishing', queued: 'Queued', pending: 'Pending', draft: 'Draft', partial: 'Partially published', partially_published: 'Partially published', partial_success: 'Partially published' }[status] || status || 'Unknown');
   return <div className="page-content">
     <div className="page-intro"><div><span className="eyebrow">PUBLISHING ACTIVITY</span><h1>Publishing history<span className="accent-dot">.</span></h1><p>Every saved post and its individual platform result.</p></div><button className="button button-outline" onClick={load} disabled={loading}><Activity size={14}/> Refresh</button></div>
+    <ScheduledPosts/>
     {error && <div className="inline-notice wide-notice" role="alert">{error}</div>}
     {loading ? <section className="panel library-empty"><div className="loading-orbit"/><h3>Loading publishing history…</h3><p>Collecting your publishing records.</p></section> :
       history.length ? <div className="publishing-history-list">{history.map(post => <article className="panel history-post" id={'post-result-' + post.id} tabIndex={-1} key={post.id}><div className="history-post-heading"><div><span className="eyebrow">POST · {post.id.slice(0, 8)}</span><h3>{post.media?.filename || 'Video post'}</h3><p>{post.published_at ? 'Published ' + new Date(post.published_at).toLocaleString() : 'Created ' + new Date(post.created_at).toLocaleString()}</p></div><span className={'history-status status-' + (post.status || 'unknown')}>{statusLabel(post.status)}</span></div><div className="history-platform-list">{post.platforms.map(platform => {const Icon = platforms.find(item => item.id === platform.platform)?.icon || Film;const job=platform.job || {};return <div className="history-platform-row" key={platform.id}><span className={'platform-icon ' + (platform.platform || '')}><Icon size={16}/></span><div className="history-platform-copy"><b>{platform.platform.charAt(0).toUpperCase()+platform.platform.slice(1)}</b><span>{platform.title || platform.caption || 'Platform post'}</span>{job.error_message && <small>{job.error_message}</small>}</div><span className={'history-status status-' + (job.status || post.status || 'unknown')}>{statusLabel(job.status || post.status)}</span>{job.provider_post_url && <a className="text-button" href={job.provider_post_url} target="_blank" rel="noreferrer">Open <ArrowRight size={13}/></a>}</div>;})}</div></article>)}</div> :
@@ -1260,7 +1307,7 @@ function TermsAndStorage() {
     <div className="policy-grid">
       <section className="panel policy-card"><h3>1. Shared storage</h3><p>All PostCircuit users share the same storage pool in the owner's private Cloudflare R2 bucket. The application will check available capacity before accepting an upload. Uploads may be paused when the shared limit is reached.</p></section>
       <section className="panel policy-card"><h3>2. Your files and ownership</h3><p>Each video is associated with the account that uploaded it. Other users and administrators must not access or remove another user's files without the required authorization.</p></section>
-      <section className="panel policy-card"><h3>3. Deleting videos</h3><p>You can request deletion of videos you own. An administrator may delete another user's video only after that user grants permission. A confirmed deletion removes the video object from R2 and marks the database record deleted. Publishing history may remain. Deletion is blocked while active publishing jobs depend on the video. Cloud copies are eligible for automatic deletion 30 days after upload; keep your own backup. Deleted files cannot be restored from ApnaFlow.</p></section>
+      <section className="panel policy-card"><h3>3. Deleting videos</h3><p>You can request deletion of videos you own. An administrator may delete another user's video only after that user grants permission. A confirmed deletion removes the video object from R2 and marks the database record deleted. Publishing history may remain. Deletion is blocked while active or scheduled publishing jobs depend on the video. Cancel scheduled jobs before removing their media. Cloud copies are eligible for automatic deletion 30 days after upload; keep your own backup. Deleted files cannot be restored from ApnaFlow.</p></section>
       <section className="panel policy-card"><h3>4. Storage is released after deletion</h3><p>Once deletion is confirmed in both storage and the database, the file's occupied space is returned to the shared pool. Failed or incomplete deletions must be flagged for retry rather than reported as complete.</p></section>
       <section className="panel policy-card"><h3>5. Service providers</h3><p>PostCircuit uses Supabase for authentication and database records, Cloudflare for application hosting and private video storage, Google/YouTube and Meta for authorized publishing. These providers process data under their own terms and privacy policies.</p></section>
       <section className="panel policy-card"><h3>6. Early-access service</h3><p>PostCircuit is currently an early-access tool for a small group. Uploading, deletion, account connections and publishing features may be introduced progressively. An on-screen preview is not confirmation that an external platform has published a post.</p></section>
@@ -1339,7 +1386,7 @@ function LegalPage({ type }) {
         <h2>4. Publishing and platform rules</h2>
         <p>You are responsible for reviewing your video, caption, title, description, audience settings and other publishing details before publishing. You must follow the terms, community guidelines, API rules and applicable policies of YouTube, Instagram, Facebook and any other connected platform. A successful action in ApnaFlow does not guarantee distribution, reach, recommendation or continued availability on a platform.</p>
         <h2>5. Shared media storage</h2>
-        <p>ApnaFlow is designed around a shared application storage pool with a 100 GiB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Cloud video copies are eligible for automatic deletion 30 days after upload, subject to active publishing jobs. Deletion may be irreversible; do not rely on ApnaFlow as your only backup.</p>
+        <p>ApnaFlow is designed around a shared application storage pool with a 100 GiB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Cloud video copies are eligible for automatic deletion 30 days after upload, subject to active or scheduled publishing jobs. By scheduling a post, you authorize ApnaFlow to attempt publishing to the selected accounts at the chosen time, even when you are offline. Platform processing may delay publication; cancel a scheduled destination before dispatch to prevent the attempt. Deletion may be irreversible; do not rely on ApnaFlow as your only backup.</p>
         <h2>6. Acceptable use</h2>
         <p>You must not use ApnaFlow to violate law or another person's rights, upload malware or unlawful content, attempt unauthorised access, interfere with the service, evade platform limits, or misuse third-party APIs. We may restrict access when reasonably necessary to protect users, the service or third parties.</p>
         <h2>7. Third-party services</h2>

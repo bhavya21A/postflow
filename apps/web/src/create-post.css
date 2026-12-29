@@ -148,3 +148,5 @@
   .cp-layout > .cp-notice {order:2}
   .cp-footer {order:3}
 }
+
+.app-shell .cp-schedule{border-top:1px solid var(--pc-line);padding-top:16px;margin-top:18px;display:grid;gap:12px}.app-shell .cp-schedule h3{margin:0;font-size:1rem}.app-shell .cp-schedule-options{display:flex;gap:8px;flex-wrap:wrap}.app-shell .cp-schedule-options [aria-pressed=true]{border-color:var(--pc-accent-strong);color:var(--pc-accent-strong)}.app-shell .cp-schedule input{color:var(--pc-text);background:var(--pc-surface-soft);border:1px solid var(--pc-line);padding:10px;border-radius:8px;width:100%}.app-shell .cp-scheduled-list{margin-bottom:18px}.app-shell .cp-scheduled-list .history-platform-row{flex-wrap:wrap}

@@ -11,6 +11,8 @@ APP_ENV = "production"
 APNAFLOW_ACCESS_RULES_ENABLED = "true"
 SUBSCRIPTION_GATE_ENABLED = "false"
 MEDIA_RETENTION_ENABLED = "true"
+SCHEDULING_ENABLED = "true"
+PUBLIC_API_URL = "https://postflow-api.bhavya-studio.workers.dev"
 # Standalone Instagram is staged until the separate Instagram app credentials and live identity checks are verified.
 INSTAGRAM_STANDALONE_ENABLED = "false"
 APP_URL = "https://apnaflow.creovis.co"
@@ -65,4 +67,4 @@ enabled = false
 
 # Hourly cleanup removes media older than 30 days, independently of subscriptions.
 [triggers]
-crons = ["0 * * * *"]
+crons = ["0 * * * *", "* * * * *"]

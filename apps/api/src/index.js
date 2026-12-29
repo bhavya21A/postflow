@@ -16,7 +16,7 @@ export default {
     return legacy.fetch(request, env);
   },
   async scheduled(controller, env, ctx) {
-    if (enabled(env) && env.MEDIA_RETENTION_ENABLED === 'true') {
+    if (enabled(env)) {
       return membership.scheduled(controller, env, ctx);
     }
   },
