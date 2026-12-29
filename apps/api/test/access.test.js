@@ -349,3 +349,100 @@ test('enabled retention selects 30-day-expired objects, deletes claimed media, a
   assert.deepEqual(deleted,['old-test-object']);
   assert.deepEqual(updated,[old]);
 });
+
+const standaloneEnv={...oauthEnv,INSTAGRAM_STANDALONE_ENABLED:'true',INSTAGRAM_APP_ID:'456',INSTAGRAM_APP_SECRET:'test-instagram-secret'};
+const directScopes=['instagram_business_basic','instagram_business_content_publish'];
+test('standalone Instagram is gated until credentials and explicit rollout exist',async()=>{
+  const result=await worker.fetch(req('/oauth/instagram-standalone/start','POST'),oauthEnv);
+  assert.equal(result.status,503);
+  assert.equal((await result.json()).error,'instagram_standalone_unavailable');
+});
+async function standaloneRoundTrip({wrongCookie=false}={}){
+  const start=await worker.fetch(req('/oauth/instagram-standalone/start','POST'),standaloneEnv);
+  assert.equal(start.status,200);
+  const login=new URL((await start.json()).authorization_url);
+  assert.equal(login.hostname,'www.instagram.com');
+  assert.equal(login.searchParams.get('enable_fb_login'),'false');
+  assert.equal(login.searchParams.get('scope'),directScopes.join(','));
+  const callback=new URL(login.searchParams.get('redirect_uri'));
+  callback.searchParams.set('state',login.searchParams.get('state'));
+  callback.searchParams.set('code','fake-code');
+  return worker.fetch(new Request(callback,{headers:{Cookie:wrongCookie?'wrong':start.headers.get('set-cookie').split(';')[0]}}),standaloneEnv);
+}
+function standaloneStub(t,{wrongIdentity=false,missingScope=false,rpcError=null}={}){
+  let staged;
+  oauthStub(t,(url,init)=>{
+    if(url.hostname==='api.instagram.com'){
+      assert.equal(init.method,'POST');
+      assert.equal(init.body.get('client_id'),'456');
+      assert.equal(init.body.get('code'),'fake-code');
+      return response({data:[{access_token:'short-token',user_id:'10001',permissions:missingScope?directScopes[0]:directScopes.join(',')}]});
+    }
+    if(url.hostname==='graph.instagram.com'&&url.pathname==='/access_token')return response({access_token:'long-token',expires_in:5184000});
+    if(url.hostname==='graph.instagram.com'&&url.pathname.endsWith('/me')){
+      assert.equal(init.headers.Authorization,'Bearer long-token');
+      return response({id:wrongIdentity?'10009':'10001',user_id:'17800000000000001',username:'test_ig',name:'Test',account_type:'MEDIA_CREATOR'});
+    }
+    if(url.pathname.endsWith('/rpc/apnaflow_stage_choices')){
+      staged=JSON.parse(init.body);
+      assert.equal(staged.p_login_id,'17800000000000001');
+      assert.equal(staged.p_meta_app_id,'instagram-login:456');
+      assert.equal(staged.p_platform,'instagram');
+      assert.equal(staged.p_candidates[0].provider_account_id,'17800000000000001');
+      assert.notEqual(staged.p_candidates[0].access_token_ciphertext,'long-token');
+      assert.deepEqual(staged.p_candidates[0].scopes,directScopes);
+      return rpcError?new Response(JSON.stringify({message:rpcError}),{status:400}):response({id:accountId});
+    }
+    assert.fail('Unexpected request '+url.pathname);
+  });
+  return ()=>staged;
+}
+test('standalone login stages verified professional asset using separate permanent identity namespace',async t=>{
+  const staged=standaloneStub(t);
+  assert.equal(redirectResult(await standaloneRoundTrip()),'select_channel:'+accountId);
+  assert.ok(staged());
+});
+test('standalone login cannot replace an existing Meta identity lock',async t=>{
+  standaloneStub(t,{rpcError:'meta_account_locked'});
+  assert.equal(redirectResult(await standaloneRoundTrip()),'meta_account_locked');
+});
+test('standalone login preserves database claim-conflict errors',async t=>{
+  standaloneStub(t,{rpcError:'channel_already_claimed'});
+  assert.equal(redirectResult(await standaloneRoundTrip()),'channel_already_claimed');
+});
+test('standalone login rejects mismatched app-scoped identity',async t=>{
+  const staged=standaloneStub(t,{wrongIdentity:true});
+  assert.equal(redirectResult(await standaloneRoundTrip()),'meta_identity_unverified');
+  assert.equal(staged(),undefined);
+});
+test('standalone login rejects missing publishing permission',async t=>{
+  const staged=standaloneStub(t,{missingScope:true});
+  assert.equal(redirectResult(await standaloneRoundTrip()),'meta_permissions_missing');
+  assert.equal(staged(),undefined);
+});
+test('standalone login rejects unrelated callback cookie before token exchange',async t=>{
+  oauthStub(t,()=>assert.fail('Invalid state must not contact provider'));
+  assert.equal(redirectResult(await standaloneRoundTrip({wrongCookie:true})),'instagram_state_error');
+});
+
+test('standalone publishing selects graph.instagram.com, never graph.facebook.com',async t=>{
+  const secret=standaloneEnv.TOKEN_ENCRYPTION_KEY;
+  const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)),'AES-GCM',false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode('long-token'));
+  const cipher='v1.'+Buffer.from(iv).toString('base64url')+'.'+Buffer.from(data).toString('base64url');
+  let graphCalled=false;
+  oauthStub(t,(url,init)=>{
+    if(url.pathname.endsWith('/media_files'))return response([{id:accountId,filename:'test.mp4',mime_type:'video/mp4',size_bytes:100,status:'ready'}]);
+    if(url.pathname.endsWith('/connected_accounts'))return response([{id:accountId,provider_account_id:'17800000000000001',platform:'instagram',status:'connected',identity_verified_at:new Date().toISOString(),scopes:directScopes}]);
+    if(url.pathname.endsWith('/rpc/postflow_get_provider_credentials'))return response([{access_token_ciphertext:cipher}]);
+    assert.equal(url.hostname,'graph.instagram.com');
+    assert.match(url.pathname,/17800000000000001\/media$/);
+    assert.equal(init.method,'POST');
+    graphCalled=true;
+    return new Response(JSON.stringify({error:{message:'test controlled failure'}}),{status:400});
+  });
+  const r=await worker.fetch(new Request('https://worker.example.invalid/api/instagram/reels/publish',{method:'POST',headers:{Authorization:'Bearer fake-token','Content-Type':'application/json'},body:JSON.stringify({media_id:accountId,connected_account_id:accountId,caption:'test'})}),{...standaloneEnv,MEDIA_BUCKET:{}});
+  assert.equal(r.status,502);
+  assert.ok(graphCalled);
+});
