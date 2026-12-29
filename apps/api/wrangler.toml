@@ -18,7 +18,7 @@ SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rIy3lFWldRweXCf_RgWcrA_9_jn2qpV"
 GOOGLE_CLIENT_ID = "1040755067721-nkttokjcpa6f2m53g2il9u1ocqt9pl2j.apps.googleusercontent.com"
 META_APP_ID = "1639633614150517"
 META_INSTAGRAM_CONFIG_ID = "1149156084573574"
-# Verified Meta Login for Business user-token configuration.
+# Preserved Meta Login for Business user-token configuration (not selected by scoped OAuth).
 META_USER_LOGIN_CONFIG_ID = "30341427768776962"
 # Never use the legacy system-user Instagram config as proof of a human identity.
 META_GRAPH_API_VERSION = "v27.0"

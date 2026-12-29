@@ -904,10 +904,14 @@ function googleIdentity(user) {
   return String(sub);
 }
 
+const metaScopes = platform => platform==='instagram'
+  ? ['pages_show_list','pages_read_engagement','instagram_basic','instagram_content_publish']
+  : ['pages_show_list','pages_read_engagement','pages_manage_posts'];
+
+// Separate consent prompts use the SAME Meta app and verified app-scoped
+// personal identity. Neither prompt uses a system-user configuration.
 async function startMetaOAuth(request, env, cors, platform) {
-  // Explicitly require a USER-token Facebook Login for Business configuration.
-  // The legacy Instagram system-user configuration cannot prove the parent login.
-  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.META_USER_LOGIN_CONFIG_ID || !env.OAUTH_STATE_SECRET || !env.TOKEN_ENCRYPTION_KEY)
+  if (!env.META_APP_ID || !env.META_APP_SECRET || !env.OAUTH_STATE_SECRET || !env.TOKEN_ENCRYPTION_KEY)
     return json({ error: 'meta_user_login_not_configured' }, 503, cors);
   const user = await getUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401, cors);
@@ -915,9 +919,8 @@ async function startMetaOAuth(request, env, cors, platform) {
   const state = await signState({ userId:user.id, nonce:base64url(crypto.getRandomValues(new Uint8Array(24))), exp:Math.floor(Date.now()/1000)+600, provider:'meta', platform },env.OAUTH_STATE_SECRET);
   const login = new URL('https://www.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0') + '/dialog/oauth');
   login.search = new URLSearchParams({
-    client_id:env.META_APP_ID, config_id:env.META_USER_LOGIN_CONFIG_ID,
-    redirect_uri:new URL('/oauth/meta/callback',request.url).toString(),
-    response_type:'code', override_default_response_type:'true', state,
+    client_id:env.META_APP_ID, redirect_uri:new URL('/oauth/meta/callback',request.url).toString(),
+    response_type:'code', scope:metaScopes(platform).join(','), auth_type:'rerequest', state,
   }).toString();
   return json({authorization_url:login.toString()},200,{...cors,'Set-Cookie':'pf_meta_state='+state+'; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600'});
 }
@@ -936,7 +939,7 @@ async function metaCallback(request,env) {
     if(!payload || payload.provider!=='meta' || !['instagram','facebook'].includes(payload.platform)) return redirect('meta_state_error');
     const platform=payload.platform;
     if(url.searchParams.has('error')) return redirect(platform+'_denied');
-    if(!env.META_USER_LOGIN_CONFIG_ID || !env.META_APP_ID || !env.META_APP_SECRET || !env.TOKEN_ENCRYPTION_KEY) return redirect('meta_user_login_not_configured');
+    if(!env.META_APP_ID || !env.META_APP_SECRET || !env.TOKEN_ENCRYPTION_KEY) return redirect('meta_user_login_not_configured');
     const code=url.searchParams.get('code');
     if(!code) return redirect('meta_state_error');
     const tokenUrl=new URL(metaGraphBase(env)+'/oauth/access_token');
@@ -958,7 +961,7 @@ async function metaCallback(request,env) {
     const me=await metaRequest(meUrl.toString(),{headers:{Authorization:'Bearer '+token}});
     if(!me.id || String(me.id)!==String(checked.user_id)) return redirect('meta_identity_unverified');
     const scopes=Array.isArray(checked.scopes) ? checked.scopes : [];
-    const required=platform==='instagram' ? ['pages_show_list','pages_read_engagement','instagram_basic','instagram_content_publish'] : ['pages_show_list','pages_read_engagement','pages_manage_posts'];
+    const required=metaScopes(platform);
     if(!required.every(scope=>scopes.includes(scope))) return redirect('meta_permissions_missing');
     const pages=[];
     let after;
@@ -973,27 +976,93 @@ async function metaCallback(request,env) {
       after=next;
       if(pages.length>1000) return redirect('meta_too_many_assets');
     } while(after);
-    const byId=new Map();
-    // New Pages Experience uses PROFILE_PLUS_* task names. Accept only
-    // explicit content-creation or full-control tasks, not read/ads access.
+    // Only provider-supplied explicitly granted asset IDs can be looked up
+    // directly. Never use a public Page search, client-provided ID, or an
+    // account owned by a different Meta login.
+    const validId=value=>(typeof value==='string' || Number.isSafeInteger(value)) && /^\d+$/.test(String(value));
+    const granular=Array.isArray(checked.granular_scopes)?checked.granular_scopes:[];
+    const targets=scope=>new Set(granular.filter(grant=>grant.scope===scope && Array.isArray(grant.target_ids)).flatMap(grant=>grant.target_ids.filter(validId).map(String)));
+    const explicitlyRestricted=scope=>granular.some(grant=>grant.scope===scope && Array.isArray(grant.target_ids));
+    const permits=(scope,...ids)=>!explicitlyRestricted(scope) || ids.some(id=>targets(scope).has(String(id)));
     const contentTasks=new Set(['CREATE_CONTENT','PROFILE_PLUS_CREATE_CONTENT','PROFILE_PLUS_FULL_CONTROL']);
     const canCreateContent=page=>Array.isArray(page.tasks) && page.tasks.some(task=>contentTasks.has(task));
+    const byId=new Map();
+    const addInstagram=async ig=>{
+      byId.set(String(ig.id),{provider_account_id:String(ig.id),username:ig.username || null,display_name:ig.name || ig.username || 'Instagram Professional account',scopes:required,token_expires_at:checked.expires_at>0?new Date(checked.expires_at*1000).toISOString():null,access_token_ciphertext:await encryptToken(token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
+    };
+    const addFacebook=async page=>{
+      byId.set(String(page.id),{provider_account_id:String(page.id),username:null,display_name:page.name || 'Facebook Page',scopes:required,token_expires_at:null,access_token_ciphertext:await encryptToken(page.access_token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
+    };
+    const graphGet=async (path,fields,bearer=token)=>{
+      const endpoint=new URL(metaGraphBase(env)+'/'+path);
+      endpoint.searchParams.set('fields',fields);
+      return metaRequest(endpoint.toString(),{headers:{Authorization:'Bearer '+bearer}});
+    };
+    const quotaVerified=async id=>{
+      try {
+        const result=await graphGet(encodeURIComponent(id)+'/content_publishing_limit','quota_usage,config');
+        return Array.isArray(result.data) && result.data.length>0 && result.data.some(row=>Number.isFinite(row.quota_usage));
+      } catch {return false;}
+    };
+    const instagramAllowed=(ig,pageId)=>ig?.id && permits('instagram_basic',ig.id,pageId) && permits('instagram_content_publish',ig.id,pageId);
     for(const page of pages) {
-      if(!page.id || !canCreateContent(page)) continue;
-      if(platform==='facebook' && page.access_token) {
-        byId.set(String(page.id),{provider_account_id:String(page.id),username:null,display_name:page.name || 'Facebook Page',scopes:required,token_expires_at:null,access_token_ciphertext:await encryptToken(page.access_token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
-      } else if(platform==='instagram' && page.instagram_business_account?.id) {
+      if(!page.id || !permits('pages_show_list',page.id) || !permits('pages_read_engagement',page.id)) continue;
+      if(platform==='facebook' && canCreateContent(page) && page.access_token && permits('pages_manage_posts',page.id)) await addFacebook(page);
+      else if(platform==='instagram' && instagramAllowed(page.instagram_business_account,page.id)) {
         const ig=page.instagram_business_account;
-        byId.set(String(ig.id),{provider_account_id:String(ig.id),username:ig.username || null,display_name:ig.name || ig.username || 'Instagram Professional account',scopes:required,token_expires_at:checked.expires_at>0?new Date(checked.expires_at*1000).toISOString():null,access_token_ciphertext:await encryptToken(token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
+        // A Facebook Page task must not be the sole gate for Instagram.
+        // If the user lacks a Facebook publishing task, verify the actual
+        // Instagram target grant and its read-only publishing-limit endpoint.
+        if(canCreateContent(page) || (targets('instagram_content_publish').has(String(ig.id)) && await quotaVerified(String(ig.id)))) await addInstagram(ig);
+      }
+    }
+    let directPages=0, directInstagram=0;
+    if(!byId.size) {
+      const pageIds=[...targets('pages_show_list')].filter(id=>permits('pages_read_engagement',id));
+      const igIds=platform==='instagram'?[...targets('instagram_content_publish')].filter(id=>permits('instagram_basic',id)):[];
+      // Keep the maximum number of extra Graph calls bounded on Workers Free.
+      if(pageIds.length+igIds.length>10) return redirect('meta_too_many_assets');
+      for(const id of pageIds) {
+        if(platform==='facebook' && !targets('pages_manage_posts').has(id)) continue;
+        let page;
+        try {page=await graphGet(encodeURIComponent(id),'id,name,access_token'+(platform==='instagram'?',instagram_business_account{id,username,name}':''));}
+        catch {continue;}
+        if(String(page.id)!==id || !page.access_token) continue;
+        directPages++;
+        if(platform==='facebook') {
+          // Direct Page nodes need not return tasks. Require an explicit
+          // publishing grant and a valid Page token for this exact Page.
+          const pageDebugUrl=new URL(metaGraphBase(env)+'/debug_token');
+          pageDebugUrl.search=new URLSearchParams({input_token:page.access_token,access_token:env.META_APP_ID+'|'+env.META_APP_SECRET}).toString();
+          const pageCheck=await metaRequest(pageDebugUrl.toString()).then(result=>result.data).catch(()=>null);
+          if(!pageCheck?.is_valid || pageCheck.type!=='PAGE' || String(pageCheck.app_id)!==String(env.META_APP_ID) || (pageCheck.user_id && String(pageCheck.user_id)!==String(me.id)) || !Array.isArray(pageCheck.scopes) || !pageCheck.scopes.includes('pages_manage_posts')) continue;
+          const pageMe=await graphGet('me','id',page.access_token).catch(()=>null);
+          if(String(pageMe?.id)!==id || (pageCheck.profile_id && String(pageCheck.profile_id)!==id)) continue;
+          await addFacebook(page);
+        } else if(instagramAllowed(page.instagram_business_account,id) && await quotaVerified(String(page.instagram_business_account.id))) {
+          await addInstagram(page.instagram_business_account);
+        }
+      }
+      // Some Meta grants target the professional Instagram asset itself.
+      // Check only explicit publishing targets, never arbitrary profile IDs.
+      if(platform==='instagram' && !byId.size) {
+        for(const id of igIds) {
+          const ig=await graphGet(encodeURIComponent(id),'id,username,name').catch(()=>null);
+          if(!ig?.username || String(ig.id)!==id || !await quotaVerified(id)) continue;
+          directInstagram++;
+          await addInstagram(ig);
+        }
       }
     }
     if(!byId.size) {
-      // Log only aggregate eligibility counts: no tokens, IDs, names or user data.
       console.warn('Meta asset discovery found no eligible channels', {
         platform, pages:pages.length, contentCapable:pages.filter(canCreateContent).length,
         withPageToken:pages.filter(page=>Boolean(page.access_token)).length,
         withLinkedInstagram:pages.filter(page=>Boolean(page.instagram_business_account?.id)).length,
         taskMetadataMissing:pages.filter(page=>!Array.isArray(page.tasks)).length,
+        grantedPageTargets:targets('pages_show_list').size,
+        grantedInstagramTargets:targets('instagram_content_publish').size,
+        directPages,directInstagram,
       });
     }
     // Always show a selection/confirmation before locking the Meta identity.

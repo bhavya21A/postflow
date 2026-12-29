@@ -124,11 +124,17 @@ test('verified same-Google YouTube channel passes identity into the database RPC
   const {result}=await oauthRoundTrip('youtube');
   assert.equal(redirectResult(result),'youtube_connected');assert.ok(saved);
 });
-test('Meta refuses to connect using the legacy system-user configuration',async t=>{
+test('Meta starts separate least-privilege consent without using a system-user or combined config',async t=>{
   oauthStub(t,()=>assert.fail('Unexpected request'));
-  const result=await worker.fetch(req('/oauth/instagram/start','POST'),{...oauthEnv,META_USER_LOGIN_CONFIG_ID:''});
-  assert.equal(result.status,503);
-  assert.equal((await result.json()).error,'meta_user_login_not_configured');
+  for(const [platform,scopes] of [['facebook','pages_show_list,pages_read_engagement,pages_manage_posts'],['instagram','pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish']]) {
+    const result=await worker.fetch(req('/oauth/'+platform+'/start','POST'),{...oauthEnv,META_USER_LOGIN_CONFIG_ID:'',META_INSTAGRAM_CONFIG_ID:'legacy'});
+    assert.equal(result.status,200);
+    const url=new URL((await result.json()).authorization_url);
+    assert.equal(url.searchParams.get('config_id'),null);
+    assert.equal(url.searchParams.get('scope'),scopes);
+    assert.equal(url.searchParams.get('client_id'),'123');
+    assert.equal(url.searchParams.get('auth_type'),'rerequest');
+  }
 });
 test('Meta system-user token cannot prove the personal Meta login',async t=>{
   oauthStub(t,(url)=>{
@@ -162,7 +168,8 @@ function metaProviderStub(t,{rpcError=null,platform='instagram',contentTask='CRE
 test('Instagram requires explicit confirmation even with only one authorized asset',async t=>{
   const staged=metaProviderStub(t);
   const {oauthUrl,result}=await oauthRoundTrip('instagram');
-  assert.equal(oauthUrl.searchParams.get('config_id'),'user-token-config');
+  assert.equal(oauthUrl.searchParams.get('config_id'),null);
+  assert.match(oauthUrl.searchParams.get('scope'),/instagram_content_publish/);
   assert.equal(redirectResult(result),'select_channel:'+accountId);
   assert.ok(staged());
 });
@@ -213,4 +220,80 @@ test('Meta rejects missing tasks and read-only New Pages Experience tasks',async
   });
   const {result}=await oauthRoundTrip('facebook');
   assert.equal(redirectResult(result),'facebook_no_publishable_pages');
+});
+
+function directGrantStub(t,{platform='instagram',directIg=false,denyQuota=false,wrongPage=false,wrongApp=false,wrongUser=false,missingGrant=false,wrongMeta=false}={}) {
+  const pageId='123456789012345',igId='178901234567890';
+  let staged,queried=[];
+  const granted=[
+    {scope:'pages_show_list',target_ids:directIg?[]:[pageId]},
+    {scope:'pages_read_engagement',target_ids:directIg?[]:[pageId]},
+    {scope:'pages_manage_posts',target_ids:missingGrant?[]:[pageId]},
+    {scope:'instagram_basic',target_ids:[directIg?igId:pageId]},
+    {scope:'instagram_content_publish',target_ids:missingGrant?[]:[directIg?igId:pageId]}
+  ];
+  oauthStub(t,(url,init)=>{
+    if(url.pathname.endsWith('/oauth/access_token'))return response({access_token:'meta-token'});
+    if(url.pathname.endsWith('/debug_token')) {
+      if(url.searchParams.get('input_token')==='page-token')return response({data:{is_valid:true,type:'PAGE',app_id:wrongApp?'999':'123',user_id:wrongUser?'meta-B':'meta-A',profile_id:wrongPage?'999':pageId,scopes:['pages_manage_posts']}});
+      return response({data:{is_valid:true,type:'USER',app_id:'123',user_id:'meta-A',scopes:['pages_show_list','pages_read_engagement','pages_manage_posts','instagram_basic','instagram_content_publish'],granular_scopes:granted}});
+    }
+    if(url.pathname.endsWith('/me/accounts'))return response({data:[]});
+    if(url.pathname.endsWith('/me'))return response({id:init.headers?.Authorization==='Bearer page-token'?pageId:(wrongMeta?'meta-B':'meta-A')});
+    if(url.pathname.endsWith('/'+pageId)){queried.push(pageId);return response({id:pageId,name:'Linked test page',access_token:'page-token',instagram_business_account:{id:igId,username:'test_creator'}});}
+    if(url.pathname.endsWith('/'+igId)){queried.push(igId);return response({id:igId,username:'test_creator',name:'Test creator'});}
+    if(url.pathname.endsWith('/'+igId+'/content_publishing_limit'))return denyQuota?new Response(JSON.stringify({error:{message:'permission denied'}}),{status:403}):response({data:[{quota_usage:0,config:{quota_total:100}}]});
+    if(url.pathname.endsWith('/rpc/apnaflow_stage_choices')){
+      staged=JSON.parse(init.body);
+      assert.equal(staged.p_login_id,'meta-A');
+      assert.equal(staged.p_meta_app_id,'123');
+      assert.equal(staged.p_platform,platform);
+      assert.deepEqual(staged.p_candidates.map(c=>c.provider_account_id),[platform==='instagram'?igId:pageId]);
+      assert.notEqual(staged.p_candidates[0].access_token_ciphertext,'page-token');
+      assert.notEqual(staged.p_candidates[0].access_token_ciphertext,'meta-token');
+      return response({id:accountId});
+    }
+    assert.fail('Unexpected request: '+url.pathname);
+  });
+  return ()=>({staged,queried});
+}
+test('zero listed Pages: explicitly granted Page resolves the linked Instagram creator without Facebook CREATE_CONTENT task',async t=>{
+  const state=directGrantStub(t);
+  const {result}=await oauthRoundTrip('instagram');
+  assert.equal(redirectResult(result),'select_channel:'+accountId);
+  assert.ok(state().staged);
+});
+test('zero listed Pages: explicit Instagram publishing target can authorize direct professional account',async t=>{
+  const state=directGrantStub(t,{directIg:true});
+  const {result}=await oauthRoundTrip('instagram');
+  assert.equal(redirectResult(result),'select_channel:'+accountId);
+  assert.ok(state().staged);
+});
+test('zero listed Pages: direct Instagram target refused if read-only publishing preflight fails',async t=>{
+  const state=directGrantStub(t,{directIg:true,denyQuota:true});
+  const {result}=await oauthRoundTrip('instagram');
+  assert.equal(redirectResult(result),'instagram_no_accounts');
+  assert.equal(state().staged,undefined);
+});
+test('zero listed Pages: explicitly granted Facebook Page token is verified before staging',async t=>{
+  const state=directGrantStub(t,{platform:'facebook'});
+  const {result}=await oauthRoundTrip('facebook');
+  assert.equal(redirectResult(result),'select_channel:'+accountId);
+  assert.ok(state().staged);
+});
+for(const condition of ['wrongPage','wrongApp','wrongUser','missingGrant','wrongMeta']){
+  test('direct Page discovery rejects '+condition,async t=>{
+    const state=directGrantStub(t,{platform:'facebook',[condition]:true});
+    const {result}=await oauthRoundTrip('facebook');
+    assert.equal(redirectResult(result),condition==='wrongMeta'?'meta_identity_unverified':'facebook_no_publishable_pages');
+    assert.equal(state().staged,undefined);
+    if(condition==='missingGrant'||condition==='wrongMeta')assert.deepEqual(state().queried,[]);
+  });
+}
+test('no explicit asset grants: zero listed Pages never triggers guessed Page or Instagram lookup',async t=>{
+  const state=directGrantStub(t,{platform:'instagram',directIg:true,missingGrant:true});
+  const {result}=await oauthRoundTrip('instagram');
+  assert.equal(redirectResult(result),'instagram_no_accounts');
+  assert.deepEqual(state().queried,[]);
+  assert.equal(state().staged,undefined);
 });
