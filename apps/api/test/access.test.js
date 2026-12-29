@@ -313,3 +313,39 @@ for(const platform of ['facebook','instagram']) {
     });
   }
 }
+
+test('enabled retention selects 30-day-expired objects, deletes claimed media, and defers busy media',async t=>{
+  const old='33333333-3333-3333-3333-333333333333';
+  const busy='44444444-4444-4444-4444-444444444444';
+  const deleted=[],updated=[],claims=[];
+  stub(t,(url,init)=>{
+    const u=new URL(url);
+    if(u.pathname.endsWith('/media_files') && !init.method){
+      const filter=u.searchParams.get('or');
+      const cutoff=filter.match(/created_at\.lte\.([^)]*)/)[1];
+      assert.ok(Math.abs(Date.parse(cutoff)-(Date.now()-30*86400000))<5000);
+      assert.match(filter,/status\.eq\.deleting/);
+      return response([{id:old},{id:busy}]);
+    }
+    if(u.pathname.endsWith('/rpc/apnaflow_claim_media_delete')){
+      const body=JSON.parse(init.body);
+      assert.equal(body.p_user_id,null);
+      assert.equal(body.p_expired_only,true);
+      claims.push(body.p_media_id);
+      if(body.p_media_id===busy)return new Response(JSON.stringify({message:'media_has_pending_jobs'}),{status:400});
+      return response({id:old,user_id:userId,object_key:'old-test-object'});
+    }
+    assert.equal(init.method,'PATCH');
+    assert.equal(u.searchParams.get('id'),'eq.'+old);
+    assert.equal(u.searchParams.get('status'),'eq.deleting');
+    assert.deepEqual(JSON.parse(init.body),{status:'deleted'});
+    updated.push(old);
+    return response({});
+  });
+  const tasks=[];
+  await worker.scheduled({}, {...env,MEDIA_RETENTION_ENABLED:'true',MEDIA_BUCKET:{delete:async key=>deleted.push(key)}},{waitUntil:p=>tasks.push(p)});
+  await Promise.all(tasks);
+  assert.deepEqual(claims,[old,busy]);
+  assert.deepEqual(deleted,['old-test-object']);
+  assert.deepEqual(updated,[old]);
+});

@@ -10,7 +10,7 @@ binding = "AI"
 APP_ENV = "production"
 APNAFLOW_ACCESS_RULES_ENABLED = "true"
 SUBSCRIPTION_GATE_ENABLED = "false"
-MEDIA_RETENTION_ENABLED = "false"
+MEDIA_RETENTION_ENABLED = "true"
 APP_URL = "https://postcircuit.creovis.co"
 ALLOWED_ORIGIN = "https://postcircuit.creovis.co,https://postflow-z5i.pages.dev,http://localhost:5173"
 SUPABASE_URL = "https://rsxflnaenmwlqdreqetw.supabase.co"
@@ -60,6 +60,6 @@ enabled = false
 # max_retries = 5
 # dead_letter_queue = "postflow-publishing-dlq"
 
-# Hourly cleanup remains a no-op until MEDIA_RETENTION_ENABLED is explicitly enabled.
+# Hourly cleanup removes media older than 30 days, independently of subscriptions.
 [triggers]
 crons = ["0 * * * *"]
