@@ -974,14 +974,27 @@ async function metaCallback(request,env) {
       if(pages.length>1000) return redirect('meta_too_many_assets');
     } while(after);
     const byId=new Map();
+    // New Pages Experience uses PROFILE_PLUS_* task names. Accept only
+    // explicit content-creation or full-control tasks, not read/ads access.
+    const contentTasks=new Set(['CREATE_CONTENT','PROFILE_PLUS_CREATE_CONTENT','PROFILE_PLUS_FULL_CONTROL']);
+    const canCreateContent=page=>Array.isArray(page.tasks) && page.tasks.some(task=>contentTasks.has(task));
     for(const page of pages) {
-      if(!page.id || !Array.isArray(page.tasks) || !page.tasks.includes('CREATE_CONTENT')) continue;
+      if(!page.id || !canCreateContent(page)) continue;
       if(platform==='facebook' && page.access_token) {
         byId.set(String(page.id),{provider_account_id:String(page.id),username:null,display_name:page.name || 'Facebook Page',scopes:required,token_expires_at:null,access_token_ciphertext:await encryptToken(page.access_token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
       } else if(platform==='instagram' && page.instagram_business_account?.id) {
         const ig=page.instagram_business_account;
         byId.set(String(ig.id),{provider_account_id:String(ig.id),username:ig.username || null,display_name:ig.name || ig.username || 'Instagram Professional account',scopes:required,token_expires_at:checked.expires_at>0?new Date(checked.expires_at*1000).toISOString():null,access_token_ciphertext:await encryptToken(token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null});
       }
+    }
+    if(!byId.size) {
+      // Log only aggregate eligibility counts: no tokens, IDs, names or user data.
+      console.warn('Meta asset discovery found no eligible channels', {
+        platform, pages:pages.length, contentCapable:pages.filter(canCreateContent).length,
+        withPageToken:pages.filter(page=>Boolean(page.access_token)).length,
+        withLinkedInstagram:pages.filter(page=>Boolean(page.instagram_business_account?.id)).length,
+        taskMetadataMissing:pages.filter(page=>!Array.isArray(page.tasks)).length,
+      });
     }
     // Always show a selection/confirmation before locking the Meta identity.
     return completeChannelAuthorization(env,payload.userId,platform,[...byId.values()],redirect,{loginId:String(me.id),metaAppId:String(env.META_APP_ID),loginName:me.name || null});

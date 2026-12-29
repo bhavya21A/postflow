@@ -139,13 +139,13 @@ test('Meta system-user token cannot prove the personal Meta login',async t=>{
   const {result}=await oauthRoundTrip('instagram');
   assert.equal(redirectResult(result),'meta_identity_unverified');
 });
-function metaProviderStub(t,{rpcError=null,platform='instagram'}={}) {
+function metaProviderStub(t,{rpcError=null,platform='instagram',contentTask='CREATE_CONTENT'}={}) {
   let staged;
   oauthStub(t,(url,init)=>{
     if(url.pathname.endsWith('/oauth/access_token'))return response({access_token:'meta-token'});
     if(url.pathname.endsWith('/debug_token'))return response({data:{is_valid:true,type:'USER',app_id:'123',user_id:'meta-A',scopes:['pages_show_list','pages_read_engagement','pages_manage_posts','instagram_basic','instagram_content_publish']}});
     if(url.pathname.endsWith('/me/accounts'))return response({data:[
-      {id:'page-1',name:'Test page',tasks:['CREATE_CONTENT'],access_token:'page-token',instagram_business_account:{id:'ig-1',username:'test-ig'}},
+      {id:'page-1',name:'Test page',tasks:[contentTask],access_token:'page-token',instagram_business_account:{id:'ig-1',username:'test-ig'}},
       {id:'page-2',name:'Not publishable',tasks:['ANALYZE'],access_token:'page-token2',instagram_business_account:{id:'ig-2',username:'other-ig'}}
     ]});
     if(url.pathname.endsWith('/me'))return response({id:'meta-A',name:'Test Meta'});
@@ -188,4 +188,29 @@ test('legacy unverified connections appear as reconnect required, not connected'
   const data=await result.json();
   assert.equal(data.accounts[0].status,'expired');
   assert.deepEqual(data.meta_binding,{bound:false});
+});
+
+for(const contentTask of ['PROFILE_PLUS_CREATE_CONTENT','PROFILE_PLUS_FULL_CONTROL']) {
+  for(const platform of ['instagram','facebook']) {
+    test(platform+' accepts New Pages Experience '+contentTask+' but excludes read-only pages',async t=>{
+      const staged=metaProviderStub(t,{platform,contentTask});
+      const {result}=await oauthRoundTrip(platform);
+      assert.equal(redirectResult(result),'select_channel:'+accountId);
+      assert.ok(staged());
+    });
+  }
+}
+test('Meta rejects missing tasks and read-only New Pages Experience tasks',async t=>{
+  oauthStub(t,(url)=>{
+    if(url.pathname.endsWith('/oauth/access_token'))return response({access_token:'meta-token'});
+    if(url.pathname.endsWith('/debug_token'))return response({data:{is_valid:true,type:'USER',app_id:'123',user_id:'meta-A',scopes:['pages_show_list','pages_read_engagement','pages_manage_posts','instagram_basic','instagram_content_publish']}});
+    if(url.pathname.endsWith('/me/accounts'))return response({data:[
+      {id:'page-1',access_token:'page-token',instagram_business_account:{id:'ig-1'}},
+      {id:'page-2',tasks:['PROFILE_PLUS_ANALYZE','PROFILE_PLUS_ADVERTISE'],access_token:'page-token',instagram_business_account:{id:'ig-2'}}
+    ]});
+    if(url.pathname.endsWith('/me'))return response({id:'meta-A'});
+    assert.fail('Must not stage unauthorized assets');
+  });
+  const {result}=await oauthRoundTrip('facebook');
+  assert.equal(redirectResult(result),'facebook_no_publishable_pages');
 });
