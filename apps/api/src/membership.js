@@ -1153,7 +1153,7 @@ async function metaCallback(request,env) {
         // A Facebook Page task must not be the sole gate for Instagram.
         // If the user lacks a Facebook publishing task, verify the actual
         // Instagram target grant and its read-only publishing-limit endpoint.
-        if(canCreateContent(page) || (targets('instagram_content_publish').has(String(ig.id)) && await quotaVerified(String(ig.id)))) await addInstagram(ig);
+        if(canCreateContent(page) || ((targets('instagram_content_publish').has(String(ig.id)) || targets('instagram_content_publish').has(String(page.id))) && await quotaVerified(String(ig.id)))) await addInstagram(ig);
       }
     }
     let directPages=0, directInstagram=0;

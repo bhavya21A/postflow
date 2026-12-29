@@ -898,6 +898,7 @@ function Accounts({ setPage, focusPlatform, user }) {
   const [channelChoice, setChannelChoice] = useState(null);
   const [metaBinding, setMetaBinding] = useState(null);
   const [standaloneInstagramAvailable, setStandaloneInstagramAvailable] = useState(false);
+  const [instagramMethodOpen, setInstagramMethodOpen] = useState(false);
   const [channelDefaults, setChannelDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
   const [loadingChannelDefaults, setLoadingChannelDefaults] = useState(true);
   const [savingChannelDefaults, setSavingChannelDefaults] = useState(false);
@@ -956,7 +957,7 @@ function Accounts({ setPage, focusPlatform, user }) {
     subscription_required: 'An active ApnaFlow subscription is required.',
     instagram_connected: 'Your Instagram Professional account is connected.',
     instagram_denied: 'Instagram authorization was cancelled.',
-    instagram_no_accounts: 'Meta did not return an Instagram professional account with publishing access. Authorize your Creator or Business profile using your existing Meta login and try again.',
+    instagram_no_accounts: 'Meta did not return an eligible Instagram profile with publishing access. Your saved channel has not been replaced. Reconnect the original professional profile; if Facebook authorization cannot find it, try the Instagram-only authorization method.',
     instagram_state_error: 'The Instagram connection request expired or could not be verified. Please try again.',
     instagram_setup_error: 'The server is missing an Instagram OAuth configuration value. Contact the workspace administrator.',
     instagram_token_error: 'Meta could not complete Instagram authorization. Check the app credentials and try again.',
@@ -1054,6 +1055,7 @@ function Accounts({ setPage, focusPlatform, user }) {
   };
 
   const connectInstagram = async (direct = false) => {
+    setInstagramMethodOpen(false);
     setMessage('');
     setConnecting(direct === true ? 'instagram-standalone' : 'instagram');
     try {
@@ -1116,6 +1118,14 @@ function Accounts({ setPage, focusPlatform, user }) {
     }
   };
 
+  const reservedInstagram = accounts.find(account => account.platform === 'instagram' && account.identity_verified_at);
+  const instagramUsesUnified = reservedInstagram?.scopes?.includes('apnaflow:instagram_unified') || metaBinding?.instagram_bound === true;
+  const canChooseInstagramMethod = standaloneInstagramAvailable && !instagramUsesUnified;
+  const requestInstagramConnection = () => {
+    if (canChooseInstagramMethod) setInstagramMethodOpen(true);
+    else if (instagramUsesUnified && !standaloneInstagramAvailable) setMessage(connectionMessages.instagram_standalone_unavailable);
+    else connectInstagram(standaloneInstagramAvailable && instagramUsesUnified);
+  };
   const focusedChannel = platforms.find(platform => platform.id === focusPlatform);
   return <div className={'page-content' + (focusedChannel ? ' channel-settings-page' : '')}><div className="page-intro"><div>{!focusedChannel && <span className="eyebrow">CHANNEL CONNECTIONS</span>}<h1>{focusedChannel ? focusedChannel.name + ' settings' : 'Your channels'}{!focusedChannel && <span className="accent-dot">.</span>}</h1><p>{focusedChannel ? 'Manage your connection and publishing preferences.' : metaBinding ? 'One Instagram account, one Facebook Page and one YouTube channel per workspace. Reconnect the same verified channel whenever access needs renewal.' : 'Connect each platform with your own account. Nothing is shared between workspaces.'}</p></div></div>
     {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
@@ -1126,8 +1136,8 @@ function Accounts({ setPage, focusPlatform, user }) {
       const connected = linked?.status === 'connected' ? linked : null;
       return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {focusedChannel ? (loading ? 'Checking connection…' : connected ? 'Connected' : linked ? 'Reconnect required' : 'Not connected') : connected ? 'CONNECTED' : linked ? 'RECONNECT REQUIRED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Sign in with your personal Facebook account. Automatic publishing is available for Pages you manage; personal-profile publishing is not supported by Meta’s current API.'}</p>
         {linked?.identity_verified_at || connected ? <div className="account-requirement"><b>{linked.display_name || 'Reserved channel'}</b>{linked.username ? <span> · {linked.username}</span> : null}{!connected && <span> · Reserved to this workspace</span>}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? (metaBinding ? 'Same Google account as ApnaFlow' : 'Google account authorization') : (metaBinding ? 'Authorized Meta login · Page required' : 'Personal login allowed · Page required to publish')}</div>}
-        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : linked ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={() => connectInstagram(standaloneInstagramAvailable && (!linked || linked.scopes?.includes('apnaflow:instagram_unified') === true || metaBinding?.instagram_bound === true))} disabled={!!connecting}>{(connecting === 'instagram' || connecting === 'instagram-standalone') ? 'Opening Instagram…' : linked ? 'Reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" onClick={connectFacebook} disabled={!!connecting}>{connecting === "facebook" ? "Opening Facebook…" : linked ? "Reconnect Facebook" : "Connect Facebook"} <ArrowRight size={14}/></button>}
-        {p.id === 'instagram' && standaloneInstagramAvailable && !metaBinding?.instagram_bound && !linked && <button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram(false)}>Use Facebook-linked Instagram <ArrowRight size={14}/></button>}
+        {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : linked ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={requestInstagramConnection} disabled={loading || !!connecting}>{(connecting === 'instagram' || connecting === 'instagram-standalone') ? 'Opening Instagram…' : linked ? 'Reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" onClick={connectFacebook} disabled={!!connecting}>{connecting === "facebook" ? "Opening Facebook…" : linked ? "Reconnect Facebook" : "Connect Facebook"} <ArrowRight size={14}/></button>}
+        {p.id === 'instagram' && instagramMethodOpen && canChooseInstagramMethod && <div className="account-requirement" role="group" aria-label="Instagram authorization method"><b>{reservedInstagram ? 'Reconnect the same Instagram account' : 'Choose Instagram authorization'}</b><p>{reservedInstagram ? 'Both methods must authorize @'+(reservedInstagram.username || 'your reserved profile')+'. No additional account can be added.' : 'Choose how to authorize your professional Instagram profile.'}</p><button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram(true)}>Use Instagram-only authorization <ArrowRight size={14}/></button><button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram(false)}>Use Facebook-linked Instagram <ArrowRight size={14}/></button><button type="button" className="text-button" onClick={() => setInstagramMethodOpen(false)}>Cancel</button></div>}
         {metaBinding && linked && linked.status !== 'revoked' && <button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => {if (window.confirm('Disconnect this channel? Only this same channel can be reconnected. Publishing and trial history will be kept. Scheduled posts may fail if access is not restored.')) changeChannel(linked);}}>Disconnect {p.name}</button>}
       </section>;
     })}</div>

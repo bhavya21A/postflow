@@ -222,7 +222,7 @@ test('Meta rejects missing tasks and read-only New Pages Experience tasks',async
   assert.equal(redirectResult(result),'facebook_no_publishable_pages');
 });
 
-function directGrantStub(t,{platform='instagram',directIg=false,denyQuota=false,wrongPage=false,wrongApp=false,wrongUser=false,missingGrant=false,wrongMeta=false}={}) {
+function directGrantStub(t,{platform='instagram',directIg=false,denyQuota=false,wrongPage=false,wrongApp=false,wrongUser=false,missingGrant=false,wrongMeta=false,listedPage=false}={}) {
   const pageId='123456789012345',igId='178901234567890';
   let staged,queried=[];
   const granted=[
@@ -238,7 +238,7 @@ function directGrantStub(t,{platform='instagram',directIg=false,denyQuota=false,
       if(url.searchParams.get('input_token')==='page-token')return response({data:{is_valid:true,type:'PAGE',app_id:wrongApp?'999':'123',user_id:wrongUser?'meta-B':'meta-A',profile_id:wrongPage?'999':pageId,scopes:['pages_manage_posts']}});
       return response({data:{is_valid:true,type:'USER',app_id:'123',user_id:'meta-A',scopes:['pages_show_list','pages_read_engagement','pages_manage_posts','instagram_basic','instagram_content_publish'],granular_scopes:granted}});
     }
-    if(url.pathname.endsWith('/me/accounts'))return response({data:[]});
+    if(url.pathname.endsWith('/me/accounts'))return response({data:listedPage?[{id:pageId,instagram_business_account:{id:igId,username:'test_creator'}}]:[]});
     if(url.pathname.endsWith('/me'))return response({id:init.headers?.Authorization==='Bearer page-token'?pageId:(wrongMeta?'meta-B':'meta-A')});
     if(url.pathname.endsWith('/'+pageId)){queried.push(pageId);return response({id:pageId,name:'Linked test page',access_token:'page-token',instagram_business_account:{id:igId,username:'test_creator'}});}
     if(url.pathname.endsWith('/'+igId)){queried.push(igId);return response({id:igId,username:'test_creator',name:'Test creator'});}
@@ -539,4 +539,11 @@ test('a disconnected verified channel is retained as a reserved slot, not connec
   assert.match(url,/apnaflow_meta_binding_status$/);return response({bound:false});
  });
  const result=await worker.fetch(req('/api/accounts'),env);assert.equal(result.status,200);assert.equal((await result.json()).accounts[0].status,'revoked');
+});
+
+test('explicit Page-scoped Instagram publishing grant works with missing Page task metadata after quota verification',async t=>{
+ const state=directGrantStub(t,{listedPage:true});
+ const {result}=await oauthRoundTrip('instagram');
+ assert.equal(redirectResult(result),'select_channel:'+accountId);
+ assert.ok(state().staged); assert.deepEqual(state().queried,[]);
 });
