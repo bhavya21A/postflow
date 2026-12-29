@@ -326,9 +326,9 @@ async function apiAccounts(request, env, cors) {
   });
   if (!response.ok) return json({ error: 'accounts_unavailable' }, 502, cors);
   try {
-    const accounts=(await response.json()).map(account=>({...account,status:account.identity_verified_at && !(account.platform==='instagram' && Array.isArray(account.scopes) && account.scopes.includes('instagram_business_content_publish') && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now())?account.status:'expired'}));
+    const accounts=(await response.json()).map(account=>({...account,status:account.identity_verified_at && !(account.platform==='instagram' && Array.isArray(account.scopes) && (account.scopes.includes('instagram_business_content_publish') || account.scopes.includes('apnaflow:instagram_unified')) && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now())?account.status:'expired'}));
     const meta_binding=await accessRpc(env,'apnaflow_meta_binding_status',{p_user_id:user.id});
-    return json({accounts,meta_binding,...(directInstagramEnabled(env)?{instagram_standalone_available:true}:{})},200,cors);
+    return json({accounts,meta_binding,...(unifiedInstagramEnabled(env)?{instagram_standalone_available:true}:{})},200,cors);
   } catch {return json({error:'accounts_unavailable'},503,cors);}
 }
 
@@ -774,7 +774,7 @@ async function apiPublishInstagramReel(request, env, cors) {
   const owned = await getOwnedPublishInputs(request, env, input, 'instagram');
   if (owned.response) return json(await owned.response.json(), owned.response.status, cors);
   const { user, media, account } = owned;
-  if (Array.isArray(account.scopes) && account.scopes.includes('instagram_business_content_publish') && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now()) return json({error:'instagram_reauthorization_required',message:'Reconnect your Instagram account and try again.'},401,cors);
+  if (Array.isArray(account.scopes) && (account.scopes.includes('instagram_business_content_publish') || account.scopes.includes('apnaflow:instagram_unified')) && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now()) return json({error:'instagram_reauthorization_required',message:'Reconnect your Instagram account and try again.'},401,cors);
   if (!/^video\/(mp4|quicktime)$/i.test(media.mime_type || '') || Number(media.size_bytes) > 1024 * 1024 * 1024) return json({ error: 'instagram_video_format_not_supported', message: 'Instagram Reels requires an MP4 or MOV video no larger than 1 GB.' }, 415, cors);
   const caption = String(input.caption || '').trim().slice(0, 2200);
   if (!caption) return json({ error: 'caption_required' }, 400, cors);
@@ -787,7 +787,7 @@ async function apiPublishInstagramReel(request, env, cors) {
     const base = standalone ? instagramGraphBase(env) : metaGraphBase(env);
     const createUrl = new URL(base + '/' + encodeURIComponent(account.provider_account_id) + '/media');
     const isTrialReel = input.reel_type === 'trial';
-    if(standalone && isTrialReel) return json({error:'instagram_trial_not_supported',message:'Trial Reels are not available through standalone Instagram login yet. Choose a standard Reel.'},400,cors);
+    if((standalone || account.scopes?.includes('apnaflow:instagram_unified')) && isTrialReel) return json({error:'instagram_trial_not_supported',message:'Trial Reels are not available through standalone Instagram login yet. Choose a standard Reel.'},400,cors);
     const containerParams = {
       media_type: 'REELS',
       video_url: videoUrl,
@@ -960,6 +960,67 @@ async function standaloneInstagramCallback(request,env) {
     // cannot replace this lock; any cross-login transfer requires reviewed support.
     return completeChannelAuthorization(env,payload.userId,'instagram',[candidate],redirect,{loginId:assetId,metaAppId:'instagram-login:'+env.INSTAGRAM_APP_ID,loginName:'Instagram @'+profile.username});
   } catch {console.error('Standalone Instagram authorization failed');return redirect('instagram_standalone_error');}
+}
+
+// Unified Login is the supported Instagram-only onboarding for this Meta app.
+// Its business integration token authorizes assets, not a human Facebook ID.
+const unifiedInstagramScopes = ['instagram_basic','instagram_content_publish'];
+const unifiedInstagramMarker = 'apnaflow:instagram_unified';
+const unifiedInstagramEnabled = env => env.INSTAGRAM_UNIFIED_ENABLED==='true' && Boolean(env.META_INSTAGRAM_CONFIG_ID && env.META_APP_ID && env.META_APP_SECRET && env.OAUTH_STATE_SECRET && env.TOKEN_ENCRYPTION_KEY);
+
+async function startUnifiedInstagramOAuth(request,env,cors) {
+  if(!unifiedInstagramEnabled(env)) return json({error:'instagram_standalone_unavailable'},503,cors);
+  const user=await getUser(request,env);
+  if(!user) return json({error:'unauthorized'},401,cors);
+  if(!googleIdentity(user)) return json({error:'identity_verification_required'},403,cors);
+  const state=await signState({userId:user.id,nonce:base64url(crypto.getRandomValues(new Uint8Array(24))),exp:Math.floor(Date.now()/1000)+600,provider:'instagram_unified'},env.OAUTH_STATE_SECRET);
+  const login=new URL('https://www.facebook.com/dialog/oauth');
+  login.search=new URLSearchParams({client_id:env.META_APP_ID,config_id:env.META_INSTAGRAM_CONFIG_ID,redirect_uri:new URL('/oauth/instagram/callback',request.url).toString(),response_type:'code',prompt:'login',state}).toString();
+  return json({authorization_url:login.toString()},200,{...cors,'Set-Cookie':'pf_ig_unified_state='+state+'; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=600'});
+}
+
+async function unifiedInstagramCallback(request,env) {
+  const url=new URL(request.url);
+  const state=url.searchParams.get('state');
+  const cookieState=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('pf_ig_unified_state='))?.slice('pf_ig_unified_state='.length);
+  const redirect=result=>new Response(null,{status:302,headers:{Location:(env.APP_URL||'https://postcircuit.creovis.co')+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_ig_unified_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=0','Cache-Control':'no-store'}});
+  try {
+    if(!unifiedInstagramEnabled(env)) return redirect('instagram_standalone_unavailable');
+    if(!state || state!==cookieState || url.pathname!=='/oauth/instagram/callback') return redirect('instagram_state_error');
+    const payload=await verifyState(state,env.OAUTH_STATE_SECRET);
+    if(!payload || payload.provider!=='instagram_unified') return redirect('instagram_state_error');
+    if(url.searchParams.has('error')) return redirect('instagram_denied');
+    const code=url.searchParams.get('code');
+    if(!code) return redirect('instagram_state_error');
+    const tokenUrl=new URL(metaGraphBase(env)+'/oauth/access_token');
+    tokenUrl.search=new URLSearchParams({client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:new URL('/oauth/instagram/callback',request.url).toString(),code}).toString();
+    const initial=await metaRequest(tokenUrl.toString());
+    if(!initial.access_token) return redirect('meta_identity_unverified');
+    const token=initial.access_token;
+    const debugUrl=new URL(metaGraphBase(env)+'/debug_token');
+    debugUrl.search=new URLSearchParams({input_token:token,access_token:env.META_APP_ID+'|'+env.META_APP_SECRET}).toString();
+    const checked=(await metaRequest(debugUrl.toString())).data;
+    if(!checked?.is_valid || String(checked.app_id)!==String(env.META_APP_ID) || !['SYSTEM_USER','USER'].includes(checked.type)) return redirect('meta_identity_unverified');
+    if(!Array.isArray(checked.scopes) || !unifiedInstagramScopes.every(scope=>checked.scopes.includes(scope))) return redirect('meta_permissions_missing');
+    const assetsUrl=new URL(metaGraphBase(env)+'/me/assigned_instagram_accounts');
+    assetsUrl.search=new URLSearchParams({fields:'id,username',limit:'2'}).toString();
+    const assets=await metaRequest(assetsUrl.toString(),{headers:{Authorization:'Bearer '+token}});
+    if(!Array.isArray(assets.data) || !assets.data.length) return redirect('instagram_no_accounts');
+    // A single explicitly shared asset becomes the permanent identity lock.
+    // Do not bind to a /me system-user ID or treat it as a Facebook user.
+    if(assets.data.length!==1 || assets.paging?.next) return redirect('instagram_select_one_asset');
+    const ig=assets.data[0];
+    if(!numericProviderId(ig.id) || !ig.username) return redirect('meta_identity_unverified');
+    const id=String(ig.id);
+    const granular=Array.isArray(checked.granular_scopes)?checked.granular_scopes:[];
+    if(unifiedInstagramScopes.some(scope=>granular.some(g=>g.scope===scope && Array.isArray(g.target_ids)) && !granular.some(g=>g.scope===scope && Array.isArray(g.target_ids) && g.target_ids.some(target=>numericProviderId(target) && String(target)===id)))) return redirect('meta_permissions_missing');
+    const quotaUrl=new URL(metaGraphBase(env)+'/'+encodeURIComponent(id)+'/content_publishing_limit');
+    quotaUrl.searchParams.set('fields','quota_usage,config');
+    const quota=await metaRequest(quotaUrl.toString(),{headers:{Authorization:'Bearer '+token}});
+    if(!Array.isArray(quota.data) || !quota.data.some(row=>Number.isFinite(row.quota_usage))) return redirect('meta_permissions_missing');
+    const candidate={provider_account_id:id,username:ig.username,display_name:ig.username,scopes:[...unifiedInstagramScopes,unifiedInstagramMarker],token_expires_at:checked.expires_at>0?new Date(checked.expires_at*1000).toISOString():null,access_token_ciphertext:await encryptToken(token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null};
+    return completeChannelAuthorization(env,payload.userId,'instagram',[candidate],redirect,{loginId:id,metaAppId:'instagram-unified:'+env.META_APP_ID,loginName:'Instagram @'+ig.username});
+  } catch {console.error('Unified Instagram authorization failed');return redirect('instagram_standalone_error');}
 }
 
 const metaScopes = platform => platform==='instagram'
@@ -1402,12 +1463,13 @@ export default {
     if (channelRoute && request.method === 'DELETE') return apiDisconnectChannel(request, env, cors, channelRoute[1]);
     if (url.pathname === '/oauth/google/callback' && request.method === 'GET') return googleCallback(request, env);
     if (url.pathname === '/oauth/meta/callback' && request.method === 'GET') return metaCallback(request, env);
-    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return metaCallback(request, env);
+    if (url.pathname === '/oauth/instagram/callback' && request.method === 'GET') return unifiedInstagramCallback(request, env);
     if (url.pathname === '/oauth/facebook/callback' && request.method === 'GET') return metaCallback(request, env);
     if (url.pathname === '/oauth/facebook/start' && request.method === 'POST') return startFacebookOAuth(request, env, cors);
     if (url.pathname.startsWith('/media/public/') && (request.method === 'GET' || request.method === 'HEAD')) return publicMediaDelivery(request, env, url.pathname.split('/').pop());
     if (url.pathname === '/oauth/instagram-standalone/callback' && request.method === 'GET') return standaloneInstagramCallback(request, env);
     if (url.pathname === '/oauth/instagram-standalone/start' && request.method === 'POST') return startStandaloneInstagramOAuth(request, env, cors);
+    if (url.pathname === '/oauth/instagram-unified/start' && request.method === 'POST') return startUnifiedInstagramOAuth(request, env, cors);
     if (url.pathname === '/oauth/instagram/start' && request.method === 'POST') return startInstagramOAuth(request, env, cors);
     if (url.pathname === '/oauth/youtube/start' && request.method === 'POST') return startYouTubeOAuth(request, env, cors);
     if (url.pathname === '/api/accounts' && request.method === 'GET') return apiAccounts(request, env, cors);

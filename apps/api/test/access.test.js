@@ -446,3 +446,84 @@ test('standalone publishing selects graph.instagram.com, never graph.facebook.co
   assert.equal(r.status,502);
   assert.ok(graphCalled);
 });
+
+const unifiedEnv={...oauthEnv,INSTAGRAM_UNIFIED_ENABLED:'true',META_INSTAGRAM_CONFIG_ID:'unified-config'};
+async function unifiedRoundTrip({badCookie=false}={}){
+  const start=await worker.fetch(req('/oauth/instagram-unified/start','POST'),unifiedEnv);
+  assert.equal(start.status,200);
+  const login=new URL((await start.json()).authorization_url);
+  assert.equal(login.hostname,'www.facebook.com');
+  assert.equal(login.searchParams.get('config_id'),'unified-config');
+  assert.equal(login.searchParams.get('prompt'),'login');
+  assert.equal(login.searchParams.has('scope'),false);
+  const callback=new URL(login.searchParams.get('redirect_uri'));
+  assert.equal(callback.pathname,'/oauth/instagram/callback');
+  callback.searchParams.set('state',login.searchParams.get('state'));
+  callback.searchParams.set('code','fake-code');
+  return worker.fetch(new Request(callback,{headers:{Cookie:badCookie?'wrong':start.headers.get('set-cookie').split(';')[0]}}),unifiedEnv);
+}
+function unifiedStub(t,{invalidApp=false,missingScope=false,multiple=false,empty=false,rpcError=null,paged=false}={}){
+  let staged;
+  oauthStub(t,(url,init)=>{
+    if(url.pathname.endsWith('/oauth/access_token')){
+      assert.equal(url.searchParams.get('client_id'),'123');
+      assert.equal(url.searchParams.get('redirect_uri'),'https://worker.example.invalid/oauth/instagram/callback');
+      return response({access_token:'unified-test-token'});
+    }
+    if(url.pathname.endsWith('/debug_token'))return response({data:{is_valid:true,app_id:invalidApp?'999':'123',type:'SYSTEM_USER',scopes:missingScope?['instagram_basic']:['instagram_basic','instagram_content_publish']}});
+    if(url.pathname.endsWith('/me/assigned_instagram_accounts')){
+      assert.equal(init.headers.Authorization,'Bearer unified-test-token');
+      return response({data:empty?[]:[{id:'17800000000000001',username:'ig_only'},...(multiple?[{id:'17800000000000002',username:'another'}]:[])],...(paged?{paging:{next:'https://graph.facebook.com/next'}}:{})});
+    }
+    if(url.pathname.endsWith('/17800000000000001/content_publishing_limit'))return response({data:[{quota_usage:0}]});
+    if(url.pathname.endsWith('/rpc/apnaflow_stage_choices')){
+      staged=JSON.parse(init.body);
+      assert.equal(staged.p_login_id,'17800000000000001');
+      assert.equal(staged.p_meta_app_id,'instagram-unified:123');
+      assert.equal(staged.p_candidates[0].provider_account_id,'17800000000000001');
+      assert.ok(staged.p_candidates[0].scopes.includes('apnaflow:instagram_unified'));
+      assert.notEqual(staged.p_candidates[0].access_token_ciphertext,'unified-test-token');
+      return rpcError?new Response(JSON.stringify({message:rpcError}),{status:400}):response({id:accountId});
+    }
+    assert.fail('Unexpected request '+url.pathname);
+  });
+  return ()=>staged;
+}
+test('unified Instagram-only flow uses assigned assets with no Facebook Page discovery',async t=>{
+  const staged=unifiedStub(t);
+  assert.equal(redirectResult(await unifiedRoundTrip()),'select_channel:'+accountId);
+  assert.ok(staged());
+});
+test('unified Instagram requires exactly one authorized account including no additional pages',async t=>{
+  const staged=unifiedStub(t,{multiple:true});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_select_one_asset');
+  assert.equal(staged(),undefined);
+});
+test('unified Instagram rejects an additional page of authorized accounts',async t=>{
+  const staged=unifiedStub(t,{paged:true});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_select_one_asset');
+  assert.equal(staged(),undefined);
+});
+test('unified Instagram refuses tokens for another app',async t=>{
+  const staged=unifiedStub(t,{invalidApp:true});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'meta_identity_unverified');
+  assert.equal(staged(),undefined);
+});
+test('unified Instagram refuses missing publishing permissions',async t=>{
+  const staged=unifiedStub(t,{missingScope:true});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'meta_permissions_missing');
+  assert.equal(staged(),undefined);
+});
+test('unified Instagram preserves permanent identity lock and refuses mismatched owner',async t=>{
+  unifiedStub(t,{rpcError:'meta_account_locked'});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'meta_account_locked');
+});
+test('unified Instagram rejects unrelated state cookie',async t=>{
+  oauthStub(t,()=>assert.fail('Invalid state must not contact provider'));
+  assert.equal(redirectResult(await unifiedRoundTrip({badCookie:true})),'instagram_state_error');
+});
+test('unified Instagram rejects absent assigned accounts',async t=>{
+  const staged=unifiedStub(t,{empty:true});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_no_accounts');
+  assert.equal(staged(),undefined);
+});
