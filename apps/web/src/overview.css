@@ -119,6 +119,7 @@
 .ov-welcome h1 { color: var(--pc-text); font-size: clamp(28px, 3vw, 42px); line-height: 1.12; letter-spacing: -.055em; }
 .ov-welcome h1 span { color: var(--pc-accent); }
 .ov-welcome p { color: var(--pc-muted); margin-top: 9px; font-size: 14px; line-height: 1.55; }
+.ov-welcome p.ov-membership { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--pc-accent-strong); }
 .ov-welcome-actions { display: flex; gap: 9px; align-items: center; flex-shrink: 0; }
 .ov-page .ov-create { border-radius: 8px; height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; box-shadow: none; }
 .ov-page .ov-create:hover { transform: none; }

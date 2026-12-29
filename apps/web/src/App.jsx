@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import WorkspaceTopbar from './WorkspaceTopbar.jsx';
+import { sessionKey, overviewGreeting, overviewMembership } from './onboarding.js';
 import ApnaFlowLanding from './ApnaFlowLanding.jsx';
 import { isConnectedAccount, postOutcome, destinationOutcome, postDate, recentPosts, activityBuckets, hasDraftMetadata, validStorage } from './overview-data.js';
 import {
@@ -105,7 +106,7 @@ function PublishingActivity({ history, loading, setPage }) {
   </section>;
 }
 
-function Overview({ setPage, user }) {
+function Overview({ setPage, user, firstSession, entitlement }) {
   const { apiBase, getHeaders } = useApiSession();
   const userId = user.id;
   const [stats, setStats] = useState({ media: null, history: null, accounts: null });
@@ -180,7 +181,8 @@ function Overview({ setPage, user }) {
   const storage = validStorage(stats.media?.storage) ? stats.media.storage : null;
   const usage = storage ? storage.used_bytes / storage.limit_bytes * 100 : null;
   const draftNote = draftCount === null ? 'Saved draft not yet available' : draftCount ? 'Continue your saved post' : 'No saved draft on this device';
-  const firstName = (user.user_metadata?.full_name || user.user_metadata?.name || '').trim().split(/\s+/)[0];
+  const greeting = overviewGreeting(user, firstSession);
+  const membership = overviewMembership(entitlement);
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const fmtDate = post => postDate(post)?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) || 'Date unavailable';
   const statValue = value => loading ? '…' : value ?? '—';
@@ -192,7 +194,7 @@ function Overview({ setPage, user }) {
   const canShowOnboarding = !loading && accounts !== null && media !== null && history !== null && draftCount !== null;
   const complete = onboarding.filter(step => step.done).length;
   return <div className="page-content ov-page" aria-busy={loading}>
-    <div className="ov-welcome"><div><div className="ov-date">{dateLabel}</div><h1>{firstName ? 'Welcome back, ' + firstName : 'Your publishing workspace'}<span>.</span></h1><p>Track your videos, connected channels and publishing results.</p></div><div className="ov-welcome-actions"><button type="button" className="ov-refresh" onClick={() => setRefreshKey(key => key + 1)} disabled={loading} title="Refresh overview" aria-label="Refresh overview"><RefreshCw size={17}/></button><button className="button button-primary ov-create" onClick={() => setPage('create')}><Plus size={19}/> Create post</button></div></div>
+    <div className="ov-welcome"><div><div className="ov-date">{dateLabel}</div><h1>{greeting}<span>.</span></h1><p>{firstSession === true ? 'Connect your channels and prepare your first post.' : 'Track your videos, connected channels and publishing results.'}</p>{membership && <p className="ov-membership">{membership}</p>}</div><div className="ov-welcome-actions"><button type="button" className="ov-refresh" onClick={() => setRefreshKey(key => key + 1)} disabled={loading} title="Refresh overview" aria-label="Refresh overview"><RefreshCw size={17}/></button><button className="button button-primary ov-create" onClick={() => setPage('create')}><Plus size={19}/> Create post</button></div></div>
     {errors.length > 0 && <div className="ov-notice" role="alert"><AlertCircle size={19}/><span>Could not load {errors.join(', ')}. Other available data is shown below.</span><OverviewAction onClick={() => setRefreshKey(key => key + 1)}>Retry</OverviewAction></div>}
     <section className="ov-stats" aria-label="Workspace totals">
       <StatCard label="Videos in library" value={statValue(media?.length)} note={media === null ? (loading ? 'Loading library' : 'Library unavailable') : 'Ready in your library'} icon={FileVideo2} onClick={() => setPage('library')}/>
@@ -200,7 +202,7 @@ function Overview({ setPage, user }) {
       <StatCard label="Connected channels" value={connected === null ? statValue(null) : connected + ' / ' + platforms.length} note={accounts === null ? (loading ? 'Checking connections' : 'Connections unavailable') : 'Publishing destinations'} icon={Link2} onClick={() => setPage('accounts')}/>
       <StatCard label="Drafts" value={draftCount ?? '—'} note={draftNote} icon={Clock3} onClick={() => setPage('create')}/>
     </section>
-    {canShowOnboarding && complete < onboarding.length && <section className="ov-panel ov-onboarding" aria-label="Getting started"><div className="ov-panel-head"><div><h2>Get ready to publish</h2><p>{complete} of {onboarding.length} steps complete</p></div><span className="ov-setup-progress" aria-label={complete + ' of 3 steps complete'}>{onboarding.map(step => <i className={step.done ? 'done' : ''} key={step.label}/>)}</span></div><div className="ov-setup-steps">{onboarding.map(step => <div className="ov-setup-step" key={step.label}><span className={'ov-step-icon ' + (step.done ? 'done' : '')}>{step.done ? <Check size={15}/> : <Circle size={15}/>}</span><div><b>{step.label}</b><p>{step.copy}</p></div>{!step.done && <OverviewAction onClick={() => setPage(step.page)}>{step.action}</OverviewAction>}</div>)}</div></section>}
+    {canShowOnboarding && complete < onboarding.length && <section className="ov-panel ov-onboarding" aria-label="Getting started"><div className="ov-panel-head"><div><h2>{firstSession === true ? 'Your first steps' : 'Get ready to publish'}</h2><p>{complete} of {onboarding.length} steps complete</p></div><span className="ov-setup-progress" aria-label={complete + ' of 3 steps complete'}>{onboarding.map(step => <i className={step.done ? 'done' : ''} key={step.label}/>)}</span></div><div className="ov-setup-steps">{onboarding.map(step => <div className="ov-setup-step" key={step.label}><span className={'ov-step-icon ' + (step.done ? 'done' : '')}>{step.done ? <Check size={15}/> : <Circle size={15}/>}</span><div><b>{step.label}</b><p>{step.copy}</p></div>{!step.done && <OverviewAction onClick={() => setPage(step.page)}>{step.action}</OverviewAction>}</div>)}</div></section>}
     <div className="ov-main-grid">
       <PublishingActivity history={history} loading={loading} setPage={setPage}/>
       <section className="ov-panel ov-channels" aria-labelledby="ov-channels-title"><div className="ov-panel-head"><div><h2 id="ov-channels-title">Connected channels</h2><p>Manage your publishing destinations</p></div><OverviewAction onClick={() => setPage('accounts')}>Manage</OverviewAction></div>
@@ -1307,7 +1309,7 @@ function LegalPage({ type }) {
         <p><b>Connected YouTube account information.</b> If you choose to connect YouTube, we process the channel information and authorisation permissions returned by Google, along with the credentials needed to maintain that connection.</p>
         <p><b>Connected Meta account information.</b> When you authorize Instagram or Facebook, we process verified account and Page identifiers, names, publishing permissions and encrypted access credentials. Instagram-only authorization does not require Facebook, and we do not infer a single Accounts Center identity from separate grants.</p>
         <p><b>Content and media.</b> Videos, captions, titles, descriptions and other post details you submit are processed to provide the upload and publishing features you choose to use.</p>
-        <p><b>Technical and usage information.</b> Our hosting, database and security infrastructure may process request, diagnostic, device and error information needed to operate and protect the service.</p>
+        <p><b>Technical and usage information.</b> Our hosting, database and security infrastructure may process request, diagnostic, device and error information needed to operate and protect the service. We retain a first-session identifier and onboarding timestamp to distinguish new and returning users; this record does not store OAuth access or refresh tokens.</p>
         <h2>2. Google API and YouTube data</h2>
         <p>When you connect a Google or YouTube account, Google displays the permissions requested and you choose whether to grant them. ApnaFlow uses authorised YouTube data to identify your channel and support the YouTube features you initiate, including preparing and uploading content where available.</p>
         <p>ApnaFlow's use and transfer of information received from Google APIs will comply with the Google API Services User Data Policy, including its Limited Use requirements. We do not sell Google user data, use it for advertising, or transfer it to third parties except as needed to provide the feature you requested, comply with law, or protect the service.</p>
@@ -1463,6 +1465,8 @@ export default function App() {
   const [page, setPage] = useState('landing');
   const [showLandingReveal, setShowLandingReveal] = useState(shouldPlayApnaFlowReveal);
   const [user, setUser] = useState(null);
+  const [authSessionKey, setAuthSessionKey] = useState(null);
+  const [onboardingState, setOnboardingState] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [entitlement, setEntitlement] = useState(null);
   const [entitlementError, setEntitlementError] = useState('');
@@ -1477,6 +1481,20 @@ export default function App() {
   useEffect(() => {
     if (user) setShowLandingReveal(false);
   }, [user]);
+  useEffect(() => {
+    if (!user?.id || !authSessionKey) return;
+    let active = true;
+    // Do not call Supabase from inside the auth-state listener (session lock).
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('apnaflow_onboarding_state');
+        if (!error && typeof data === 'boolean' && active) {
+          setOnboardingState({ userId: user.id, session: authSessionKey, firstSession: data });
+        }
+      } catch { /* Neutral greeting if the personalization service is unavailable. */ }
+    })();
+    return () => { active = false; };
+  }, [user?.id, authSessionKey]);
   useEffect(() => {
     setEntitlement(null);
     setEntitlementError('');
@@ -1510,6 +1528,7 @@ export default function App() {
       if (!active) return;
       if (error) setAuthError(error.message);
       // Restore an existing authenticated session after refresh or a new visit.
+      setAuthSessionKey(sessionKey(data.session));
       setUser(data.session?.user ?? null);
       // The YouTube OAuth callback returns to /?page=accounts&connection=...
       // Restore that destination when the existing Supabase session is present.
@@ -1529,6 +1548,7 @@ export default function App() {
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      setAuthSessionKey(sessionKey(session));
       setUser(session?.user ?? null);
       // A YouTube OAuth callback carries a return destination in the URL.
       // Restore Channels for any valid session event, including INITIAL_SESSION
@@ -1625,5 +1645,5 @@ export default function App() {
     {showLandingReveal && !user && <ApnaFlowExpansionReveal onDone={setShowLandingReveal}/>}
   </>;
   if (entitlement?.userId === user.id && entitlement.gate_enabled && (entitlementError || !entitlement.has_access)) return <div className="app-shell" data-theme={theme}><main className="main-area"><section className="page-content"><div className="panel account-card"><span className="eyebrow">APNAFLOW ACCESS</span><h1>{entitlementError ? 'Access check unavailable' : !entitlement || entitlement.userId !== user.id ? 'Checking your access…' : 'Your subscription is not active.'}</h1><p>{entitlementError || (entitlement ? 'Your ApnaFlow trial or subscription has ended. A paid subscription is required to access the workspace. Checkout is not active yet.' : 'Verifying your account securely.')}</p><button className="button button-outline" onClick={signOut}>Sign out</button>{entitlementError && <button className="button button-outline" onClick={() => window.location.reload()}>Retry</button>}</div></section></main></div>;
-  return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => { if (window.innerWidth <= 780) setSidebarCollapsed(true); }}/><main className="main-area"><WorkspaceTopbar key={user.id + ':' + page} apiBase={workspaceApi.apiBase} getHeaders={workspaceApi.getHeaders} onNavigate={go} onSignOut={signOut} title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user} entitlement={entitlement?.userId === user.id ? entitlement : null}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go} focusedItem={focusedItem}/> : page === 'history' ? <PublishingHistory setPage={go} focusedItem={focusedItem}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
+  return <div className="app-shell" data-theme={theme} data-page={page}><Sidebar page={page} setPage={go} user={user} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} onClose={() => { if (window.innerWidth <= 780) setSidebarCollapsed(true); }}/><main className="main-area"><WorkspaceTopbar key={user.id + ':' + page} apiBase={workspaceApi.apiBase} getHeaders={workspaceApi.getHeaders} onNavigate={go} onSignOut={signOut} title={titleMap[page]} subtitle={subtitles[page]} onCreate={() => go('create')} theme={theme} overview={page === 'overview'} collapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed(v => !v)} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}/>{page === 'overview' ? <Overview key={user.id} setPage={go} user={user} firstSession={onboardingState?.userId === user.id && onboardingState.session === authSessionKey ? onboardingState.firstSession : null} entitlement={entitlement?.userId === user.id ? entitlement : null}/> : page === 'create' ? <CreatePost setPage={go} userId={user.id}/> : page === 'accounts' ? <Accounts setPage={go} user={user}/> : page.startsWith('channel-') ? <Accounts setPage={go} focusPlatform={focusChannel} user={user}/> : page === 'settings' ? <Settings user={user} entitlement={entitlement?.userId === user.id ? entitlement : null}/> : page === 'terms' ? <TermsAndStorage/> : page === 'library' ? <MediaLibrary setPage={go} focusedItem={focusedItem}/> : page === 'history' ? <PublishingHistory setPage={go} focusedItem={focusedItem}/> : <EmptyPage type={page} setPage={go}/>}</main></div>;
 }
