@@ -475,10 +475,10 @@ function unifiedStub(t,{invalidApp=false,missingScope=false,multiple=false,empty
       assert.equal(init.headers.Authorization,'Bearer unified-test-token');
       return response({data:empty?[]:[{id:'17800000000000001',username:'ig_only'},...(multiple?[{id:'17800000000000002',username:'another'}]:[])],...(paged?{paging:{next:'https://graph.facebook.com/next'}}:{})});
     }
-    if(url.pathname.endsWith('/17800000000000001/content_publishing_limit'))return response({data:[{quota_usage:0}]});
+    if(/\/1780000000000000[12]\/content_publishing_limit$/.test(url.pathname))return response({data:[{quota_usage:0}]});
     if(url.pathname.endsWith('/rpc/apnaflow_stage_choices')){
       staged=JSON.parse(init.body);
-      assert.equal(staged.p_login_id,'17800000000000001');
+      assert.equal(staged.p_login_id,'asset-selection');
       assert.equal(staged.p_meta_app_id,'instagram-unified:123');
       assert.equal(staged.p_candidates[0].provider_account_id,'17800000000000001');
       assert.ok(staged.p_candidates[0].scopes.includes('apnaflow:instagram_unified'));
@@ -494,14 +494,14 @@ test('unified Instagram-only flow uses assigned assets with no Facebook Page dis
   assert.equal(redirectResult(await unifiedRoundTrip()),'select_channel:'+accountId);
   assert.ok(staged());
 });
-test('unified Instagram requires exactly one authorized account including no additional pages',async t=>{
+test('unified Instagram stages multiple eligible accounts for explicit selection',async t=>{
   const staged=unifiedStub(t,{multiple:true});
-  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_select_one_asset');
-  assert.equal(staged(),undefined);
+  assert.equal(redirectResult(await unifiedRoundTrip()),'select_channel:'+accountId);
+  assert.equal(staged().p_candidates.length,2);
 });
-test('unified Instagram rejects an additional page of authorized accounts',async t=>{
+test('unified Instagram rejects pagination without a safe cursor',async t=>{
   const staged=unifiedStub(t,{paged:true});
-  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_select_one_asset');
+  assert.equal(redirectResult(await unifiedRoundTrip()),'meta_too_many_assets');
   assert.equal(staged(),undefined);
 });
 test('unified Instagram refuses tokens for another app',async t=>{

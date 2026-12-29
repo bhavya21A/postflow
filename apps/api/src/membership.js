@@ -955,9 +955,8 @@ async function standaloneInstagramCallback(request,env) {
     if(!numericProviderId(profile.id) || !numericProviderId(profile.user_id) || String(profile.id)!==String(initial.user_id) || !profile.username || !['BUSINESS','MEDIA_CREATOR','CREATOR'].includes(String(profile.account_type).toUpperCase())) return redirect('meta_identity_unverified');
     const assetId=String(profile.user_id);
     const candidate={provider_account_id:assetId,username:profile.username,display_name:profile.name||profile.username,scopes:directInstagramScopes,token_expires_at:new Date(Date.now()+Number(long.expires_in)*1000).toISOString(),access_token_ciphertext:await encryptToken(long.access_token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null};
-    // Existing transactional RPCs permanently bind the distinct login namespace
-    // and globally claim the professional Instagram asset. A Facebook login
-    // cannot replace this lock; any cross-login transfer requires reviewed support.
+    // Bind the Instagram asset independently of the optional Facebook login.
+    // A different Instagram asset cannot replace this lock without reviewed support.
     return completeChannelAuthorization(env,payload.userId,'instagram',[candidate],redirect,{loginId:assetId,metaAppId:'instagram-login:'+env.INSTAGRAM_APP_ID,loginName:'Instagram @'+profile.username});
   } catch {console.error('Standalone Instagram authorization failed');return redirect('instagram_standalone_error');}
 }
@@ -1002,24 +1001,41 @@ async function unifiedInstagramCallback(request,env) {
     const checked=(await metaRequest(debugUrl.toString())).data;
     if(!checked?.is_valid || String(checked.app_id)!==String(env.META_APP_ID) || !['SYSTEM_USER','USER'].includes(checked.type)) return redirect('meta_identity_unverified');
     if(!Array.isArray(checked.scopes) || !unifiedInstagramScopes.every(scope=>checked.scopes.includes(scope))) return redirect('meta_permissions_missing');
+    // Discover only assets explicitly granted to the integration. Never follow
+    // a provider-supplied URL with the bearer token; reconstruct cursor requests.
     const assetsUrl=new URL(metaGraphBase(env)+'/me/assigned_instagram_accounts');
-    assetsUrl.search=new URLSearchParams({fields:'id,username',limit:'2'}).toString();
-    const assets=await metaRequest(assetsUrl.toString(),{headers:{Authorization:'Bearer '+token}});
-    if(!Array.isArray(assets.data) || !assets.data.length) return redirect('instagram_no_accounts');
-    // A single explicitly shared asset becomes the permanent identity lock.
-    // Do not bind to a /me system-user ID or treat it as a Facebook user.
-    if(assets.data.length!==1 || assets.paging?.next) return redirect('instagram_select_one_asset');
-    const ig=assets.data[0];
-    if(!numericProviderId(ig.id) || !ig.username) return redirect('meta_identity_unverified');
-    const id=String(ig.id);
+    assetsUrl.search=new URLSearchParams({fields:'id,username',limit:'50'}).toString();
+    const headers={Authorization:'Bearer '+token};
+    const assigned=new Map(), seenCursors=new Set();
+    for(let page=0;page<10;page++) {
+      const assets=await metaRequest(assetsUrl.toString(),{headers});
+      if(!Array.isArray(assets.data)) return redirect('meta_identity_unverified');
+      for(const ig of assets.data) if(numericProviderId(ig.id) && ig.username) assigned.set(String(ig.id),ig);
+      if(assigned.size>100) return redirect('meta_too_many_assets');
+      if(!assets.paging?.next) break;
+      const after=assets.paging?.cursors?.after;
+      if(!after || seenCursors.has(after) || page===9) return redirect('meta_too_many_assets');
+      seenCursors.add(after);
+      assetsUrl.searchParams.set('after',after);
+    }
+    if(!assigned.size) return redirect('instagram_no_accounts');
     const granular=Array.isArray(checked.granular_scopes)?checked.granular_scopes:[];
-    if(unifiedInstagramScopes.some(scope=>granular.some(g=>g.scope===scope && Array.isArray(g.target_ids)) && !granular.some(g=>g.scope===scope && Array.isArray(g.target_ids) && g.target_ids.some(target=>numericProviderId(target) && String(target)===id)))) return redirect('meta_permissions_missing');
-    const quotaUrl=new URL(metaGraphBase(env)+'/'+encodeURIComponent(id)+'/content_publishing_limit');
-    quotaUrl.searchParams.set('fields','quota_usage,config');
-    const quota=await metaRequest(quotaUrl.toString(),{headers:{Authorization:'Bearer '+token}});
-    if(!Array.isArray(quota.data) || !quota.data.some(row=>Number.isFinite(row.quota_usage))) return redirect('meta_permissions_missing');
-    const candidate={provider_account_id:id,username:ig.username,display_name:ig.username,scopes:[...unifiedInstagramScopes,unifiedInstagramMarker],token_expires_at:checked.expires_at>0?new Date(checked.expires_at*1000).toISOString():null,access_token_ciphertext:await encryptToken(token,env.TOKEN_ENCRYPTION_KEY),refresh_token_ciphertext:null};
-    return completeChannelAuthorization(env,payload.userId,'instagram',[candidate],redirect,{loginId:id,metaAppId:'instagram-unified:'+env.META_APP_ID,loginName:'Instagram @'+ig.username});
+    const expires=[checked.expires_at,checked.data_access_expires_at].map(Number).filter(value=>Number.isFinite(value)&&value>0);
+    const expiresAt=expires.length?Math.min(...expires):null;
+    if(expiresAt!==null && expiresAt*1000<=Date.now()) return redirect('instagram_standalone_error');
+    const ciphertext=await encryptToken(token,env.TOKEN_ENCRYPTION_KEY);
+    const candidates=[];
+    for(const [id,ig] of assigned) {
+      if(unifiedInstagramScopes.some(scope=>granular.some(g=>g.scope===scope && Array.isArray(g.target_ids)) && !granular.some(g=>g.scope===scope && Array.isArray(g.target_ids) && g.target_ids.some(target=>numericProviderId(target) && String(target)===id)))) continue;
+      const quotaUrl=new URL(metaGraphBase(env)+'/'+encodeURIComponent(id)+'/content_publishing_limit');
+      quotaUrl.searchParams.set('fields','quota_usage,config');
+      const quota=await metaRequest(quotaUrl.toString(),{headers}).catch(()=>null);
+      if(!Array.isArray(quota?.data) || !quota.data.some(row=>Number.isFinite(row.quota_usage))) continue;
+      candidates.push({provider_account_id:id,username:ig.username,display_name:ig.username,scopes:[...unifiedInstagramScopes,unifiedInstagramMarker],token_expires_at:expiresAt?new Date(expiresAt*1000).toISOString():null,access_token_ciphertext:ciphertext,refresh_token_ciphertext:null});
+    }
+    if(!candidates.length) return redirect('meta_permissions_missing');
+    // The database resolves the asset identity atomically after the user's choice.
+    return completeChannelAuthorization(env,payload.userId,'instagram',candidates,redirect,{loginId:'asset-selection',metaAppId:'instagram-unified:'+env.META_APP_ID,loginName:null});
   } catch {console.error('Unified Instagram authorization failed');return redirect('instagram_standalone_error');}
 }
 
