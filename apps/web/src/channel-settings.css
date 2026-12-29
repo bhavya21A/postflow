@@ -48,7 +48,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
-.app-shell .channel-settings-page .account-card {
+.app-shell .channel-settings-page .account-grid > .account-card {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) minmax(145px, max-content);
   grid-template-rows: auto auto auto;
@@ -100,7 +100,7 @@
   flex: none;
   box-shadow: none;
 }
-.app-shell .channel-settings-page .account-card h3 {
+.app-shell .channel-settings-page .account-grid > .account-card h3 {
   grid-column: 2;
   grid-row: 1;
   margin: 0;
@@ -108,7 +108,7 @@
   line-height: 1.3;
   color: var(--pc-text);
 }
-.app-shell .channel-settings-page .account-card > p {
+.app-shell .channel-settings-page .account-grid > .account-card > p {
   grid-column: 2;
   grid-row: 2;
   min-height: 0;
@@ -136,7 +136,7 @@
 .app-shell .channel-settings-page .account-requirement span {
   color: var(--pc-muted);
 }
-.app-shell .channel-settings-page .account-card .button {
+.app-shell .channel-settings-page .account-grid > .account-card .button {
   grid-column: 3;
   grid-row: 2 / 4;
   align-self: center;
@@ -302,7 +302,7 @@
 }
 
 @media (max-width: 1050px) {
-  .app-shell .channel-settings-page .account-card {
+  .app-shell .channel-settings-page .account-grid > .account-card {
     grid-template-columns: 44px minmax(0, 1fr);
     grid-template-rows: auto auto auto auto auto;
   }
@@ -316,9 +316,9 @@
     grid-row: 2;
     justify-self: start;
   }
-  .app-shell .channel-settings-page .account-card > p { grid-row: 3; }
+  .app-shell .channel-settings-page .account-grid > .account-card > p { grid-row: 3; }
   .app-shell .channel-settings-page .account-requirement { grid-row: 4; }
-  .app-shell .channel-settings-page .account-card .button {
+  .app-shell .channel-settings-page .account-grid > .account-card .button {
     grid-column: 2;
     grid-row: 5;
     justify-self: start;
@@ -329,10 +329,10 @@
   .app-shell .channel-settings-page :is(.account-card,.channel-settings-card,.account-help) {
     padding: 18px;
   }
-  .app-shell .channel-settings-page .account-card > p,
+  .app-shell .channel-settings-page .account-grid > .account-card > p,
   .app-shell .channel-settings-page .account-requirement,
-  .app-shell .channel-settings-page .account-card .button { grid-column: 1 / -1; }
-  .app-shell .channel-settings-page .account-card .button { width: 100%; }
+  .app-shell .channel-settings-page .account-grid > .account-card .button { grid-column: 1 / -1; }
+  .app-shell .channel-settings-page .account-grid > .account-card .button { width: 100%; }
   .app-shell .channel-settings-page .channel-settings-fields .field-label {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -354,4 +354,189 @@
     border: 0;
     border-top: 1px solid var(--pc-line);
   }
+}
+
+
+/* Shared dashboard theme parity. The Accounts route reuses the channel cards
+   without the focused channel class; legacy paper-only styles otherwise leak
+   into it and the workspace settings. Keep the public landing untouched. */
+.app-shell[data-theme] {
+  color-scheme: dark;
+  --pc-platform-instagram: #f3a0b2;
+  --pc-platform-youtube: #ff8880;
+  --pc-platform-facebook: #8db9f6;
+}
+.app-shell[data-theme="light"] {
+  color-scheme: light;
+  --pc-surface-strong: #eeece7;
+  --pc-platform-instagram: #a93f62;
+  --pc-platform-youtube: #b63730;
+  --pc-platform-facebook: #295da6;
+}
+.app-shell[data-theme] .main-area {
+  background: var(--pc-bg);
+  color: var(--pc-text);
+}
+.app-shell[data-theme] .platform-icon.instagram { color: var(--pc-platform-instagram); }
+.app-shell[data-theme] .platform-icon.youtube { color: var(--pc-platform-youtube); }
+.app-shell[data-theme] .platform-icon.facebook { color: var(--pc-platform-facebook); }
+.app-shell[data-theme] :is(.connected-label, .not-connected) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: .025em;
+}
+.app-shell[data-theme] .connected-label { color: var(--pc-success); }
+.app-shell[data-theme] .not-connected { color: var(--pc-muted); }
+.app-shell[data-theme] :is(.connected-label, .not-connected) i {
+  flex: none;
+  background: currentColor;
+  margin: 0;
+  box-shadow: none;
+}
+.app-shell .page-content :is(.account-card, .profile-settings-card, .settings-info-card, .account-help) {
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
+  color: var(--pc-text);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-shell .page-content :is(.account-help h2, .profile-settings-card h2, .settings-info-card h3) {
+  color: var(--pc-text);
+}
+.app-shell .page-content :is(.account-help p, .profile-settings-card p, .settings-info-card p, .settings-muted-label) {
+  color: var(--pc-muted);
+}
+.app-shell .page-content .button-outline {
+  background: var(--pc-surface);
+  border-color: var(--pc-line);
+  color: var(--pc-text);
+}
+.app-shell .page-content .button-outline:hover:not(:disabled) {
+  background: var(--pc-surface-soft);
+  border-color: var(--pc-accent);
+  color: var(--pc-text);
+}
+.app-shell .page-content .button-outline:disabled { opacity: .6; cursor: not-allowed; }
+.app-shell .page-content .account-requirement {
+  background: transparent;
+  color: var(--pc-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.app-shell .page-content .account-requirement b { color: var(--pc-text); font-size: 13px; }
+.app-shell .page-content .account-requirement span { color: var(--pc-muted); }
+.app-shell .page-content .security-points {
+  background: transparent;
+  color: var(--pc-muted);
+  border-color: var(--pc-line);
+}
+.app-shell .page-content .security-points svg { color: var(--pc-success); flex: none; }
+.app-shell .page-content .inline-notice svg { color: var(--pc-accent-strong); flex: none; }
+
+/* All-channels route: retain the existing three-card layout. */
+.app-shell[data-page="accounts"] .page-content {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0;
+  padding: clamp(24px, 3.2vw, 48px) clamp(18px, 3.2vw, 54px) 48px;
+}
+.app-shell[data-page="accounts"] .page-intro h1 {
+  color: var(--pc-text);
+  font-size: clamp(29px, 3.3vw, 43px);
+  line-height: 1.12;
+  margin: 0 0 8px;
+}
+.app-shell[data-page="accounts"] .page-intro p { font-size: 14px; line-height: 1.6; }
+.app-shell[data-page="accounts"] .account-grid > .account-card {
+  min-width: 0;
+  padding: 22px;
+  border-radius: 12px;
+  gap: 10px;
+}
+.app-shell[data-page="accounts"] .account-card-top { margin-bottom: 3px; gap: 8px; }
+.app-shell[data-page="accounts"] .account-card h3 { font-size: 20px; margin: 0; }
+.app-shell[data-page="accounts"] .account-card > p { font-size: 14px; line-height: 1.55; }
+.app-shell[data-page="accounts"] .account-requirement { margin: 0 0 auto; padding: 0; }
+.app-shell[data-page="accounts"] .account-card .button {
+  min-height: 42px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 4px;
+  border-radius: 8px;
+}
+.app-shell[data-page="accounts"] .account-grid > .account-card > .button:first-of-type {
+  background: var(--pc-accent);
+  border-color: var(--pc-accent);
+  color: var(--pc-accent-ink);
+}
+.app-shell[data-page="accounts"] .account-grid > .account-card > .button:first-of-type:hover:not(:disabled) {
+  background: var(--pc-accent-strong);
+  border-color: var(--pc-accent-strong);
+}
+.app-shell[data-page="accounts"] .account-help {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  padding: 24px;
+  border-radius: 12px;
+}
+.app-shell[data-page="accounts"] .account-help h2 { font-size: 20px; line-height: 1.3; }
+.app-shell[data-page="accounts"] :is(.account-help p, .security-points) { font-size: 13px; line-height: 1.6; }
+.app-shell[data-page="accounts"] .security-points { margin: 0; padding: 0 0 0 24px; border-left: 1px solid var(--pc-line); }
+
+/* Focused connection rows may contain a second, disconnect action. Give it
+   its own grid row and keep the channel chooser as a vertical list. */
+.app-shell .channel-settings-page .account-grid > .account-card > .button:nth-of-type(2) {
+  grid-row: 4;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+  border-color: var(--pc-line);
+}
+.app-shell .channel-settings-page .account-grid > .account-card > .button:nth-of-type(2):hover:not(:disabled) {
+  background: var(--pc-surface-soft);
+  color: var(--pc-text);
+  border-color: var(--pc-accent);
+}
+.app-shell .channel-settings-page > .account-card { margin-bottom: 16px; min-height: 0; }
+.app-shell .channel-settings-page > .account-card > p { min-height: 0; font-size: 14px; }
+.app-shell .channel-settings-page > .account-card .button { margin-top: 10px; }
+
+/* Workspace profile and preferences retain their existing arrangement. */
+.app-shell .settings-page .profile-settings-head { border-color: var(--pc-line); }
+.app-shell .settings-page .profile-large-avatar {
+  background: var(--pc-accent);
+  color: var(--pc-accent-ink);
+}
+.app-shell .settings-page .profile-detail-grid > div {
+  background: var(--pc-surface-soft);
+  border-color: var(--pc-line);
+}
+.app-shell .settings-page .profile-detail-grid span {
+  color: var(--pc-muted);
+  font-size: 10px;
+}
+.app-shell .settings-page .profile-detail-grid b { color: var(--pc-text); font-size: 13px; }
+.app-shell .settings-page .settings-card-icon {
+  background: var(--pc-surface-soft);
+  color: var(--pc-accent-strong);
+}
+.app-shell .settings-page :is(.profile-settings-card p, .settings-info-card p) { font-size: 13px; line-height: 1.6; }
+.app-shell .settings-page .settings-muted-label { font-size: 10px; }
+
+@media (max-width: 1050px) {
+  .app-shell .channel-settings-page .account-grid > .account-card > .button:nth-of-type(2) { grid-row: 6; }
+  .app-shell[data-page="accounts"] .account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .app-shell[data-page="accounts"] .account-grid { grid-template-columns: minmax(0, 1fr); }
+  .app-shell[data-page="accounts"] .account-help { grid-template-columns: 1fr; gap: 16px; padding: 18px; }
+  .app-shell[data-page="accounts"] .security-points { padding: 16px 0 0; border: 0; border-top: 1px solid var(--pc-line); }
 }
