@@ -124,9 +124,9 @@ test('verified same-Google YouTube channel passes identity into the database RPC
   const {result}=await oauthRoundTrip('youtube');
   assert.equal(redirectResult(result),'youtube_connected');assert.ok(saved);
 });
-test('Meta starts separate least-privilege consent without using a system-user or combined config',async t=>{
+test('Meta starts separate consent with optional business asset discovery permission',async t=>{
   oauthStub(t,()=>assert.fail('Unexpected request'));
-  for(const [platform,scopes] of [['facebook','pages_show_list,pages_read_engagement,pages_manage_posts'],['instagram','pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish']]) {
+  for(const [platform,scopes] of [['facebook','pages_show_list,pages_read_engagement,pages_manage_posts,business_management'],['instagram','pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish,business_management']]) {
     const result=await worker.fetch(req('/oauth/'+platform+'/start','POST'),{...oauthEnv,META_USER_LOGIN_CONFIG_ID:'',META_INSTAGRAM_CONFIG_ID:'legacy'});
     assert.equal(result.status,200);
     const url=new URL((await result.json()).authorization_url);
@@ -293,7 +293,23 @@ for(const condition of ['wrongPage','wrongApp','wrongUser','missingGrant','wrong
 test('no explicit asset grants: zero listed Pages never triggers guessed Page or Instagram lookup',async t=>{
   const state=directGrantStub(t,{platform:'instagram',directIg:true,missingGrant:true});
   const {result}=await oauthRoundTrip('instagram');
-  assert.equal(redirectResult(result),'instagram_no_accounts');
+  assert.equal(redirectResult(result),'meta_business_permission_missing');
   assert.deepEqual(state().queried,[]);
   assert.equal(state().staged,undefined);
 });
+
+for(const platform of ['facebook','instagram']) {
+  for(const granted of [false,true]) {
+    test(platform+' empty business-owned Page discovery reports whether optional permission was granted ('+granted+')',async t=>{
+      oauthStub(t,(url)=>{
+        if(url.pathname.endsWith('/oauth/access_token'))return response({access_token:'meta-token'});
+        if(url.pathname.endsWith('/debug_token'))return response({data:{is_valid:true,type:'USER',app_id:'123',user_id:'meta-A',scopes:['pages_show_list','pages_read_engagement','pages_manage_posts','instagram_basic','instagram_content_publish',...(granted?['business_management']:[])]}});
+        if(url.pathname.endsWith('/me/accounts'))return response({data:[]});
+        if(url.pathname.endsWith('/me'))return response({id:'meta-A'});
+        assert.fail('No unauthorized asset lookup: '+url.pathname);
+      });
+      const {result}=await oauthRoundTrip(platform);
+      assert.equal(redirectResult(result),granted?(platform==='facebook'?'facebook_no_publishable_pages':'instagram_no_accounts'):'meta_business_permission_missing');
+    });
+  }
+}

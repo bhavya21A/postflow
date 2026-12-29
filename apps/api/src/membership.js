@@ -920,7 +920,7 @@ async function startMetaOAuth(request, env, cors, platform) {
   const login = new URL('https://www.facebook.com/' + (env.META_GRAPH_API_VERSION || 'v27.0') + '/dialog/oauth');
   login.search = new URLSearchParams({
     client_id:env.META_APP_ID, redirect_uri:new URL('/oauth/meta/callback',request.url).toString(),
-    response_type:'code', scope:metaScopes(platform).join(','), auth_type:'rerequest', state,
+    response_type:'code', scope:[...metaScopes(platform),'business_management'].join(','), auth_type:'rerequest', state,
   }).toString();
   return json({authorization_url:login.toString()},200,{...cors,'Set-Cookie':'pf_meta_state='+state+'; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=600'});
 }
@@ -961,7 +961,10 @@ async function metaCallback(request,env) {
     const me=await metaRequest(meUrl.toString(),{headers:{Authorization:'Bearer '+token}});
     if(!me.id || String(me.id)!==String(checked.user_id)) return redirect('meta_identity_unverified');
     const scopes=Array.isArray(checked.scopes) ? checked.scopes : [];
+    // Business-owned Pages require business_management for /me/accounts. It is
+    // requested for discovery, but is optional for Pages not owned by a portfolio.
     const required=metaScopes(platform);
+    const hasBusinessManagement=scopes.includes('business_management');
     if(!required.every(scope=>scopes.includes(scope))) return redirect('meta_permissions_missing');
     const pages=[];
     let after;
@@ -1062,8 +1065,9 @@ async function metaCallback(request,env) {
         taskMetadataMissing:pages.filter(page=>!Array.isArray(page.tasks)).length,
         grantedPageTargets:targets('pages_show_list').size,
         grantedInstagramTargets:targets('instagram_content_publish').size,
-        directPages,directInstagram,
+        directPages,directInstagram,hasBusinessManagement,
       });
+      if(!pages.length && !targets('pages_show_list').size && !targets('instagram_content_publish').size && !hasBusinessManagement) return redirect('meta_business_permission_missing');
     }
     // Always show a selection/confirmation before locking the Meta identity.
     return completeChannelAuthorization(env,payload.userId,platform,[...byId.values()],redirect,{loginId:String(me.id),metaAppId:String(env.META_APP_ID),loginName:me.name || null});

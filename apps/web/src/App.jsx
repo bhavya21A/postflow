@@ -909,6 +909,7 @@ function Accounts({ setPage, focusPlatform, user }) {
     meta_user_login_not_configured:'The shared Meta login is not configured for testing yet.',
     meta_identity_unverified:'Meta did not provide a verifiable personal login. No connection was changed.',
     meta_permissions_missing:'Grant the required permissions for the selected channel and try again.',
+    meta_business_permission_missing:'Meta did not return any Pages. If your Page belongs to a business portfolio, allow business asset access when reconnecting. ApnaFlow uses this permission to discover eligible channels.',
     meta_state_error:'The Meta authorization expired or could not be verified. Please connect again.',
     meta_connection_error:'Could not verify your Meta connection. Please try again.',
     meta_too_many_assets:'There are too many eligible assets to list. Limit the assets authorized in Meta and reconnect.',
