@@ -1295,13 +1295,13 @@ function LegalPage({ type }) {
   const privacy = type === 'privacy';
   const title = privacy ? 'Privacy Policy' : 'Terms of Service';
   return <main className="legal-page">
-    <nav className="legal-nav"><a className="legal-brand" href="/"><img src="/postcircuit-mark.svg" alt=""/> postcircuit</a><a href="/">Back to PostCircuit <ArrowRight size={14}/></a></nav>
+    <nav className="legal-nav"><a className="legal-brand" href="/"><img src="/postcircuit-mark.svg" alt=""/> ApnaFlow</a><a href="/">Back to ApnaFlow <ArrowRight size={14}/></a></nav>
     <article className="legal-content">
-      <div className="eyebrow">POSTCIRCUIT · BY CREOVIS</div>
+      <div className="eyebrow">APNAFLOW · BY CREOVIS</div>
       <h1>{title}<span className="accent-dot">.</span></h1>
       <p className="legal-updated">Effective date: 13 December 2026 · Last updated: 29 December 2026</p>
       {privacy ? <>
-        <p>PostCircuit is a publishing workflow product operated by CREOVIS. This policy explains how PostCircuit handles information when you use the service at postcircuit.creovis.co.</p>
+        <p>ApnaFlow is a publishing workflow product operated by CREOVIS. This policy explains how ApnaFlow handles information when you use the service at apnaflow.creovis.co.</p>
         <h2>1. Information we collect and process</h2>
         <p><b>Account information.</b> When you sign in with Google through Supabase Authentication, we receive account information made available by the sign-in flow, such as your email address, user identifier and basic profile details.</p>
         <p><b>Connected YouTube account information.</b> If you choose to connect YouTube, we process the channel information and authorisation permissions returned by Google, along with the credentials needed to maintain that connection.</p>
@@ -1309,52 +1309,52 @@ function LegalPage({ type }) {
         <p><b>Content and media.</b> Videos, captions, titles, descriptions and other post details you submit are processed to provide the upload and publishing features you choose to use.</p>
         <p><b>Technical and usage information.</b> Our hosting, database and security infrastructure may process request, diagnostic, device and error information needed to operate and protect the service.</p>
         <h2>2. Google API and YouTube data</h2>
-        <p>When you connect a Google or YouTube account, Google displays the permissions requested and you choose whether to grant them. PostCircuit uses authorised YouTube data to identify your channel and support the YouTube features you initiate, including preparing and uploading content where available.</p>
-        <p>PostCircuit's use and transfer of information received from Google APIs will comply with the Google API Services User Data Policy, including its Limited Use requirements. We do not sell Google user data, use it for advertising, or transfer it to third parties except as needed to provide the feature you requested, comply with law, or protect the service.</p>
-        <p>You can revoke PostCircuit's Google access from your Google Account security settings. Revocation may disable connected features. Removing a connection in the app may not automatically revoke Google's permission.</p>
+        <p>When you connect a Google or YouTube account, Google displays the permissions requested and you choose whether to grant them. ApnaFlow uses authorised YouTube data to identify your channel and support the YouTube features you initiate, including preparing and uploading content where available.</p>
+        <p>ApnaFlow's use and transfer of information received from Google APIs will comply with the Google API Services User Data Policy, including its Limited Use requirements. We do not sell Google user data, use it for advertising, or transfer it to third parties except as needed to provide the feature you requested, comply with law, or protect the service.</p>
+        <p>You can revoke ApnaFlow's Google access from your Google Account security settings. Revocation may disable connected features. Removing a connection in the app may not automatically revoke Google's permission.</p>
         <h2>3. How we use information</h2>
         <p>We use information to authenticate users, connect supported channels, store and manage media and post details, carry out publishing actions requested by users, provide support, maintain security, troubleshoot errors and improve reliability.</p>
         <h2>4. Service providers</h2>
-        <p>PostCircuit uses Supabase for authentication and database services, Cloudflare for application hosting and media infrastructure, Google APIs when you connect Google or YouTube, and Meta APIs when you connect Instagram or Facebook. These providers process information as necessary to deliver their services and under their applicable terms and privacy commitments.</p>
+        <p>ApnaFlow uses Supabase for authentication and database services, Cloudflare for application hosting and media infrastructure, Google APIs when you connect Google or YouTube, and Meta APIs when you connect Instagram or Facebook. These providers process information as necessary to deliver their services and under their applicable terms and privacy commitments.</p>
         <h2>5. Storage and security</h2>
-        <p>PostCircuit is designed to use private application storage for uploaded media. Access to stored media and account information is intended to be limited to the service and authorised users. Google and Meta OAuth credentials are encrypted before being stored by the application. We use reasonable technical and organisational safeguards, but no online service can guarantee absolute security.</p>
+        <p>ApnaFlow is designed to use private application storage for uploaded media. Access to stored media and account information is intended to be limited to the service and authorised users. Google and Meta OAuth credentials are encrypted before being stored by the application. We use reasonable technical and organisational safeguards, but no online service can guarantee absolute security.</p>
         <h2>6. Retention and deletion</h2>
         <p>We retain account, connection, post and media information for as long as needed to provide the service, maintain security and meet legal obligations. You may request deletion of your account information or content by contacting CREOVIS through its <a href="https://creovis.co/contact">contact page</a>. Some records may be retained where required for security, dispute resolution or legal compliance. You can revoke Google or Meta access through the relevant platform. Disconnecting removes stored publishing credentials, while verified channel claims may be retained to prevent duplicate claims and trial abuse, subject to applicable law and deletion requests. Uploaded cloud videos become eligible for automatic deletion after 30 days; active publishing jobs may delay deletion. Publishing history may remain.</p>
         <h2>7. Your responsibilities and third-party services</h2>
         <p>You are responsible for ensuring that content you upload and publish is lawful and that you have the necessary rights and permissions. Connected platforms are independent services governed by their own terms and privacy policies.</p>
         <h2>8. Children</h2>
-        <p>PostCircuit is not designed for children and should not be used by anyone who is not permitted to use the connected services under their applicable age requirements.</p>
+        <p>ApnaFlow is not designed for children and should not be used by anyone who is not permitted to use the connected services under their applicable age requirements.</p>
         <h2>9. Changes and contact</h2>
         <p>We may update this policy as the product or applicable requirements change. The latest version will be published at this URL. For privacy questions or requests, contact CREOVIS through <a href="https://creovis.co/contact">creovis.co/contact</a>.</p>
       </> : <>
-        <p>These Terms of Service govern your access to and use of PostCircuit, a publishing workflow product operated by CREOVIS. By using PostCircuit, you agree to these Terms.</p>
+        <p>These Terms of Service govern your access to and use of ApnaFlow, a publishing workflow product operated by CREOVIS. By using ApnaFlow, you agree to these Terms.</p>
         <h2>1. The service</h2>
-        <p>PostCircuit helps users prepare, manage and publish content to supported social platforms. Features may change, be limited, or be unavailable while the product is in early access. We do not guarantee uninterrupted availability or that every attempted post will be accepted by a third-party platform.</p>
+        <p>ApnaFlow helps users prepare, manage and publish content to supported social platforms. Features may change, be limited, or be unavailable while the product is in early access. We do not guarantee uninterrupted availability or that every attempted post will be accepted by a third-party platform.</p>
         <h2>2. Accounts and connected channels</h2>
         <p>You are responsible for your account and for activity carried out through it. You may connect only social accounts that you own or are authorised to manage. You are responsible for maintaining access to your Google account and reviewing the permissions you grant. A workspace supports one YouTube channel, one eligible professional Instagram account and one Facebook Page. Facebook is optional for Instagram authorization. Each grant is verified independently; confirming a connection binds its verified login or Instagram asset to your workspace. A locked Instagram asset cannot be substituted by a different Facebook authorization. Previously claimed channels cannot be reclaimed by another workspace without verified support-assisted recovery. Disconnecting a channel does not reset channel claims or trial history.</p>
         <h2>3. Your content and rights</h2>
-        <p>You retain ownership of content you submit. You grant PostCircuit and its service providers permission to host, process, transmit and adapt that content only as needed to operate the features you request. You confirm that you have all rights, licences, permissions and consents required to upload and publish your content.</p>
+        <p>You retain ownership of content you submit. You grant ApnaFlow and its service providers permission to host, process, transmit and adapt that content only as needed to operate the features you request. You confirm that you have all rights, licences, permissions and consents required to upload and publish your content.</p>
         <h2>4. Publishing and platform rules</h2>
-        <p>You are responsible for reviewing your video, caption, title, description, audience settings and other publishing details before publishing. You must follow the terms, community guidelines, API rules and applicable policies of YouTube, Instagram, Facebook and any other connected platform. A successful action in PostCircuit does not guarantee distribution, reach, recommendation or continued availability on a platform.</p>
+        <p>You are responsible for reviewing your video, caption, title, description, audience settings and other publishing details before publishing. You must follow the terms, community guidelines, API rules and applicable policies of YouTube, Instagram, Facebook and any other connected platform. A successful action in ApnaFlow does not guarantee distribution, reach, recommendation or continued availability on a platform.</p>
         <h2>5. Shared media storage</h2>
-        <p>PostCircuit is designed around a shared application storage pool with a 100 GiB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Cloud video copies are eligible for automatic deletion 30 days after upload, subject to active publishing jobs. Deletion may be irreversible; do not rely on PostCircuit as your only backup.</p>
+        <p>ApnaFlow is designed around a shared application storage pool with a 100 GiB active-storage limit across users. This is an application-level limit, not a guarantee of Cloudflare plan capacity or billing allowances. Uploads may be paused when the limit is reached. Users should delete media they no longer need to release space. Cloud video copies are eligible for automatic deletion 30 days after upload, subject to active publishing jobs. Deletion may be irreversible; do not rely on ApnaFlow as your only backup.</p>
         <h2>6. Acceptable use</h2>
-        <p>You must not use PostCircuit to violate law or another person's rights, upload malware or unlawful content, attempt unauthorised access, interfere with the service, evade platform limits, or misuse third-party APIs. We may restrict access when reasonably necessary to protect users, the service or third parties.</p>
+        <p>You must not use ApnaFlow to violate law or another person's rights, upload malware or unlawful content, attempt unauthorised access, interfere with the service, evade platform limits, or misuse third-party APIs. We may restrict access when reasonably necessary to protect users, the service or third parties.</p>
         <h2>7. Third-party services</h2>
         <p>Google, YouTube, Meta and other connected platforms are independent services. Their availability, API permissions, publishing rules and decisions are outside CREOVIS's control. Your use of those services remains subject to their own terms.</p>
         <h2>8. Intellectual property</h2>
-        <p>PostCircuit's software, name, logos and service materials are owned by CREOVIS or its licensors. These Terms grant you a limited, non-exclusive, revocable right to use the service for its intended purpose. They do not transfer ownership of the service or your content.</p>
+        <p>ApnaFlow's software, name, logos and service materials are owned by CREOVIS or its licensors. These Terms grant you a limited, non-exclusive, revocable right to use the service for its intended purpose. They do not transfer ownership of the service or your content.</p>
         <h2>9. Availability, disclaimers and liability</h2>
-        <p>PostCircuit is provided on an “as available” basis. To the extent permitted by applicable law, CREOVIS disclaims implied warranties and is not liable for indirect or consequential losses arising from use of the service. Nothing in these Terms limits rights or liability that cannot legally be limited.</p>
+        <p>ApnaFlow is provided on an “as available” basis. To the extent permitted by applicable law, CREOVIS disclaims implied warranties and is not liable for indirect or consequential losses arising from use of the service. Nothing in these Terms limits rights or liability that cannot legally be limited.</p>
         <h2>10. Suspension and termination</h2>
-        <p>You may stop using PostCircuit at any time and revoke Google or Meta access through the relevant platform. We may suspend or terminate access for material breach, unlawful use or security risks. Data handling after termination is described in the <a href="/privacy-policy">Privacy Policy</a>.</p>
+        <p>You may stop using ApnaFlow at any time and revoke Google or Meta access through the relevant platform. We may suspend or terminate access for material breach, unlawful use or security risks. Data handling after termination is described in the <a href="/privacy-policy">Privacy Policy</a>.</p>
         <h2>11. Changes to these Terms</h2>
-        <p>We may revise these Terms as PostCircuit develops. The latest version will be posted at this URL with an updated effective date. Continued use after changes take effect constitutes acceptance to the extent permitted by law.</p>
+        <p>We may revise these Terms as ApnaFlow develops. The latest version will be posted at this URL with an updated effective date. Continued use after changes take effect constitutes acceptance to the extent permitted by law.</p>
         <h2>12. Contact</h2>
         <p>For questions about these Terms, contact CREOVIS through <a href="https://creovis.co/contact">creovis.co/contact</a>.</p>
       </>}
     </article>
-    <footer className="legal-footer"><a href="/">PostCircuit</a><span> A CREOVIS product · © 2026 PostCircuit</span><a href={privacy ? "/terms-of-service" : "/privacy-policy"}>{privacy ? "Terms of Service" : "Privacy Policy"}</a></footer>
+    <footer className="legal-footer"><a href="/">ApnaFlow</a><span> A CREOVIS product · © 2026 ApnaFlow</span><a href={privacy ? "/terms-of-service" : "/privacy-policy"}>{privacy ? "Terms of Service" : "Privacy Policy"}</a></footer>
   </main>;
 }
 
@@ -1565,7 +1565,7 @@ export default function App() {
     // user on the Channels destination through the app's Google sign-in round-trip.
     const returnParams = new URLSearchParams(window.location.search);
     const returnToAccounts = returnParams.get('page') === 'accounts' || returnParams.has('connection');
-    const redirectUrl = new URL('/', 'https://postcircuit.creovis.co');
+    const redirectUrl = new URL('/', 'https://apnaflow.creovis.co');
     if (returnToAccounts) {
       redirectUrl.searchParams.set('page', 'accounts');
       const connection = returnParams.get('connection');

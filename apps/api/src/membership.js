@@ -930,7 +930,7 @@ async function standaloneInstagramCallback(request,env) {
   const url=new URL(request.url);
   const state=url.searchParams.get('state');
   const cookieState=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('pf_ig_direct_state='))?.slice('pf_ig_direct_state='.length);
-  const redirect=result=>new Response(null,{status:302,headers:{Location:(env.APP_URL||'https://postcircuit.creovis.co')+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_ig_direct_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram-standalone/callback; Max-Age=0','Cache-Control':'no-store'}});
+  const redirect=result=>new Response(null,{status:302,headers:{Location:(env.APP_URL||'https://apnaflow.creovis.co')+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_ig_direct_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram-standalone/callback; Max-Age=0','Cache-Control':'no-store'}});
   try {
     if(!directInstagramEnabled(env)) return redirect('instagram_standalone_unavailable');
     if(!state || state!==cookieState || url.pathname!=='/oauth/instagram-standalone/callback') return redirect('instagram_state_error');
@@ -982,7 +982,7 @@ async function unifiedInstagramCallback(request,env) {
   const url=new URL(request.url);
   const state=url.searchParams.get('state');
   const cookieState=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('pf_ig_unified_state='))?.slice('pf_ig_unified_state='.length);
-  const redirect=result=>new Response(null,{status:302,headers:{Location:(env.APP_URL||'https://postcircuit.creovis.co')+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_ig_unified_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=0','Cache-Control':'no-store'}});
+  const redirect=result=>new Response(null,{status:302,headers:{Location:(env.APP_URL||'https://apnaflow.creovis.co')+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_ig_unified_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=0','Cache-Control':'no-store'}});
   try {
     if(!unifiedInstagramEnabled(env)) return redirect('instagram_standalone_unavailable');
     if(!state || state!==cookieState || url.pathname!=='/oauth/instagram/callback') return redirect('instagram_state_error');
@@ -1066,7 +1066,7 @@ async function metaCallback(request,env) {
   const url = new URL(request.url);
   const state = url.searchParams.get('state');
   const cookieState = (request.headers.get('Cookie') || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('pf_meta_state='))?.slice('pf_meta_state='.length);
-  const appUrl=env.APP_URL || 'https://postcircuit.creovis.co';
+  const appUrl=env.APP_URL || 'https://apnaflow.creovis.co';
   const redirect = result=>new Response(null,{status:302,headers:{Location:appUrl+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_meta_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/meta/callback; Max-Age=0','Cache-Control':'no-store'}});
   try {
     if(!state || state!==cookieState || url.pathname!=='/oauth/meta/callback') return redirect('meta_state_error');
@@ -1399,7 +1399,7 @@ async function googleCallback(request, env) {
   const cookie = request.headers.get('Cookie') || '';
   const cookieState = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('pf_yt_state='))?.slice('pf_yt_state='.length);
   const clearCookie = 'pf_yt_state=; HttpOnly; Secure; SameSite=Lax; Path=/oauth/google/callback; Max-Age=0';
-  const appUrl = env.APP_URL || 'https://postcircuit.creovis.co';
+  const appUrl = env.APP_URL || 'https://apnaflow.creovis.co';
   const redirect = (result) => new Response(null, { status: 302, headers: { Location: appUrl + '/?page=accounts&connection=' + encodeURIComponent(result), 'Set-Cookie': clearCookie, 'Cache-Control': 'no-store' } });
 
   try {
