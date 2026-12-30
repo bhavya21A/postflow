@@ -48,5 +48,5 @@ test('rollout on selects new implementation',async t=>{
     assert.match(String(url),/apnaflow_meta_binding_status$/);
     return json({bound:false});
   };
-  assert.deepEqual(await (await worker.fetch(req('/api/accounts'),{...env,APNAFLOW_ACCESS_RULES_ENABLED:'true'})).json(),{accounts:[{id:'legacy',status:'expired'}],meta_binding:{bound:false}});
+  assert.deepEqual(await (await worker.fetch(req('/api/accounts'),{...env,APNAFLOW_ACCESS_RULES_ENABLED:'true'})).json(),{accounts:[{id:'legacy',status:'expired'}],meta_binding:{bound:false},instagram_authorization_methods:{unified:false,standalone:false,facebook_linked:false}});
 });

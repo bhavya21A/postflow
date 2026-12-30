@@ -330,7 +330,12 @@ async function apiAccounts(request, env, cors) {
   try {
     const accounts=(await response.json()).map(account=>({...account,status:account.status==='revoked'?'revoked':account.identity_verified_at && !(account.platform==='instagram' && Array.isArray(account.scopes) && (account.scopes.includes('instagram_business_content_publish') || account.scopes.includes('apnaflow:instagram_unified')) && account.token_expires_at && Date.parse(account.token_expires_at)<=Date.now())?account.status:'expired'}));
     const meta_binding=await accessRpc(env,'apnaflow_meta_binding_status',{p_user_id:user.id});
-    return json({accounts,meta_binding,...(unifiedInstagramEnabled(env)?{instagram_standalone_available:true}:{})},200,cors);
+    return json({accounts,meta_binding,
+      // The legacy field is kept only for clients already deployed. New clients
+      // must distinguish Unified Login from the older Instagram Login API.
+      ...(unifiedInstagramEnabled(env)?{instagram_standalone_available:true}:{}),
+      instagram_authorization_methods:{unified:unifiedInstagramEnabled(env),standalone:directInstagramEnabled(env),facebook_linked:Boolean(env.META_APP_ID && env.META_APP_SECRET && env.OAUTH_STATE_SECRET && env.TOKEN_ENCRYPTION_KEY)}
+    },200,cors);
   } catch {return json({error:'accounts_unavailable'},503,cors);}
 }
 
@@ -783,7 +788,12 @@ async function apiPublishInstagramReel(request, env, cors, trustedUser = null) {
   let context;
   try {
     const credentials = await getStoredCredentials(account.id, env);
-    const accessToken = await decryptToken(credentials.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);
+    const clear = await decryptToken(credentials.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);
+    // Unified credentials carry verified business/config metadata encrypted
+    // beside the token. Existing token-only rows remain readable.
+    const accessToken = account.scopes?.includes('apnaflow:instagram_unified') && clear.startsWith('{')
+      ? JSON.parse(clear).access_token : clear;
+    if(typeof accessToken !== 'string' || !accessToken) throw new Error('credential_unavailable');
     const videoUrl = await signedMediaUrl(media.id, media.size_bytes, env, request);
     const standalone = Array.isArray(account.scopes) && directInstagramScopes.every(scope=>account.scopes.includes(scope));
     const base = standalone ? instagramGraphBase(env) : metaGraphBase(env);
@@ -963,20 +973,20 @@ async function standaloneInstagramCallback(request,env) {
   } catch {console.error('Standalone Instagram authorization failed');return redirect('instagram_standalone_error');}
 }
 
-// Unified Login is the supported Instagram-only onboarding for this Meta app.
+// Unified Login is the supported Instagram OR Facebook onboarding for this Meta app.
 // Its business integration token authorizes assets, not a human Facebook ID.
 const unifiedInstagramScopes = ['instagram_basic','instagram_content_publish'];
 const unifiedInstagramMarker = 'apnaflow:instagram_unified';
 const unifiedInstagramEnabled = env => env.INSTAGRAM_UNIFIED_ENABLED==='true' && Boolean(env.META_INSTAGRAM_CONFIG_ID && env.META_APP_ID && env.META_APP_SECRET && env.OAUTH_STATE_SECRET && env.TOKEN_ENCRYPTION_KEY);
 
 async function startUnifiedInstagramOAuth(request,env,cors) {
-  if(!unifiedInstagramEnabled(env)) return json({error:'instagram_standalone_unavailable'},503,cors);
+  if(!unifiedInstagramEnabled(env)) return json({error:'instagram_unified_unavailable'},503,cors);
   const user=await getUser(request,env);
   if(!user) return json({error:'unauthorized'},401,cors);
   if(!googleIdentity(user)) return json({error:'identity_verification_required'},403,cors);
   const state=await signState({userId:user.id,nonce:base64url(crypto.getRandomValues(new Uint8Array(24))),exp:Math.floor(Date.now()/1000)+600,provider:'instagram_unified'},env.OAUTH_STATE_SECRET);
   const login=new URL('https://www.facebook.com/dialog/oauth');
-  login.search=new URLSearchParams({client_id:env.META_APP_ID,config_id:env.META_INSTAGRAM_CONFIG_ID,redirect_uri:new URL('/oauth/instagram/callback',request.url).toString(),response_type:'code',prompt:'login',state}).toString();
+  login.search=new URLSearchParams({client_id:env.META_APP_ID,config_id:env.META_INSTAGRAM_CONFIG_ID,redirect_uri:new URL('/oauth/instagram/callback',request.url).toString(),response_type:'code',display:'popup',override_default_response_type:'true',prompt:'login',state}).toString();
   return json({authorization_url:login.toString()},200,{...cors,'Set-Cookie':'pf_ig_unified_state='+state+'; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=600'});
 }
 
@@ -986,11 +996,15 @@ async function unifiedInstagramCallback(request,env) {
   const cookieState=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('pf_ig_unified_state='))?.slice('pf_ig_unified_state='.length);
   const redirect=result=>new Response(null,{status:302,headers:{Location:(env.APP_URL||'https://apnaflow.creovis.co')+'/?page=accounts&connection='+encodeURIComponent(result),'Set-Cookie':'pf_ig_unified_state=; HttpOnly; Secure; SameSite=None; Path=/oauth/instagram/callback; Max-Age=0','Cache-Control':'no-store'}});
   try {
-    if(!unifiedInstagramEnabled(env)) return redirect('instagram_standalone_unavailable');
+    if(!unifiedInstagramEnabled(env)) return redirect('instagram_unified_unavailable');
     if(!state || state!==cookieState || url.pathname!=='/oauth/instagram/callback') return redirect('instagram_state_error');
     const payload=await verifyState(state,env.OAUTH_STATE_SECRET);
     if(!payload || payload.provider!=='instagram_unified') return redirect('instagram_state_error');
-    if(url.searchParams.has('error')) return redirect('instagram_denied');
+    if(url.searchParams.has('error')) {
+      // Provider errors can appear before the callback; when Meta does return
+      // an error, never present it as a successful connection or erase a slot.
+      return redirect(url.searchParams.get('error')==='access_denied'?'instagram_denied':'instagram_unified_provider_error');
+    }
     const code=url.searchParams.get('code');
     if(!code) return redirect('instagram_state_error');
     const tokenUrl=new URL(metaGraphBase(env)+'/oauth/access_token');
@@ -1008,6 +1022,10 @@ async function unifiedInstagramCallback(request,env) {
     const assetsUrl=new URL(metaGraphBase(env)+'/me/assigned_instagram_accounts');
     assetsUrl.search=new URLSearchParams({fields:'id,username',limit:'50'}).toString();
     const headers={Authorization:'Bearer '+token};
+    const businessUrl=new URL(metaGraphBase(env)+'/me');
+    businessUrl.searchParams.set('fields','client_business_id');
+    const business=await metaRequest(businessUrl.toString(),{headers});
+    if(!numericProviderId(business.client_business_id)) return redirect('instagram_unified_business_missing');
     const assigned=new Map(), seenCursors=new Set();
     for(let page=0;page<10;page++) {
       const assets=await metaRequest(assetsUrl.toString(),{headers});
@@ -1020,12 +1038,12 @@ async function unifiedInstagramCallback(request,env) {
       seenCursors.add(after);
       assetsUrl.searchParams.set('after',after);
     }
-    if(!assigned.size) return redirect('instagram_no_accounts');
+    if(!assigned.size) return redirect('instagram_unified_no_assets');
     const granular=Array.isArray(checked.granular_scopes)?checked.granular_scopes:[];
     const expires=[checked.expires_at,checked.data_access_expires_at].map(Number).filter(value=>Number.isFinite(value)&&value>0);
     const expiresAt=expires.length?Math.min(...expires):null;
-    if(expiresAt!==null && expiresAt*1000<=Date.now()) return redirect('instagram_standalone_error');
-    const ciphertext=await encryptToken(token,env.TOKEN_ENCRYPTION_KEY);
+    if(expiresAt!==null && expiresAt*1000<=Date.now()) return redirect('instagram_unified_provider_error');
+    const ciphertext=await encryptToken(JSON.stringify({access_token:token,client_business_id:String(business.client_business_id),config_id:String(env.META_INSTAGRAM_CONFIG_ID)}),env.TOKEN_ENCRYPTION_KEY);
     const candidates=[];
     for(const [id,ig] of assigned) {
       if(unifiedInstagramScopes.some(scope=>granular.some(g=>g.scope===scope && Array.isArray(g.target_ids)) && !granular.some(g=>g.scope===scope && Array.isArray(g.target_ids) && g.target_ids.some(target=>numericProviderId(target) && String(target)===id)))) continue;
@@ -1038,7 +1056,10 @@ async function unifiedInstagramCallback(request,env) {
     if(!candidates.length) return redirect('meta_permissions_missing');
     // The database resolves the asset identity atomically after the user's choice.
     return completeChannelAuthorization(env,payload.userId,'instagram',candidates,redirect,{loginId:'asset-selection',metaAppId:'instagram-unified:'+env.META_APP_ID,loginName:null});
-  } catch {console.error('Unified Instagram authorization failed');return redirect('instagram_standalone_error');}
+  } catch (error) {
+    console.warn('Unified Instagram authorization failed',{providerCode:typeof error?.metaCode==='number'?error.metaCode:null,httpStatus:typeof error?.status==='number'?error.status:null});
+    return redirect('instagram_unified_provider_error');
+  }
 }
 
 const metaScopes = platform => platform==='instagram'
@@ -1151,9 +1172,9 @@ async function metaCallback(request,env) {
       else if(platform==='instagram' && instagramAllowed(page.instagram_business_account,page.id)) {
         const ig=page.instagram_business_account;
         // A Facebook Page task must not be the sole gate for Instagram.
-        // If the user lacks a Facebook publishing task, verify the actual
-        // Instagram target grant and its read-only publishing-limit endpoint.
-        if(canCreateContent(page) || ((targets('instagram_content_publish').has(String(ig.id)) || targets('instagram_content_publish').has(String(page.id))) && await quotaVerified(String(ig.id)))) await addInstagram(ig);
+        // For missing task metadata on a provider-listed Page, or an explicit
+        // Instagram publishing grant, verify the read-only publishing-limit endpoint.
+        if(canCreateContent(page) || ((!Array.isArray(page.tasks) || targets('instagram_content_publish').has(String(ig.id)) || targets('instagram_content_publish').has(String(page.id))) && await quotaVerified(String(ig.id)))) await addInstagram(ig);
       }
     }
     let directPages=0, directInstagram=0;

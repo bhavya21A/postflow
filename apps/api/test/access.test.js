@@ -455,6 +455,9 @@ async function unifiedRoundTrip({badCookie=false}={}){
   assert.equal(login.hostname,'www.facebook.com');
   assert.equal(login.searchParams.get('config_id'),'unified-config');
   assert.equal(login.searchParams.get('prompt'),'login');
+  assert.equal(login.searchParams.get('display'),'popup');
+  assert.equal(login.searchParams.get('override_default_response_type'),'true');
+  assert.equal(login.searchParams.get('response_type'),'code');
   assert.equal(login.searchParams.has('scope'),false);
   const callback=new URL(login.searchParams.get('redirect_uri'));
   assert.equal(callback.pathname,'/oauth/instagram/callback');
@@ -462,7 +465,7 @@ async function unifiedRoundTrip({badCookie=false}={}){
   callback.searchParams.set('code','fake-code');
   return worker.fetch(new Request(callback,{headers:{Cookie:badCookie?'wrong':start.headers.get('set-cookie').split(';')[0]}}),unifiedEnv);
 }
-function unifiedStub(t,{invalidApp=false,missingScope=false,multiple=false,empty=false,rpcError=null,paged=false}={}){
+function unifiedStub(t,{invalidApp=false,missingScope=false,multiple=false,empty=false,rpcError=null,paged=false,missingBusiness=false}={}){
   let staged;
   oauthStub(t,(url,init)=>{
     if(url.pathname.endsWith('/oauth/access_token')){
@@ -471,6 +474,11 @@ function unifiedStub(t,{invalidApp=false,missingScope=false,multiple=false,empty
       return response({access_token:'unified-test-token'});
     }
     if(url.pathname.endsWith('/debug_token'))return response({data:{is_valid:true,app_id:invalidApp?'999':'123',type:'SYSTEM_USER',scopes:missingScope?['instagram_basic']:['instagram_basic','instagram_content_publish']}});
+    if(url.pathname.endsWith('/me')){
+      assert.equal(url.searchParams.get('fields'),'client_business_id');
+      assert.equal(init.headers.Authorization,'Bearer unified-test-token');
+      return response(missingBusiness?{id:'888'}:{id:'888',client_business_id:'123456789012345'});
+    }
     if(url.pathname.endsWith('/me/assigned_instagram_accounts')){
       assert.equal(init.headers.Authorization,'Bearer unified-test-token');
       return response({data:empty?[]:[{id:'17800000000000001',username:'ig_only'},...(multiple?[{id:'17800000000000002',username:'another'}]:[])],...(paged?{paging:{next:'https://graph.facebook.com/next'}}:{})});
@@ -493,6 +501,11 @@ test('unified Instagram-only flow uses assigned assets with no Facebook Page dis
   const staged=unifiedStub(t);
   assert.equal(redirectResult(await unifiedRoundTrip()),'select_channel:'+accountId);
   assert.ok(staged());
+  const encrypted=staged().p_candidates[0].access_token_ciphertext;
+  const [,iv,cipher]=encrypted.split('.');
+  const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(unifiedEnv.TOKEN_ENCRYPTION_KEY)),'AES-GCM',false,['decrypt']);
+  const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:Buffer.from(iv,'base64url')},key,Buffer.from(cipher,'base64url'));
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(clear)),{access_token:'unified-test-token',client_business_id:'123456789012345',config_id:'unified-config'});
 });
 test('unified Instagram stages multiple eligible accounts for explicit selection',async t=>{
   const staged=unifiedStub(t,{multiple:true});
@@ -524,7 +537,7 @@ test('unified Instagram rejects unrelated state cookie',async t=>{
 });
 test('unified Instagram rejects absent assigned accounts',async t=>{
   const staged=unifiedStub(t,{empty:true});
-  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_no_accounts');
+  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_unified_no_assets');
   assert.equal(staged(),undefined);
 });
 
@@ -546,4 +559,55 @@ test('explicit Page-scoped Instagram publishing grant works with missing Page ta
  const {result}=await oauthRoundTrip('instagram');
  assert.equal(redirectResult(result),'select_channel:'+accountId);
  assert.ok(state().staged); assert.deepEqual(state().queried,[]);
+});
+
+test('unified Instagram rejects missing business identity before staging credentials',async t=>{
+  const staged=unifiedStub(t,{missingBusiness:true});
+  assert.equal(redirectResult(await unifiedRoundTrip()),'instagram_unified_business_missing');
+  assert.equal(staged(),undefined);
+});
+test('account capabilities distinguish Unified Login from standalone Instagram API',async t=>{
+  oauthStub(t,url=>{
+    if(url.pathname.endsWith('/connected_accounts')) return response([]);
+    if(url.pathname.endsWith('/rpc/apnaflow_meta_binding_status')) return response({bound:false});
+    assert.fail('Unexpected request');
+  });
+  const result=await worker.fetch(req('/api/accounts'),unifiedEnv);
+  assert.deepEqual((await result.json()).instagram_authorization_methods,{unified:true,standalone:false,facebook_linked:true});
+});
+test('Facebook-linked provider-listed Page with missing tasks uses Instagram publishing preflight even when grants are global',async t=>{
+  let staged;
+  oauthStub(t,(url,init)=>{
+    if(url.pathname.endsWith('/oauth/access_token'))return response({access_token:'meta-token'});
+    if(url.pathname.endsWith('/debug_token'))return response({data:{is_valid:true,type:'USER',app_id:'123',user_id:'meta-A',scopes:['pages_show_list','pages_read_engagement','instagram_basic','instagram_content_publish']}});
+    if(url.pathname.endsWith('/me/accounts'))return response({data:[{id:'123456',instagram_business_account:{id:'17800000000000001',username:'creator'}}]});
+    if(url.pathname.endsWith('/me'))return response({id:'meta-A'});
+    if(url.pathname.endsWith('/17800000000000001/content_publishing_limit'))return response({data:[{quota_usage:0}]});
+    if(url.pathname.endsWith('/rpc/apnaflow_stage_choices')){staged=JSON.parse(init.body);return response({id:accountId});}
+    assert.fail('Unexpected request '+url.pathname);
+  });
+  assert.equal(redirectResult((await oauthRoundTrip('instagram')).result),'select_channel:'+accountId);
+  assert.deepEqual(staged.p_candidates.map(a=>a.provider_account_id),['17800000000000001']);
+});
+
+for(const structured of [false,true]) test('unified publishing reads '+(structured?'encrypted business envelope':'legacy encrypted token')+' without changing Graph host',async t=>{
+  const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(unifiedEnv.TOKEN_ENCRYPTION_KEY)),'AES-GCM',false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const clear=structured?JSON.stringify({access_token:'unified-token',client_business_id:'123456',config_id:'unified-config'}):'unified-token';
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(clear));
+  const cipher='v1.'+Buffer.from(iv).toString('base64url')+'.'+Buffer.from(encrypted).toString('base64url');
+  let graphCalled=false;
+  oauthStub(t,(url,init)=>{
+    if(url.pathname.endsWith('/media_files'))return response([{id:accountId,filename:'test.mp4',mime_type:'video/mp4',size_bytes:100,status:'ready'}]);
+    if(url.pathname.endsWith('/connected_accounts'))return response([{id:accountId,provider_account_id:'17800000000000001',platform:'instagram',status:'connected',identity_verified_at:new Date().toISOString(),scopes:['instagram_basic','instagram_content_publish','apnaflow:instagram_unified']}]);
+    if(url.pathname.endsWith('/rpc/postflow_get_provider_credentials'))return response([{access_token_ciphertext:cipher}]);
+    assert.equal(url.hostname,'graph.facebook.com');
+    assert.match(url.pathname,/17800000000000001\/media$/);
+    assert.equal(url.searchParams.get('access_token'),'unified-token');
+    graphCalled=true;
+    return new Response(JSON.stringify({error:{message:'test controlled failure'}}),{status:400});
+  });
+  const r=await worker.fetch(new Request('https://worker.example.invalid/api/instagram/reels/publish',{method:'POST',headers:{Authorization:'Bearer fake-token','Content-Type':'application/json'},body:JSON.stringify({media_id:accountId,connected_account_id:accountId,caption:'test'})}),{...unifiedEnv,MEDIA_BUCKET:{}});
+  assert.equal(r.status,502);
+  assert.ok(graphCalled);
 });

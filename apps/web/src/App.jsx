@@ -897,7 +897,7 @@ function Accounts({ setPage, focusPlatform, user }) {
   const [message, setMessage] = useState('');
   const [channelChoice, setChannelChoice] = useState(null);
   const [metaBinding, setMetaBinding] = useState(null);
-  const [standaloneInstagramAvailable, setStandaloneInstagramAvailable] = useState(false);
+  const [instagramMethods, setInstagramMethods] = useState({unified:false,standalone:false,facebook_linked:false});
   const [instagramMethodOpen, setInstagramMethodOpen] = useState(false);
   const [channelDefaults, setChannelDefaults] = useState(DEFAULT_PUBLISHING_SETTINGS);
   const [loadingChannelDefaults, setLoadingChannelDefaults] = useState(true);
@@ -935,7 +935,11 @@ function Accounts({ setPage, focusPlatform, user }) {
     identity_verification_required:'Sign in again with your verified Google account to connect a channel.',
     youtube_google_account_mismatch:'Use the same Google account you use to sign in to ApnaFlow. Your existing YouTube connection was not changed.',
     meta_account_locked:'This authorization is locked to a different verified login or Instagram channel. Reconnect the original account, or contact support for a verified transfer.',
-    instagram_standalone_unavailable:'Direct Instagram login is not available yet.',
+    instagram_standalone_unavailable:'The older Instagram Login API is not configured for this app.',
+    instagram_unified_unavailable:'Meta Unified Login is not configured. Your saved channel has not changed.',
+    instagram_unified_provider_error:'Meta could not complete Unified Login. Check the app testing permissions, then retry the same professional profile. Your saved channel has not changed.',
+    instagram_unified_business_missing:'Meta did not return a verified business portfolio. Select the portfolio that owns your professional Instagram account. Your saved channel has not changed.',
+    instagram_unified_no_assets:'Meta did not share an Instagram profile with ApnaFlow. Select your professional Instagram profile in the owning business portfolio and grant publishing access. Your saved channel has not changed.',
     instagram_select_one_asset:'Select only one Instagram professional account in the Meta authorization dialog, then reconnect.',
     instagram_standalone_error:'Instagram authorization could not be verified. Please reconnect the same professional account.',
     meta_account_already_claimed:'This Meta login is already associated with another ApnaFlow account.',
@@ -957,7 +961,7 @@ function Accounts({ setPage, focusPlatform, user }) {
     subscription_required: 'An active ApnaFlow subscription is required.',
     instagram_connected: 'Your Instagram Professional account is connected.',
     instagram_denied: 'Instagram authorization was cancelled.',
-    instagram_no_accounts: 'Meta did not return an eligible Instagram profile with publishing access. Your saved channel has not been replaced. Reconnect the original professional profile; if Facebook authorization cannot find it, try the Instagram-only authorization method.',
+    instagram_no_accounts: 'Meta did not return an eligible Instagram profile with publishing access. Your saved channel has not been replaced. Reconnect the original professional profile using Meta Unified Login; a Facebook-linked authorization requires a Page that exposes that profile.',
     instagram_state_error: 'The Instagram connection request expired or could not be verified. Please try again.',
     instagram_setup_error: 'The server is missing an Instagram OAuth configuration value. Contact the workspace administrator.',
     instagram_token_error: 'Meta could not complete Instagram authorization. Check the app credentials and try again.',
@@ -1005,7 +1009,7 @@ function Accounts({ setPage, focusPlatform, user }) {
         });
         const resultData = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error('Could not load connected channels. Check the API configuration and try again.');
-        if (active) { setAccounts(resultData.accounts || []); setMetaBinding(resultData.meta_binding || null); setStandaloneInstagramAvailable(resultData.instagram_standalone_available === true); }
+        if (active) { setAccounts(resultData.accounts || []); setMetaBinding(resultData.meta_binding || null); setInstagramMethods(resultData.instagram_authorization_methods || {unified:resultData.instagram_standalone_available === true,standalone:false,facebook_linked:true}); }
         if (result?.startsWith('select_channel:')) {
           const id = result.slice('select_channel:'.length);
           const choiceResponse = await fetch(apiBase + '/api/channel-choices/' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token } });
@@ -1047,21 +1051,23 @@ function Accounts({ setPage, focusPlatform, user }) {
         const list = await fetch(apiBase + '/api/accounts', { headers });
         if (!list.ok) throw new Error('Channel connected. Refresh this page to see it.');
         const payload = await list.json();
-        setAccounts(payload.accounts || []); setMetaBinding(payload.meta_binding || null); setStandaloneInstagramAvailable(payload.instagram_standalone_available === true);
+        setAccounts(payload.accounts || []); setMetaBinding(payload.meta_binding || null); setInstagramMethods(payload.instagram_authorization_methods || {unified:payload.instagram_standalone_available === true,standalone:false,facebook_linked:true});
         setMessage('Your selected channel is connected.');
       }
     } catch (error) { setMessage(error.message); }
     finally { setConnecting(''); }
   };
 
-  const connectInstagram = async (direct = false) => {
+  const connectInstagram = async (method) => {
     setInstagramMethodOpen(false);
     setMessage('');
-    setConnecting(direct === true ? 'instagram-standalone' : 'instagram');
+    setConnecting('instagram');
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.access_token) throw new Error('Your session expired. Sign in again.');
-      const response = await fetch(apiBase + (direct === true ? '/oauth/instagram-unified/start' : '/oauth/instagram/start'), {
+      const routes = {unified:'/oauth/instagram-unified/start', standalone:'/oauth/instagram-standalone/start', facebook_linked:'/oauth/instagram/start'};
+      if (!routes[method] || !instagramMethods[method]) throw new Error('This Instagram authorization method is not configured.');
+      const response = await fetch(apiBase + routes[method], {
         method: 'POST',
         credentials: 'include',
         headers: { Authorization: 'Bearer ' + data.session.access_token },
@@ -1119,17 +1125,26 @@ function Accounts({ setPage, focusPlatform, user }) {
   };
 
   const reservedInstagram = accounts.find(account => account.platform === 'instagram' && account.identity_verified_at);
-  const instagramUsesUnified = reservedInstagram?.scopes?.includes('apnaflow:instagram_unified') || metaBinding?.instagram_bound === true;
-  const canChooseInstagramMethod = standaloneInstagramAvailable && !instagramUsesUnified;
+  const instagramUsesUnified = reservedInstagram?.scopes?.includes('apnaflow:instagram_unified') === true;
+  const instagramUsesStandalone = reservedInstagram?.scopes?.includes('instagram_business_content_publish') === true;
+  // A previously independently bound Instagram may not be switched into a
+  // personal Facebook binding. Default to the supported unified route for
+  // new/legacy Facebook-linked slots while preserving the verified asset ID.
+  const eligibleInstagramMethods = instagramUsesStandalone
+    ? ['standalone'].filter(method => instagramMethods[method])
+    : instagramUsesUnified || metaBinding?.instagram_bound === true
+      ? ['unified'].filter(method => instagramMethods[method])
+      : ['unified','facebook_linked','standalone'].filter(method => instagramMethods[method]);
+  const canChooseInstagramMethod = eligibleInstagramMethods.length > 1;
   const requestInstagramConnection = () => {
     if (canChooseInstagramMethod) setInstagramMethodOpen(true);
-    else if (instagramUsesUnified && !standaloneInstagramAvailable) setMessage(connectionMessages.instagram_standalone_unavailable);
-    else connectInstagram(standaloneInstagramAvailable && instagramUsesUnified);
+    else if (eligibleInstagramMethods.length === 1) connectInstagram(eligibleInstagramMethods[0]);
+    else setMessage(connectionMessages[instagramUsesStandalone ? 'instagram_standalone_unavailable' : 'instagram_unified_unavailable']);
   };
   const focusedChannel = platforms.find(platform => platform.id === focusPlatform);
   return <div className={'page-content' + (focusedChannel ? ' channel-settings-page' : '')}><div className="page-intro"><div>{!focusedChannel && <span className="eyebrow">CHANNEL CONNECTIONS</span>}<h1>{focusedChannel ? focusedChannel.name + ' settings' : 'Your channels'}{!focusedChannel && <span className="accent-dot">.</span>}</h1><p>{focusedChannel ? 'Manage your connection and publishing preferences.' : metaBinding ? 'One Instagram account, one Facebook Page and one YouTube channel per workspace. Reconnect the same verified channel whenever access needs renewal.' : 'Connect each platform with your own account. Nothing is shared between workspaces.'}</p></div></div>
     {message && <div className="inline-notice wide-notice" role="status"><ShieldCheck size={16}/><span>{message}</span></div>}
-    {metaBinding && <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>{metaBinding.facebook_bound ? 'Facebook login: '+(metaBinding.facebook_name || 'verified')+'. ' : 'Facebook is optional. '}{metaBinding.instagram_bound ? 'Instagram authorization: '+(metaBinding.instagram_name || 'verified')+'. Reconnect the same Instagram account. ' : 'You can authorize an eligible Instagram professional account without Facebook. '}Each verified channel is reserved to this workspace. Reconnect the same channel or contact support for a verified transfer.</span></div>}
+    {metaBinding && <div className="inline-notice wide-notice"><ShieldCheck size={16}/><span>{metaBinding.facebook_bound ? 'Facebook login: '+(metaBinding.facebook_name || 'verified')+'. ' : 'Facebook is optional. '}{metaBinding.instagram_bound ? 'Instagram authorization: '+(metaBinding.instagram_name || 'verified')+'. Reconnect the same Instagram account. ' : 'Meta Unified Login supports eligible Instagram professional accounts without a Facebook Page. '}Each verified channel is reserved to this workspace. Reconnect the same channel or contact support for a verified transfer.</span></div>}
     {channelChoice && <section className="panel account-card"><h3>Choose one {channelChoice.platform} channel</h3><p>{channelChoice.platform === 'youtube' ? 'Select a channel associated with the Google account you used to sign in to ApnaFlow.' : (channelChoice.login_name ? 'Authorized login: '+channelChoice.login_name+'. ' : '') + (channelChoice.meta_bound ? 'Select an asset from your verified authorization.' : 'Confirming a channel binds its verified authorization to your ApnaFlow account. Cancel if this is not the correct account.') } Only one verified channel can occupy each platform slot. If you already connected a channel, only that same channel can be reconnected.</p>{!(channelChoice.candidates || []).length && <p>No eligible channel matches your reserved slot. Cancel and reconnect the original channel.</p>}{(channelChoice.candidates || []).map(candidate => <button type="button" className="button button-outline full-button" key={candidate.id} onClick={() => changeChannel(null,candidate.id)} disabled={!!connecting}>{candidate.name || candidate.username || candidate.id}<ArrowRight size={14}/></button>)}<button className="button button-outline" onClick={() => setChannelChoice(null)} disabled={!!connecting}>Cancel</button></section>}
     <div className="account-grid">{platforms.filter(p => !focusPlatform || p.id === focusPlatform).map(p => {
       const linked = accounts.find(account => account.platform === p.id && account.identity_verified_at) || accounts.find(account => account.platform === p.id && account.status !== 'revoked');
@@ -1137,7 +1152,7 @@ function Accounts({ setPage, focusPlatform, user }) {
       return <section className="panel account-card" key={p.id}><div className="account-card-top"><span className={`platform-icon large ${p.tone}`}><p.icon size={20}/></span><span className={connected ? 'connected-label' : 'not-connected'}><i/> {focusedChannel ? (loading ? 'Checking connection…' : connected ? 'Connected' : linked ? 'Reconnect required' : 'Not connected') : connected ? 'CONNECTED' : linked ? 'RECONNECT REQUIRED' : 'NOT CONNECTED'}</span></div><h3>{p.name}</h3><p>{p.id === 'instagram' ? 'Publish Reels from an eligible Instagram Professional account.' : p.id === 'youtube' ? 'Publish videos and Shorts to your connected YouTube channel.' : 'Sign in with your personal Facebook account. Automatic publishing is available for Pages you manage; personal-profile publishing is not supported by Meta’s current API.'}</p>
         {linked?.identity_verified_at || connected ? <div className="account-requirement"><b>{linked.display_name || 'Reserved channel'}</b>{linked.username ? <span> · {linked.username}</span> : null}{!connected && <span> · Reserved to this workspace</span>}</div> : <div className="account-requirement">{p.id === 'instagram' ? 'Professional account required' : p.id === 'youtube' ? (metaBinding ? 'Same Google account as ApnaFlow' : 'Google account authorization') : (metaBinding ? 'Authorized Meta login · Page required' : 'Personal login allowed · Page required to publish')}</div>}
         {p.id === 'youtube' ? <button className="button button-outline full-button" onClick={connectYouTube} disabled={!!connecting}>{connecting === 'youtube' ? 'Opening Google…' : linked ? 'Reconnect YouTube' : 'Connect YouTube'} <ArrowRight size={14}/></button> : p.id === 'instagram' ? <button className="button button-outline full-button" onClick={requestInstagramConnection} disabled={loading || !!connecting}>{(connecting === 'instagram' || connecting === 'instagram-standalone') ? 'Opening Instagram…' : linked ? 'Reconnect Instagram' : 'Connect Instagram'} <ArrowRight size={14}/></button> : <button className="button button-outline full-button" onClick={connectFacebook} disabled={!!connecting}>{connecting === "facebook" ? "Opening Facebook…" : linked ? "Reconnect Facebook" : "Connect Facebook"} <ArrowRight size={14}/></button>}
-        {p.id === 'instagram' && instagramMethodOpen && canChooseInstagramMethod && <div className="account-requirement" role="group" aria-label="Instagram authorization method"><b>{reservedInstagram ? 'Reconnect the same Instagram account' : 'Choose Instagram authorization'}</b><p>{reservedInstagram ? 'Both methods must authorize @'+(reservedInstagram.username || 'your reserved profile')+'. No additional account can be added.' : 'Choose how to authorize your professional Instagram profile.'}</p><button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram(true)}>Use Instagram-only authorization <ArrowRight size={14}/></button><button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram(false)}>Use Facebook-linked Instagram <ArrowRight size={14}/></button><button type="button" className="text-button" onClick={() => setInstagramMethodOpen(false)}>Cancel</button></div>}
+        {p.id === 'instagram' && instagramMethodOpen && canChooseInstagramMethod && <div className="account-requirement" role="group" aria-label="Instagram authorization method"><b>{reservedInstagram ? 'Reconnect the same Instagram account' : 'Choose Instagram authorization'}</b><p>{reservedInstagram ? 'Authorize @'+(reservedInstagram.username || 'your reserved profile')+'. No additional account can be added.' : 'Authorize your professional Instagram profile.'}</p>{eligibleInstagramMethods.includes('unified') && <><button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram('unified')}>Continue with Meta <ArrowRight size={14}/></button><p>Recommended. Choose Instagram or Facebook in Meta’s login screen. No Facebook Page required; select the business portfolio that owns your profile.</p></>}{eligibleInstagramMethods.includes('facebook_linked') && <><button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram('facebook_linked')}>Use Facebook-linked Instagram <ArrowRight size={14}/></button><p>Alternative for a professional Instagram profile linked to a Facebook Page you manage.</p></>}{eligibleInstagramMethods.includes('standalone') && <button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => connectInstagram('standalone')}>Use older Instagram Login API <ArrowRight size={14}/></button>}<button type="button" className="text-button" onClick={() => setInstagramMethodOpen(false)}>Cancel</button></div>}
         {metaBinding && linked && linked.status !== 'revoked' && <button type="button" className="button button-outline full-button" disabled={!!connecting} onClick={() => {if (window.confirm('Disconnect this channel? Only this same channel can be reconnected. Publishing and trial history will be kept. Scheduled posts may fail if access is not restored.')) changeChannel(linked);}}>Disconnect {p.name}</button>}
       </section>;
     })}</div>
@@ -1323,7 +1338,7 @@ function TermsAndStorage() {
       <section className="panel policy-card"><h3>6. Early-access service</h3><p>PostCircuit is currently an early-access tool for a small group. Uploading, deletion, account connections and publishing features may be introduced progressively. An on-screen preview is not confirmation that an external platform has published a post.</p></section>
       <section className="panel policy-card"><h3>7. Responsible use</h3><p>Only upload content you have the right to store and publish. Do not upload unlawful, harmful or infringing material, and do not attempt to access another user's account or files.</p></section>
       <section className="panel policy-card"><h3>8. Connected accounts</h3><p>One ApnaFlow workspace uses your verified Google sign-in. You may connect one YouTube channel, one eligible Instagram professional account and one Facebook Page. Once verified, each platform slot remains reserved to that channel, even after disconnecting. Instagram can be authorized without a Facebook account or Page; Facebook is optional. Only accounts explicitly authorized by their platform can be connected. Accounts Center membership is not proof of shared ownership.</p></section>
-      <section className="panel policy-card"><h3>9. Authorization and account protection</h3><p>Confirming a connection binds the verified login or Instagram asset to your workspace. Facebook and Instagram-only authorizations are separately verified; a Facebook login cannot replace the locked Instagram asset. Disconnecting removes stored publishing credentials but does not erase channel claims, publishing history or trial history. Do not use another workspace to bypass account or trial limits. Contact support for a verified transfer or recovery.</p></section>
+      <section className="panel policy-card"><h3>9. Authorization and account protection</h3><p>Confirming a connection binds the verified login or Instagram asset to your workspace. Facebook Page authorization and Meta Unified Instagram authorization are separately verified; a Facebook login cannot replace the locked Instagram asset. Disconnecting removes stored publishing credentials but does not erase channel claims, publishing history or trial history. Do not use another workspace to bypass account or trial limits. Contact support for a verified transfer or recovery.</p></section>
       <section className="panel policy-card"><h3>10. Publishing permissions and revocation</h3><p>Only publish to channels you own or are authorized to manage. You choose each destination and grant the necessary permissions. Tokens are encrypted server-side. You can disconnect in Channels or revoke access through the relevant platform; reconnect if authorization expires. A successful upload to ApnaFlow is not proof of publishing on a social platform.</p></section>
       <section className="panel policy-card"><h3>11. Membership and storage retention</h3><p>Subscription enforcement is currently disabled during early access. Future membership terms and prices will be disclosed before activation. The shared storage limit is 100 GiB, not an individual allowance. Cloud video copies become eligible for cleanup 30 days after upload; active publishing jobs may delay cleanup.</p></section>
       <section className="panel policy-card"><h3>12. Policy updates</h3><p>These early-access terms may change as PostCircuit develops. Material changes should be shown in the app before they take effect.</p></section>
@@ -1364,7 +1379,7 @@ function LegalPage({ type }) {
         <h2>1. Information we collect and process</h2>
         <p><b>Account information.</b> When you sign in with Google through Supabase Authentication, we receive account information made available by the sign-in flow, such as your email address, user identifier and basic profile details.</p>
         <p><b>Connected YouTube account information.</b> If you choose to connect YouTube, we process the channel information and authorisation permissions returned by Google, along with the credentials needed to maintain that connection.</p>
-        <p><b>Connected Meta account information.</b> When you authorize Instagram or Facebook, we process verified account and Page identifiers, names, publishing permissions and encrypted access credentials. Instagram-only authorization does not require Facebook, and we do not infer a single Accounts Center identity from separate grants.</p>
+        <p><b>Connected Meta account information.</b> When you authorize Instagram or Facebook, we process verified account and Page identifiers, names, publishing permissions and encrypted access credentials. Meta Unified Login supports Instagram or Facebook sign-in without requiring a Facebook Page; it uses a business portfolio and the Instagram assets you grant. We store the verified portfolio and configuration identifiers encrypted alongside the credentials and do not infer a single Accounts Center identity from separate grants.</p>
         <p><b>Content and media.</b> Videos, captions, titles, descriptions and other post details you submit are processed to provide the upload and publishing features you choose to use.</p>
         <p><b>Technical and usage information.</b> Our hosting, database and security infrastructure may process request, diagnostic, device and error information needed to operate and protect the service. We retain a first-session identifier and onboarding timestamp to distinguish new and returning users; this record does not store OAuth access or refresh tokens.</p>
         <h2>2. Google API and YouTube data</h2>

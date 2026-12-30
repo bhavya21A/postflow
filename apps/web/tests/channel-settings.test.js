@@ -48,8 +48,12 @@ test('Creator channel controls reconnect the reserved account rather than advert
 test('Instagram reconnect offers alternate authorization without advertising a new account slot',()=>{
  assert.match(app,/onClick=\{requestInstagramConnection\}/);
  assert.match(app,/instagramMethodOpen && canChooseInstagramMethod/);
- assert.match(app,/Use Instagram-only authorization/);
+ assert.match(app,/Continue with Meta/);
+ assert.match(app,/Choose Instagram or Facebook in Meta’s login screen/);
+ assert.match(app,/unified:'\/oauth\/instagram-unified\/start'/);
+ assert.match(app,/standalone:'\/oauth\/instagram-standalone\/start'/);
  assert.match(app,/Use Facebook-linked Instagram/);
  assert.match(app,/No additional account can be added/);
- assert.match(app,/instagramUsesUnified && !standaloneInstagramAvailable/);
+ assert.match(app,/instagramUsesUnified \|\| metaBinding\?\.instagram_bound === true/);
+ assert.doesNotMatch(app,/Use Instagram-only authorization/);
 });
